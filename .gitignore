@@ -1,0 +1,18 @@
+# The finished game. It goes into a GitHub Release, not into the code. Build it with: node game/build.mjs
+/play.html
+/LastPost.zip
+/LastPost-trailer.mp4
+
+# 850 MB of original recordings. game/audio/CREDITS.md says where each one comes from
+/game/audio/raw/
+
+# Notes from before the game existed
+/plan-files/
+
+# Left behind by tools
+node_modules/
+*.log
+*.new
+Thumbs.db
+desktop.ini
+.DS_Store

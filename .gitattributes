@@ -1,0 +1,11 @@
+# Two players need exactly the same game, and the mark that proves it is made from the source text.
+# So the text has to stay the same on every computer.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ogg binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+# Models are made by the programs in game/models, nobody reads them as text
+game/assets/models/*.json -text -diff linguist-generated

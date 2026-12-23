@@ -1,0 +1,199 @@
+<p align="center">
+  <a href="docs/trailer.mp4"><img src="docs/poster.jpg" width="100%" alt="Last Post. Hold the petrol station. Ten nights. Click to watch the trailer."></a>
+</p>
+
+<p align="center">
+  <b>By day you build. By night you hold the wall.</b><br>
+  A first-person zombie defence game that runs in your browser. Alone or with a friend.
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>Get the game</b></a> &nbsp;·&nbsp;
+  <a href="docs/trailer.mp4">Trailer, 30 seconds</a> &nbsp;·&nbsp;
+  <a href="#with-a-friend">With a friend</a> &nbsp;·&nbsp;
+  <a href="#controls">Controls</a> &nbsp;·&nbsp;
+  <a href="#build-it-yourself">Build it yourself</a>
+</p>
+
+---
+
+The town is lost. Post 7 is not.
+
+Post 7 is a petrol station in a small northern town, some time in the early 1980s. It has a few people, a fire in a drum and not much else. Hold it for ten nights.
+
+## By day
+
+<img src="docs/day.jpg" width="100%" alt="Post 7 on day 8, seen from above, with walls, towers and gardens">
+
+The day runs from 7:00 to 19:00. You see the post from above and can stop the clock whenever you like.
+
+- **Build.** Fifteen things, from a barricade to a sentry gun. Walls, gates, spikes, barbed wire, fuel drums, watchtowers, floodlights, a generator, gardens, bunkhouses, a workshop, a clinic, a radio mast.
+- **Craft.** Shells and rounds, petrol bombs, clock bombs, first-aid kits, a submachine gun, an army rifle, better guns for the guards.
+- **Send them out.** Nine places on the map, from the corner shop to the army roadblock. You see the odds before anybody leaves.
+- **Let people in.** Strangers come to the gate. Soldier, farmer, mechanic, carpenter, scout, medic. Everybody needs a bed and everybody eats.
+- **Look after them.** They get hurt and they lose heart. Whoever falls is gone.
+
+<img src="docs/menus.jpg" width="100%" alt="The build menu, the plan for a trip to the hospital, a stranger at the gate and a person's card">
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/build.gif" width="100%" alt="The post grows from a bare yard to a walled base"></td>
+    <td width="50%"><img src="docs/stranger.jpg" width="100%" alt="A stranger with a pack waits at the gate"></td>
+  </tr>
+  <tr>
+    <td align="center">From a bare yard to a base</td>
+    <td align="center">A stranger at the gate</td>
+  </tr>
+</table>
+
+## By night
+
+<img src="docs/evening.jpg" width="100%" alt="Two people at the fire in the last light">
+
+Then it gets dark, and you stand on the wall yourself. A night takes four to five and a half minutes.
+
+<img src="docs/night.jpg" width="100%" alt="The infected break through, seen over the barrel of a gun">
+
+- **About 160 infected on the first night, more than 1,200 on the last.** Hundreds of them at the same time.
+- **Pistol, shotgun, submachine gun, rifle.** Petrol bombs burn the street. A clock bomb rings and they all run to it.
+- **They climb.** A wall holds them until they pile up and come over each other's backs.
+- **Aim matters.** Heads come off. Take a leg and it crawls on.
+- **Your people fight next to you.** Call them to the side you look at. Help them up when they go down.
+- **If you die, you go on as somebody else.** As long as somebody is left.
+
+<img src="docs/horde.gif" width="100%" alt="Hundreds of infected run at the wall in the light of the post">
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/roof.jpg" width="100%" alt="The view from the station roof at night"></td>
+    <td width="50%"><img src="docs/fire.jpg" width="100%" alt="A petrol bomb sets the crowd on fire"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/tower.jpg" width="100%" alt="Guards on a watchtower fire into the horde"></td>
+    <td width="50%"><img src="docs/wall.jpg" width="100%" alt="The infected press against the wall"></td>
+  </tr>
+</table>
+
+## The infected
+
+<table>
+  <tr>
+    <td width="20%"><img src="docs/common.jpg" width="100%" alt="Common infected"></td>
+    <td width="20%"><img src="docs/crier.jpg" width="100%" alt="The Crier"></td>
+    <td width="20%"><img src="docs/vaulter.jpg" width="100%" alt="The Vaulter"></td>
+    <td width="20%"><img src="docs/gasser.jpg" width="100%" alt="The Gasser"></td>
+    <td width="20%"><img src="docs/wrecker.jpg" width="100%" alt="The Wrecker"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>The crowd</b><br>People from the town. They run, and they never come alone.</td>
+    <td valign="top"><b>Crier</b><br>Screams once and calls two more groups. Shoot it first.</td>
+    <td valign="top"><b>Vaulter</b><br>Leaps over walls and pins people down.</td>
+    <td valign="top"><b>Gasser</b><br>Bursts into a cloud that eats wood. Steel holds.</td>
+    <td valign="top"><b>Wrecker</b><br>Takes walls apart. Aim for the head.</td>
+  </tr>
+</table>
+
+## It checks how you cope
+
+<img src="docs/director.jpg" width="100%" alt="The director's panel with the pressure curve and what it plans next">
+
+No two nights are the same. A director watches how hard you are pushed: your wounds, how close they are, how many got inside, your people, the post. It builds up, lets go, eases off, and gives you a moment to breathe. If you cope well, it sends more.
+
+Press **F3** to see what it thinks. In the morning you get the whole curve on paper.
+
+<p align="center"><img src="docs/report.jpg" width="75%" alt="The morning report of night 6 with losses, stores and the pressure curve"></p>
+
+## With a friend
+
+<img src="docs/friend.jpg" width="100%" alt="Two players hold the yard together">
+
+Two players, one post. You build together by day and fight together by night, and you share ammunition, bombs and stores.
+
+1. Both of you start the same version of the game.
+2. One clicks **Play together**, then **Invite a friend**, and sends the code in any chat.
+3. The other clicks **Play together**, then **Join a friend**, pastes the code and sends the answer back.
+4. The first one pastes the answer and clicks **Connect**.
+
+The two PCs talk to each other directly. To find the way, the browser asks a public address server of Google or Cloudflare. Nothing of the game goes through it. The saved game stays with the one who invited. The code contains your internet address, so send it only to people you know. Some routers do not allow a direct line. The game then says "No contact".
+
+## Start
+
+1. Download **LastPost.zip** from the [latest release](../../releases/latest) and unpack it.
+2. Double-click **PLAY.cmd**. The game opens in its own window. If Windows does not want to start it, open **play.html** with Chrome or Edge.
+
+There is nothing to install and no account. The game saves itself. It needs no internet, except to play with a friend.
+
+## Controls
+
+**Night**
+
+| Key | What it does |
+|---|---|
+| **W A S D** | Walk |
+| **Shift** | Run |
+| **Space** | Jump, pull yourself up |
+| **Left mouse** | Shoot, throw, use |
+| **Right mouse** | Aim |
+| **R** | Reload |
+| **V** | Shove them back |
+| **E** | Hold: repair, help somebody up. Tap: climb the roof or a tower |
+| **1 to 4** | Guns. Q takes the last one |
+| **5  6  7** | Petrol bomb, clock bomb, first aid |
+| **C** | Call your guards to the side you look at |
+| **F** | Torch |
+| **F3** | Look into the head of the director |
+| **Esc** | Menu. Alone it stops the game |
+
+**Day**
+
+| Key | What it does |
+|---|---|
+| **W A S D** | Move over the post |
+| **Wheel** | Closer, further |
+| **Q  E** | Turn the view |
+| **Left mouse** | Build. Drag for a row of walls |
+| **R** | Turn the piece |
+| **Right mouse** | Let go of the piece |
+| **Space** | Stop the clock |
+| **1  3** | Slow, fast |
+| **Esc** | Menu. Alone it stops the game |
+
+## Build it yourself
+
+You need [Node.js](https://nodejs.org) 22.13 or newer. There are no packages to install.
+
+```
+node game/build.mjs
+```
+
+This writes `play.html` and `LastPost.zip` into the project folder.
+
+| Folder | What is in it |
+|---|---|
+| `game/src` | The game, in TypeScript and WebGL2. No engine, no libraries. |
+| `game/models` | Scripts that build every 3D model |
+| `game/assets` | The finished models |
+| `game/audio` | Sounds, music and their credits |
+| `game/tools` | Tests and small helpers |
+| `game/STYLE.md` | The rules for the look and the words |
+| `TODO.md` | What comes next |
+
+## Known limits
+
+- Tested on Windows with Chrome and Edge. Other systems and browsers may work, but nobody has tried them.
+- Playing together is new. So far it has been tested on one PC, not between two homes.
+
+## Credits
+
+Every sound is a real recording and the music is played by real people. Nothing was generated. Thank you to:
+
+- "Screaming" by [Dan Knoflicek](https://opengameart.org/content/screaming), CC BY 3.0
+- "Zombie Noises" by [DonkeyMan](https://opengameart.org/content/zombie-noises), CC BY 4.0
+- "Zombie sound effects by bendzer" by [Bendzer](https://opengameart.org/content/zombie-sound-effects-by-bendzer), CC BY 4.0
+- "Wooden Debris" by [spookymodem](https://opengameart.org/content/wooden-debris), CC BY 3.0
+- "Footsteps on different surfaces" by [congusbongus](https://opengameart.org/content/footsteps-on-different-surfaces), CC BY 3.0
+- "Human heart beating at 61 bpm" by [Benboncan](https://commons.wikimedia.org/wiki/File:Human_heart_beating_at_61_bpm_(Cc-by-3.0).ogg), CC BY 3.0
+- [Alarm clock](https://commons.wikimedia.org/wiki/File:WWS_Alarmclock.ogg), [alarm clock ringing](https://commons.wikimedia.org/wiki/File:WWS_Alarmclockringing.ogg), [hand crank siren](https://commons.wikimedia.org/wiki/File:WWS_Handcranksiren.ogg) and [combustion engine](https://commons.wikimedia.org/wiki/File:WWS_CombustionengineAndoriaS301D.ogg) by Work With Sounds (Konrad Gutkowski, Jonathan Nicolai, Boštjan Troha, Monika Widzicka), CC BY 4.0
+- Music by the Skidmore College Orchestra (Mussorgsky, Holst), Robin Alciatore (Satie), the Musopen Symphony (Grieg) and the United States Air Force Band (Dvořák)
+
+The recordings were cut and changed for the game. The full list with every file, author and licence is in [game/audio/CREDITS.md](game/audio/CREDITS.md).

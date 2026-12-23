@@ -1,0 +1,832 @@
+// Every screen of the game. HTML and SVG built in code, CSS at the end of the icons. Prefix: ui.
+// By day: printed civil-defence forms. By night: bare BONE marks. See STYLE.md.
+import type { Actions, AmmoId, Cost, DayInfo, Difficulty, DirectorMode, DirectorView, GameState, Hud, JobId, LinkView, MorningReport, NightResult, Person, PlaceId, RecipeId, ResId, RoleId, Settings, Stock, StructKind, TogetherView, TripForecast, Ui, UpgradeId, WeaponId } from './types.ts';
+import { BUILD_ORDER, DAY_END, DAY_START, HURT_LIMIT, LAST_NIGHT, PLACES, PLACE_ORDER, RECIPES, RECIPE_ORDER, RES_NAMES, ROLES, START, STRUCTS, TRAITS, WEAPONS } from './data.ts';
+
+// ---------------------------------------------------------------- icons
+// Solid pictograms on a 24 px grid. "s:" = drawn as a line. Weapons are 48 x 18.
+const uiGear = (cx: number, cy: number, r1: number, r2: number, n: number): string => {
+  let d = '';
+  for (let i = 0; i < n * 4; i++) { const a = (i + 0.5) / (n * 4) * Math.PI * 2, r = i % 4 < 2 ? r1 : r2; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * r).toFixed(2) + ' ' + (cy + Math.sin(a) * r).toFixed(2); }
+  return d + 'z';
+};
+const uiDisc = (cx: number, cy: number, r: number): string => 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + r * 2 + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -r * 2 + ' 0z';
+const uiBullet = (x: number, w: number, top: number): string => 'M' + x + ' ' + (top + 7) + 'Q' + x + ' ' + (top + 1) + ' ' + (x + w / 2) + ' ' + top + 'Q' + (x + w) + ' ' + (top + 1) + ' ' + (x + w) + ' ' + (top + 7) + 'V19H' + x + 'zM' + x + ' 20.5h' + w + 'V23h' + -w + 'z';
+// A path of straight edges, turned around the middle of the grid.
+const uiTurned = (deg: number, ...shapes: number[][]): string => { const c = Math.cos(deg / 57.2958), s = Math.sin(deg / 57.2958); return shapes.map(p => { let d = ''; for (let i = 0; i < p.length; i += 2) { const x = p[i] - 12, y = p[i + 1] - 12; d += (i ? 'L' : 'M') + (12 + x * c - y * s).toFixed(2) + ' ' + (12 + x * s + y * c).toFixed(2); } return d + 'z'; }).join(''); };
+const uiHouse = 'M12 1.5l11 8.2-1.4 1.9-.6-.4V22H3V11.2l-.6.4L1 9.7z';
+const uiGuard = ['M4 10C4 4.500 7.500 2 12 2s8 2.500 8 8h1.500v2.500h-19V10z', 'M7 13.500h10l-1.500 4.500h-7z', 'M3 23c0-3 3-4 9-4s9 1 9 4z'];
+const uiSprout = ['M10.700 20v-6.500C5 13.500 2.500 10 2.500 4.500 8 4.500 11 7 11.700 10.500 12.500 6.500 15.500 3 21.500 3c0 6.500-3 9.500-8.300 9.800V20z', 'M2 20.500h20V23H2z'];
+const uiHammer = [uiTurned(38, [3, 1.5, 6, 0.5, 16.5, 0.5, 21, 5, 19.5, 7.5, 15, 6.5, 6, 6.5, 3, 5.5], [9, 7.7, 13.6, 7.7, 14, 25, 8.6, 25])];
+const uiBed = 'M1.500 5H4v8h18.500v7H20v-3H4v3H1.500zM5.500 8H10v4H5.500zM11.500 8.500H19c2.300 0 3.500 1.200 3.500 3.500h-11z';
+const uiCross = 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z';
+const uiPerson = 'M12 1.500l3.500 1.200 1 3.800-1.500 3.500-3 1-3-1L7.500 6.500l1-3.800zM4 23l1.200-8L9 12.200h6l3.800 2.800L20 23z';
+const uiBolt = 'M14.500 1L4 14h6.500L8 23.500 20.500 9.500H13z';
+const uiIcons: Record<string, string[]> = {
+  wood: ['M1.500 7.500L17 3.500l5.500 2L7 9.700z', 'M1.500 9l5 2v3.500l-5-2zM8 11l14.500-4v3.500L8 14.600z', 'M1.500 15l5 2v3.500l-5-2zM8 17l14.500-4v3.500L8 20.600z'],
+  scrap: ['M3 5.500L19 1.500l1.200 4.700-5.300 1.400 2.200 8.600 5.200-1.300 1.200 4.700L7.500 23.500l-1.200-4.700 5.300-1.300-2.200-8.600-5.200 1.300z'],
+  food: ['M4.500 4.200C4.500 1.300 19.500 1.300 19.500 4.200V7h-15z', 'M4.500 8.500h15v8h-15zM12 10l-3.500 2.500L12 15l3.500-2.500z', 'M4.500 18h15v2c0 3-15 3-15 0z'],
+  chem: ['M8.500 1.500h7V5h-7z', 'M9.500 6.300h5v3.200l5.500 9.700c1 2-.2 3.800-2.200 3.800H6.200C4.200 23 3 21.200 4 19.200l5.500-9.700zM10 13.500L7.300 18.500h9.400L14 13.500z'],
+  parts: [uiGear(12, 12, 11, 7.800, 8) + uiDisc(12, 12, 3.300)],
+  bed: [uiBed], power: [uiBolt], meal: ['M4 1.500h1.700V8h1.500V1.500h1.700V8h1.500V1.500H12v8L9.800 12v10.500H6.200V12L4 9.500zM15 1.500c3.500.5 5.500 5 5.500 11.500h-2.300v9.500H15z'],
+  hq: ['M1 3h22v5.500H1z', 'M3 9.500h2.300V22H3zM18.700 9.500H21V22h-2.300z', 'M8 11h6.500v11H8zM9.700 12.700v3.200h3.100v-3.200zM15.500 13h1.700v7h-1.700z'],
+  wall: ['M1.500 4.500L22 2.500V8L1.500 9.500zM4.500 6v1.500H6V6zM18 4.800v1.500h1.500V4.800z', 'M2.500 11l20 1.200v5L2.500 16zM5 12.700v1.500h1.500v-1.500zM18.500 13.600v1.500H20v-1.500z', 'M4.500 17.500H8V23H4.500zM16 18.300h3.500V23H16z'],
+  steel: ['M2 3h3v18H2zM6.200 3h2.600v18H6.200zM10 3h4v18h-4zM15.200 3h2.600v18h-2.600zM19 3h3v18h-3z', 'M1 6h22v2H1zM1 16h22v2H1z'],
+  gate: ['M1 2h3.500v20.500H1zM19.500 2H23v20.500h-3.500z', 'M5.500 5h6v16h-6zM7 7v4.500L9.700 7zM10 14.500L7.300 19H10z', 'M12.500 5h6v16h-6zM14.300 7L17 11.500V7zM14 14.500V19h2.700z'],
+  spikes: ['M1 19.500h22V23H1z', 'M2 18.500L4.200 6l3.300 12.500zM8.300 18.500L12 1.500l3.700 17zM16.500 18.500L19.800 6 22 18.500z'],
+  wire: ['s:M0 7.500h24M0 16.500h24', 's:M3 4l4 7M7 4l-4 7M12 4l4 7M16 4l-4 7M8 13l4 7M12 13l-4 7M17 13l4 7M21 13l-4 7'],
+  drum: ['M4 1h16v3.500H4zM5 5.700h14v12.600H5zM12.300 7c.4 2.200 3.200 3.600 3.200 6.500 0 2.200-1.500 3.600-3.500 3.600s-3.500-1.400-3.500-3.600c0-1.500.9-2.400 1.500-3.600l1.200 1.200c.8-1.200 1-2.500 1.100-4.100zM4 19.500h16V23H4z'],
+  tower: ['M12 .5L21 5H3z', 'M4 6h2v3h12V6h2v7H4z', 'M6 14h2.800L6.500 23.500H3.500zM15.200 14H18l2.500 9.500h-3zM8.500 17.500h7v2h-7z'],
+  turret: ['M1 6.500h11V4h8v9.500h-8V11H1z', 'M14 14.500h4L23 23h-3.700L16 18l-3.300 5H9z'],
+  lamp: ['M2.500 4.500L12 1l3.500 9.500-9.500 3.500z', 'M8.500 14.500h3.500V21H16v2.500H5V21h3.500z', 'M16.500 3l5.500-2 .7 2L17.300 5zM18 7.500h5.500v2.200H18zM17.500 11.500l5 2.800-1 1.900-5-2.700z'],
+  gen: ['M5 2h6v4h2.500V4H19v2h3.500v13h-21V6H5zM13.500 7.500L8 13.500h3.300L10 18l6-6.200h-3.500z', 'M3.500 20H8v3H3.500zM16 20h4.500v3H16z'],
+  farm: uiSprout, bunk: [uiHouse + 'M6 11.500h1.700v3.300h9c1 0 1.500.5 1.500 1.500v3.200h-1.700v-1.700H7.700v1.700H6z'],
+  shop: [uiHouse + 'M8 11.500l3-1.500h3l1.200 1H17v2.500h-1.800l-1-.8h-.7V20h-2.700v-7.300L8.800 13.500z'],
+  clinic: [uiHouse + 'M10.300 10.500h3.400v3.300H17v3.400h-3.300v3.300h-3.400v-3.300H7v-3.400h3.300z'],
+  mast: ['M10.700 7h2.600l4.200 16h-3l-.6-2.700h-3.800L9.500 23h-3zM11.200 14.500l-.7 3.300h3z', 's:M8 8.500C6.500 6.500 6.500 4 8 2M16 8.500c1.500-2 1.500-4.500 0-6.500M4.500 11C1.500 7.500 1.500 3.500 4.500.5M19.500 11c3-3.500 3-7.500 0-10.500'],
+  remove: ['M4 1.500l8 8 8-8L22.500 4l-8 8 8 8-2.500 2.500-8-8-8 8L1.500 20l8-8-8-8z'],
+  pistol: ['M11 2.500h25V8H26l-1.500 2h-3.700L18.500 17h-7.200l3-9H11zM21.500 8v.8h1.500L23.700 8z'],
+  shotgun: ['M1 8.500L12 4h7l1.500-1H47v2.300H30.500V6H46v1.500h-6V10H29.500V7.700h-7l-2.700 2.800h-4L3 15.500H1z'],
+  smg: ['M1 4h9v1.800h3V3h20v1.800h9V3h2v5.500h-9v1.500h-3.500V17H27v-7h-4.500l-2.300 6.500h-4.700L17.700 10H13V8.500H3.500V13H1z'],
+  rifle: ['M1 5.500h12L15 3h13l1 1h9V1.500h2V4h7v2h-7.500v2.200H30l2.300 7.300h-4.800L25.500 9h-3l-2 6.500h-4.300L18 9h-3L6 13H1z'],
+  shell: ['M2.500 3.500L4 2h5l1.500 1.500V15h-8zM1.800 16.200h9.400v6.300H1.800z', uiTurned(24, [14.5, 5, 16, 3.5, 21, 3.5, 22.5, 5, 22.5, 14, 14.5, 14], [13.8, 15.2, 23.2, 15.2, 23.2, 21, 13.8, 21])],
+  light: [uiBullet(2.500, 4.500, 5), uiBullet(9.700, 4.500, 3), uiBullet(17, 4.500, 5)],
+  heavy: [uiBullet(3, 7.500, 1), uiBullet(13.500, 7.500, 1)],
+  molotov: ['M11 7.500C6.500 5 9.500 3 11 0c1.500 1.800 5.500 4.500 1.700 7.500z', 'M9 8.500h6v3.200l3 3.300v8.500H6V15l3-3.300zM8 16v4.500h8V16z'],
+  clock: [uiDisc(12, 13, 8.700) + 'M10.900 7.500h2.200V12h4v2.200h-6.200z', 'M1.500 6.500L7 1.500l2 2.200-5.500 5zM22.500 6.500L17 1.500l-2 2.200 5.500 5zM5 20l2 1.700L5.500 24H2.700zM19 20l-2 1.700 1.500 2.300h2.800z'],
+  medkit: ['M7.500 2h9v4H23v16.500H1V6h6.500zM9.700 4.200V6h4.600V4.200zM10.300 9v3.500H6.800V16h3.500v3.500h3.400V16h3.500v-3.500h-3.500V9z'],
+  mags: ['M2.500 1.500H10L12 22.500H4.500zM4 11.500l.3 3.500h5.500l-.3-3.500z', 'M12 1.500h7.500l2 21H14zM13.500 11.500l.3 3.500h5.500l-.3-3.500z'],
+  barrel: ['M1 8h16.500v8H1zM3.500 10.500v3H15v-3z', 'M18.700 5.500H23v13h-4.300z'],
+  stock: ['M1.500 8L15 4.500h7.500v7H17l-3 3.500h-4l-7 6H1.500zM5 11v4l3-2.300V10z'],
+  vest: ['M8 1.500l4 3 4-3L22.500 5 21 13l-2.500-.7V22.500h-5.300V7h-2.400v15.500H5.500V12.300L3 13 1.500 5z'],
+  arms1: [uiGuard[0], 'M3 14.500h18v2.300H3z'], arms2: [uiGuard[0], 'M3 14.500h18v2.300H3zM3 18h18v2.300H3z'], arms3: [uiGuard[0], 'M3 14.500h18v2.300H3zM3 18h18v2.300H3zM3 21.500h18v2.300H3z'],
+  rest: [uiBed], craft: ['M1.500 4.500H7V7h15.500v3.300c-4.500.2-6.500 2-6.500 4.200h1.500L20 21H7l2.500-6.500H11c0-2-1.500-3.300-4-3.300C3.500 11.200 1.500 8.500 1.500 4.500z'], repair: uiHammer, trip: ['M6 1.500h8.500V11l6.500 3.500c1 .7 1.500 1.800 1.500 3.500H3.500C5 12.500 6 8 6 1.500z', 'M3 19.300h19.500V22.500H3z'],
+  soldier: uiGuard, farmer: ['M10.500 12H5V1.500h2.500V9h3.200V1.500h2.600V9h3.200V1.500H19V12h-5.500v11.500h-3z'],
+  mechanic: ['M17.700 1.800a6.800 6.800 0 00-7.500 9L1.500 19.300l3.300 3.300 8.500-8.700a6.800 6.800 0 009-7.600l-4.200 4-3.200-1-1-3.300z'],
+  carpenter: [uiTurned(-42, [-3.5, 10, 14, 6.5, 14, 14.5, 12, 17.2, 10, 14.5, 8, 17.2, 6, 14.5, 4, 17.2, 2, 14.5, 0, 17.2, -3.5, 14.5], [15.3, 6, 20.5, 6, 24, 9, 24, 15, 21, 18, 15.3, 18], [17.6, 8.6, 17.6, 15.4, 20.2, 15.4, 21.6, 14, 21.6, 10, 19.8, 8.6])],
+  scout: ['M4.500 1.500h4.700V7h5.600V1.500h4.700l2 9.500h-19z', uiDisc(6.300, 16.500, 6) + uiDisc(6.300, 16.500, 3), uiDisc(17.700, 16.500, 6) + uiDisc(17.700, 16.500, 3)],
+  medic: [uiCross], none: [uiPerson], person: [uiPerson],
+  crowd: ['M6 7l2.200.8.6 2.500L7.700 13H4.300L3.200 10.300l.6-2.500zM1 23l.7-6L4 14.200h4L10 16l-1 7z', 'M18 7l2.200.8.6 2.500-1.100 2.700h-3.400l-1.100-2.700.6-2.500zM14 16l2-1.800h4l2.300 2.800.7 6h-8z', 'M12 1l2.700 1 .8 3L14.300 8.300H9.700L8.500 5l.8-3zM7.500 11.500L9.700 9.700h4.600l2.200 1.800-1.800 3L15 23H9l.3-8.500z'],
+  store: ['M3 2.500h18L23.500 9H.5z', 'M2 10h20v12.500H2zM4.500 12v5.500H12V12zM14 12v10.500h5.500V12z'],
+  timber: [uiDisc(12, 6.500, 5) + uiDisc(12, 6.500, 1.700), uiDisc(6, 17, 5) + uiDisc(6, 17, 1.700), uiDisc(18, 17, 5) + uiDisc(18, 17, 1.700)],
+  garage: ['M4 2h16l2 3v14.500H2V5zM4.500 7v6h6.700V7zM12.800 7v6h6.700V7zM4 15v2.200h3.500V15zM16.500 15v2.200H20V15z', 'M3.500 20.500H8V23H3.500zM16 20.500h4.500V23H16z'],
+  hillfarm: ['M12 1l8 4 3 6h-2v11.500H3V11H1l3-6zM7 12v9l4-4.500zM8.500 11.500L12 15.500l3.500-4zM17 12l-4 4.500 4 4.500zM8.500 21.500h7L12 17.500zM10 5v3h4V5z'],
+  chemist: ['M2 10h20c0 5.500-2 8.500-5.500 9.500V20h2v3h-13v-3h2v-.5C4 18.500 2 15.500 2 10z', 'M12.500 9l6-8.500 2.800 2L17 9z'],
+  police: ['M12 .8L21.500 4v8c0 6-4 9.500-9.500 11.500C6.500 21.500 2.500 18 2.500 12V4zM12 5.500l-1.800 4.300-4.500.3 3.500 3-1.100 4.500 3.900-2.500 3.900 2.500-1.100-4.500 3.500-3-4.500-.3z'],
+  school: ['M11 .5L18 3l-5 2v2l9.500 5.500V23h-21V12.500L11 7zM4.500 15v4H8v-4zM10 16v7h4v-7zM16 15v4h3.500v-4z'],
+  hospital: ['M2.500 1.500h19v21h-19zM7 6v12h3.300v-4.500h3.400V18H17V6h-3.300v4.300h-3.400V6z'],
+  army: ['M.5 5.500h23v7H.5zM3 7l-1 1v3h1.500l4-4zM11 7l-4 4h4.500l4-4zM19 7l-4 4h4.500L22 8.500V7z', 'M3.500 13.500H7V23H3.500zM17 13.500h3.500V23H17z'],
+  sun: [uiDisc(12, 12, 5), 'M10.800 .5h2.400v4.300h-2.400zM10.800 19.200h2.400v4.300h-2.400zM.5 10.800h4.300v2.400H.5zM19.200 10.800h4.300v2.400h-4.300zM3 4.700L4.700 3l3 3L6 7.700zM16.300 18l1.700-1.700 3 3-1.700 1.700zM19.300 3L21 4.700l-3 3L16.300 6zM6 16.300L7.700 18l-3 3L3 19.300z'],
+  moon: ['M14.500 1.500A11 11 0 1022.500 15 9.500 9.500 0 0114.500 1.500z'],
+  skull: ['M12 1c6.500 0 10 4 10 8.500 0 3.500-1.500 5.500-3.500 6.500v3.500h-2.700v3.500h-2.300v-3h-3v3H8.200v-3.500H5.500V16C3.500 15 2 13 2 9.500 2 5 5.500 1 12 1zM6 9v4.500h4.500V9zM13.500 9v4.500H18V9z'],
+  gap: ['M0 3.500h8.500L6.500 6.500l2 3H0zM0 11h5.500l2.500 2.500L5.500 17H0zM0 18.500h9l-2 4H0z', 'M24 3.500h-7L18.500 7 16 9.500h8zM24 11h-9l2 3-1.500 3H24zM24 18.500h-6l-2.500 4H24z'],
+  mood: [uiDisc(12, 12, 11) + 'M6.500 7h3.300v4H6.500zM14.200 7h3.300v4h-3.300zM5.800 13.500h12.400c-.6 3.300-3 5-6.200 5s-5.600-1.700-6.200-5z'],
+  low: [uiDisc(12, 12, 11) + 'M6.500 7h3.300v4H6.500zM14.200 7h3.300v4h-3.300zM5.800 18.500h12.400c-.6-3.300-3-5-6.200-5s-5.600 1.700-6.200 5z'],
+  radio: ['M3 7.500L18.500 1l.8 2L9 7.500h13v15H2v-15zM4.500 10v10H11V10zM13 10.500v2.300h6.500v-2.300zM13 15v5h6.500v-5z'],
+  copy: ['M1.500 1H15v3H4.500v13h-3z', 'M7 6.500h15.500V23H7zM10 10.500v2h9.500v-2zM10 14v2h9.500v-2zM10 17.500v2h6v-2z'], disk: ['M1.500 1.500h17.500L22.500 5v17.500h-21zM6 3v6h11V3zM12.500 4H15v4h-2.500zM5 13v7.500h14V13z'], talk: ['M1.500 2.500h21v14H12.500L7 22v-5.500H1.500zM5 6.500v2h14v-2zM5 10.500v2h9v-2z'],
+  turn: ['M12 2.500a9.500 9.500 0 108.800 13l-3-1.100A6.300 6.300 0 1112 5.700V9.500l7-5.500L12-1z'],
+  check: ['M1.500 13l3.300-3.300 4.700 4.500L19.300 3.500l3.200 3L9.700 20.500z'],
+  arrow: ['M12 1l10 13h-6.500v9h-7v-9H2z'], tri: ['M12 3l11 18H1z'], warn: ['M12 1.500L23.500 22H.5zM10.700 8.500v7h2.600v-7zM10.700 17v2.500h2.600V17z'],
+  pause: ['M4 3h5.500v18H4zM14.500 3H20v18h-5.500z'], play: ['M5 2l16 10L5 22z'], fast: ['M0 4l8 8-8 8zM8 4l8 8-8 8zM16 4l8 8-8 8z'],
+  aim: ['M10.800 0h2.400v8h-2.400zM10.800 16h2.400v8h-2.400zM0 10.800h8v2.400H0zM16 10.800h8v2.400h-8z', uiDisc(12, 12, 9.500) + uiDisc(12, 12, 7.200)], mouse: ['M11 1v9.500H4V8c0-4 3-7 7-7zM13 1c4 0 7 3 7 7v2.500h-7zM4 12.500h16V15c0 5-3.500 8-8 8s-8-3-8-8z'],
+};
+const uiWide: Record<string, boolean> = { pistol: true, shotgun: true, smg: true, rifle: true };
+const uiSprite = (): string => {
+  let out = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="ui-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" seed="9" result="m"/><feColorMatrix in="m" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.200" result="k"/><feComposite in="d" in2="k" operator="in"/></filter></defs>';
+  for (const k in uiIcons) out += '<symbol id="ui-i-' + k + '" viewBox="' + (uiWide[k] ? '0 0 48 18' : '0 0 24 24') + '">' + uiIcons[k].map(d => d.startsWith('s:') ? '<path d="' + d.slice(2) + '" fill="none" stroke="currentColor" stroke-width="2"/>' : '<path d="' + d + '" fill="currentColor" fill-rule="evenodd"/>').join('') + '</symbol>';
+  return out + '</svg>';
+};
+
+// ---------------------------------------------------------------- small helpers
+type UiKid = Node | string | null;
+const uiNS = 'http://www.w3.org/2000/svg';
+const uiEl = (cls: string, ...kids: UiKid[]): HTMLElement => { const [tag, ...c] = cls.split('.'); const e = document.createElement(tag || 'div'); if (c.length) e.className = c.map(x => 'ui-' + x).join(' '); for (const k of kids) if (k !== null) e.append(k); return e; };
+const uiIcon = (name: string, cls = ''): SVGSVGElement => { const s = document.createElementNS(uiNS, 'svg'), u = document.createElementNS(uiNS, 'use'); s.setAttribute('class', 'ui-ic' + (uiWide[name] ? ' ui-icw' : '') + (cls ? ' ui-' + cls : '')); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#ui-i-' + name); s.append(u); return s; };
+const uiSvg = (cls: string, box: string, inner: string): SVGSVGElement => { const s = document.createElementNS(uiNS, 'svg'); s.setAttribute('class', 'ui-' + cls); s.setAttribute('viewBox', box); s.innerHTML = inner; return s; };
+const uiBtn = (cls: string, click: () => void, ...kids: UiKid[]): HTMLButtonElement => {
+  const b = uiEl('button' + (cls ? '.' + cls : ''), ...kids) as HTMLButtonElement; b.type = 'button';
+  // a mouse click must not leave the focus on the button, or Space would press it again later
+  b.addEventListener('click', e => { if (e.detail > 0) b.blur(); click(); }); return b;
+};
+// Remembers what was written last, so that the page is only touched when a value is new.
+const uiMem = new WeakMap<object, Record<string, unknown>>();
+const uiNew = (e: object, key: string, v: unknown): boolean => { let m = uiMem.get(e); if (!m) uiMem.set(e, m = {}); if (m[key] === v) return false; m[key] = v; return true; };
+const uiTx = (e: Element, v: string | number): void => { if (uiNew(e, 't', v)) e.textContent = String(v); };
+const uiCl = (e: Element, cls: string, on: boolean): void => { if (uiNew(e, cls, on)) e.classList.toggle('ui-' + cls, on); };
+const uiSt = (e: HTMLElement | SVGElement, prop: string, v: string): void => { if (uiNew(e, prop, v)) e.style.setProperty(prop, v); };
+const uiSh = (e: HTMLElement | SVGElement, on: boolean): void => uiSt(e, 'display', on ? '' : 'none');
+const uiUse = (s: SVGSVGElement, name: string): void => { if (uiNew(s, 'use', name)) { (s.firstChild as Element).setAttribute('href', '#ui-i-' + name); s.classList.toggle('ui-icw', !!uiWide[name]); } };
+const uiOff = (b: HTMLButtonElement, off: boolean): void => { if (uiNew(b, 'off', off)) b.disabled = off; };
+// Keeps one element per key: nothing that is still there is ever built again or moved without need.
+const uiList = <T,>(box: HTMLElement, items: T[], key: (t: T) => string | number, make: (t: T) => HTMLElement, update: (e: HTMLElement, t: T, i: number) => void): void => {
+  const have = new Map<string, HTMLElement>();
+  for (const c of [...box.children] as HTMLElement[]) if (c.dataset.k !== undefined) have.set(c.dataset.k, c);
+  const want = new Set(items.map(t => String(key(t))));
+  for (const [k, c] of have) if (!want.has(k)) c.remove();
+  items.forEach((t, i) => {
+    const k = String(key(t)); let e = have.get(k);
+    if (!e) { e = make(t); e.dataset.k = k; }
+    if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
+    update(e, t, i);
+  });
+};
+const uiRefs = new WeakMap<HTMLElement, Record<string, any>>();
+const uiR = (e: HTMLElement): Record<string, any> => uiRefs.get(e) as Record<string, any>;
+const uiHour = (h: number): string => { const m = Math.floor(h * 12 + 0.001) * 5, x = ((m % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+const uiPct = (x: number): string => Math.round(x * 100) + '%';
+const uiMany = (n: number, one: string, many: string): string => n + ' ' + (n === 1 ? one : many);
+const uiRES: ResId[] = ['wood', 'scrap', 'food', 'chem', 'parts'];
+const uiAMMO: AmmoId[] = ['shell', 'light', 'heavy'];
+const uiJobs: { id: JobId; name: string; now: string }[] = [{ id: 'rest', name: 'Rest', now: 'Resting' }, { id: 'farm', name: 'Garden', now: 'In the garden' }, { id: 'craft', name: 'Craft', now: 'Crafting' }, { id: 'repair', name: 'Repair', now: 'Repairing' }, { id: 'trip', name: 'Trip', now: 'Out' }];
+const uiMood = (m: number): string => m < 20 ? 'About to leave' : m < 40 ? 'Low' : m < 65 ? 'Steady' : m < 85 ? 'Good' : 'High';
+const uiDanger = ['', 'Quiet', 'Careful', 'Risky', 'Dangerous', 'A gamble'];
+// Shown under Controls. The game has to use the same keys.
+export const uiControls: { night: [string, string][]; day: [string, string][] } = {
+  night: [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, pull yourself up'], ['Left mouse', 'Shoot, throw, use'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['V', 'Shove them back'], ['E', 'Hold: repair, help somebody up. Tap: climb the roof or a tower'], ['1 to 4', 'Guns. Q takes the last one'], ['5  6  7', 'Petrol bomb, clock bomb, first aid'], ['C', 'Call your guards to the side you look at'], ['F', 'Torch'], ['F3', 'Look into the head of the director'], ['Esc', 'Menu. Alone it stops the game']],
+  day: [['W A S D', 'Move over the post'], ['Wheel', 'Closer, further'], ['Q  E', 'Turn the view'], ['Left mouse', 'Build. Drag for a row of walls'], ['R', 'Turn the piece'], ['Right mouse', 'Let go of the piece'], ['Space', 'Stop the clock'], ['1  3', 'Slow, fast'], ['Esc', 'Menu. Alone it stops the game']],
+};
+
+// ---------------------------------------------------------------- the poster picture: fog, the post, the crowd
+const uiScene = (kind: 'menu' | 'lost' | 'won'): string => {
+  let s = 7; const r = (): number => (s = (s * 16807) % 2147483647) / 2147483647;
+  const lampY = kind === 'menu' ? 56 : kind === 'won' ? 98 : 72, sky = kind === 'won' ? '#C9BC9C' : '#1C313D', fog = kind === 'won' ? ['#B5AE95', '#93A09A'] : ['#28444F', '#355963'], lit = kind === 'lost' ? '#12161C' : '#F4A62A';
+  // one of them, seen from the side: arms out, head forward, coat in rags. d = 1 looks right, f = where the feet stand
+  const man = (x: number, f: number, k: number, d: number, eye = false): string => {
+    const tilt = (r() * 9 - 1) / 57.3, c = Math.cos(tilt), n = Math.sin(tilt), a = r() * 26 - 15, b = a + 8 + r() * 14, hang = r() < 0.22, step = r() * 8;
+    const p = (...q: number[]): string => { let o = ''; for (let i = 0; i < q.length; i += 2) o += (i ? 'L' : 'M') + (x + (q[i] * c - q[i + 1] * n) * k * d).toFixed(1) + ' ' + (f + (q[i] * n + q[i + 1] * c) * k).toFixed(1); return o + 'z'; };
+    if (eye) return p(24, -122, 29, -121.5, 28.5, -118, 24, -118.5);
+    const arm = (h: number, w: number): string => p(8, -103, 30, -101 + h * 0.4, 47, -99 + h, 63, -106 + h, 70, -112 + h, 69, -105 + h, 78, -107 + h, 71, -100 + h, 77, -96 + h, 66, -96 + h, 48, -99 + h + w, 28, -101 + h * 0.4 + w, 10, -86);
+    return p(13, -104, 11, -118, 15, -128, 25, -131, 32, -125, 32, -118, 35, -115, 31, -112, 30, -105, 22, -103) + p(2, -104, 15, -109, 26, -101, 26, -84, 20, -60, 24, -40, 16, -47, 11, -35, 4, -46, -4, -33, -7, -45, -16, -42, -10, -64, -8, -92)
+      + arm(a, 11) + (hang ? p(0, -100, 12, -98, 16, -74, 24, -52, 20, -42, 15, -50, 11, -46, 4, -70) : arm(b, 10)) + p(2, -52, 18, -52, 25 + step, -28, 22 + step, -6, 33 + step, -1, 33 + step, 1, 12 + step, 1, 12 + step, -28) + p(-9, -52, 6, -52, 2, -28, -15 - step, -8, -11 - step, 1, -29 - step, -4, -27 - step, -10, -12, -30);
+  };
+  // they come from both sides and look at the light
+  let far = '', near = '', eyes = ''; const row = (n: number, gap: number, put: (x: number, d: number) => void): void => { for (let i = 0; i < n; i++) { const x = (i + 0.3 + r() * 0.5) / n * 640; if (Math.abs(x - 340) > gap) put(x, x < 340 ? 1 : -1); } };
+  row(kind === 'lost' ? 26 : 30, kind === 'lost' ? 12 : 142, (x, d) => { const z = r(); far += man(x, 248 + z * 26, 0.4 + z * 0.13, d); });
+  row(12, kind === 'lost' ? 20 : 66, (x, d) => { const f = (kind === 'lost' ? 366 : 398) + r() * 34 - Math.abs(x - 340) * 0.07, k = 0.98 + r() * 0.2, keep = s; near += man(x, f, k, d); const after = s; s = keep; eyes += man(x, f, k, d, true); s = after; });
+  const post = '<path fill="#12161C" d="M214 128h250v22H214zM228 150h9v84h-9zM440 150h9v84h-9zM300 160h112v74H300zM256 176h24v58h-24zM330 128v-26h64v26zM470 234V' + (lampY + 4) + 'h5V234z"/>'
+    + '<path fill="' + lit + '" d="M312 172h26v26h-26zM344 172h26v26h-26zM378 172h22v62h-22zM240 150h38v6h-38zM404 150h30v6h-30zM260 182h16v12h-16zM338 108h48v13h-48z"/><path fill="#12161C" d="M324 172h2v26h-2zM312 184h26v2h-26zM356 172h2v26h-2zM344 184h26v2h-26z"/><path fill="' + lit + '" d="M462 ' + lampY + 'h22v9h-22z"/>';
+  const hills = 'M0 150L60 120 130 138 190 104 262 132 330 96 420 126 500 92 570 120 640 100V340H0z', houses = 'M0 196V160l18-14 18 14v-4h22v-16l16-12 16 12v26h34v-14l20-14 20 14v40h60v80H0zM640 200V150l-18-14-18 14v8h-20v-20l-16-12-16 12v28h-30v-8l-20-14v60h138z';
+  return '<path fill="' + sky + '" d="M0 0h640v340H0z"/>' + (kind === 'won' ? '<path fill="#E8DCC0" d="M320 30l52 14 38 38 14 52-14 52H230l-14-52 14-52 38-38z"/>' : '') + '<path fill="' + fog[0] + '" d="' + hills + '"/><path fill="' + fog[1] + '" d="' + houses + '"/>'
+    + (kind === 'won' ? '' : '<path fill="#4F7C84" d="M0 214l90-6 130 5 150-8 140 7 130-6v60H0z"/>') + post + (kind === 'won' ? '<path fill="#12161C" d="M0 234h640v106H0z"/>' : '<path fill="#1C313D" d="' + far + '"/><path fill="#1C313D" d="M0 258h640v84H0z"/><path fill="#12161C" d="' + near + '"/><path fill="#D63B26" d="' + eyes + '"/>');
+};
+
+// ---------------------------------------------------------------- the paper map of the town
+const uiRoads: [number, number][][] = [[[47, -2], [49, 14], [48, 50], [51, 70], [50, 102]], [[-2, 45], [20, 51], [48, 50], [78, 56], [102, 52]], [[20, 51], [16, 36], [14, 26], [22, -2]], [[48.500, 32], [36, 30], [16, 36]], [[48, 50], [60, 42], [78, 53], [80, 56]], [[60, 42], [72, 26], [88, 20], [102, 14]], [[30, 51], [30, 62], [24, 82], [26, 102]], [[51, 70], [68, 70], [78, 56]], [[24, 82], [54, 88], [102, 84]]];
+const uiTown = (): string => {
+  let s = 11, o = ''; const r = (): number => (s = (s * 16807) % 2147483647) / 2147483647, near = (x: number, y: number): number => { let m = 99; for (const l of uiRoads) for (let i = 1; i < l.length; i++) { const [ax, ay] = l[i - 1], [bx, by] = l[i], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); m = Math.min(m, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))); } return m; };
+  const river = 'M-2 68L10 70 20 66 34 70 40 78 38 90 42 102';
+  o += '<path d="M0 0H36L30 14 24 30 8 36 0 34z" fill="#C9C39C"/><path d="M70 0H100V34L84 30 74 16z" fill="#C9C39C"/><path d="M' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => { const a = i / 11 * 6.28; return (8 + Math.cos(a) * 7).toFixed(1) + ' ' + (10 + Math.sin(a) * 5).toFixed(1) + 'l' + (Math.cos(a) * 2.500).toFixed(1) + ' ' + (Math.sin(a) * 2).toFixed(1); }).join('M') + '" class="ui-hach"/>';
+  o += '<path d="' + river + '" fill="none" stroke="#4F7C84" stroke-width="4.500" opacity=".55"/><path d="M102 74L74 77 56 96 54 102" class="ui-rail"/><path d="M102 74L74 77 56 96 54 102" class="ui-rail2"/>';
+  let b = ''; for (let y = 3; y < 99; y += 4.200) for (let x = 3; x < 98; x += 4.800) { const d = near(x + 1.500, y + 1.200), c = Math.hypot(x - 50, (y - 54) * 0.9); if (d < 2.600 || d > 9 || c > 50 || r() < 0.22 || (x < 40 && y > 63 && y < 74) || (x > 33 && x < 44 && y > 70) || (x > 54 && y > 72 && y < 80)) continue; b += 'M' + (x + r()).toFixed(1) + ' ' + (y + r() * 0.8).toFixed(1) + 'h' + (1.800 + r() * 1.800).toFixed(1) + 'v' + (1.400 + r() * 1.400).toFixed(1) + 'h' + (-2 - r()).toFixed(1) + 'z'; }
+  o += '<path d="' + b + '" fill="#A79C80"/>'; const l = uiRoads.map(p => 'M' + p.map(q => q.join(' ')).join('L')).join('');
+  return o + '<path d="' + l + '" class="ui-road1"/><path d="' + l + '" class="ui-road2"/><path d="M33.300 0V100M66.600 0V100M0 50H100" class="ui-fold"/><path d="M94 90l2.600 6-2.600-1.400-2.600 1.400z" fill="#12161C"/>';
+};
+
+// ---------------------------------------------------------------- the look. "14u" = 14 px at 1080p, "14h" = the same for whole-page sheets. No letters under 12.5 px
+const uiGrain = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .2 0 0 0 0 .16 0 0 0 0 .1 0 0 0 .5 -.17"/></filter><rect width="220" height="220" filter="url(#g)"/></svg>') + '")';
+const uiCss = `
+.ui-root{--ink:#12161C;--night:#1C313D;--mist:#4F7C84;--bone:#E8DCC0;--bone2:#CFC2A2;--rule:#A2977C;--red:#D63B26;--redt:#B52C19;--amber:#F4A62A;--moss:#6F7F4B;--rust:#8C4A2F;
+ position:absolute;inset:0;overflow:hidden;pointer-events:none;font:400 15u/1.25 Bahnschrift,"DIN Condensed","Arial Narrow",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums}
+.ui-root *{box-sizing:border-box;margin:0;padding:0}
+.ui-root .ui-on{pointer-events:auto}
+.ui-layer{position:absolute;inset:0;isolation:isolate}
+.ui-ic{width:1.35em;height:1.35em;flex:none;display:block}.ui-icw{width:2.7em;height:1.01em}
+.ui-root button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;border-radius:0}
+.ui-root button:disabled{cursor:default}
+.ui-root button:focus-visible,.ui-range:focus-visible{outline:3u solid var(--mist);outline-offset:1u}
+.ui-root h1,.ui-root h2,.ui-root h3,.ui-root h4,.ui-root b{font-stretch:75%;font-weight:700}
+.ui-root h4{font-size:16u;line-height:1.2;border-bottom:2u solid var(--ink);padding-bottom:3u;margin-bottom:7u}
+.ui-root small{font-size:14u}
+.ui-root em{font-style:normal}
+.ui-root kbd{font:700 15u/1 Bahnschrift,sans-serif;font-stretch:75%;display:inline-block;border:2u solid currentColor;padding:3u 6u;white-space:pre}
+.ui-strip,.ui-people .ui-phd,.ui-card,.ui-pbody,.ui-tab,.ui-full,.ui-visit,.ui-radio,.ui-sheet,.ui-poster,.ui-form{background:var(--bone) var(--grain)}
+.ui-root ::-webkit-scrollbar{width:9u}.ui-root ::-webkit-scrollbar-track{background:var(--bone2)}.ui-root ::-webkit-scrollbar-thumb{background:var(--ink);border:2u solid var(--bone2)}
+.ui-bad{color:var(--redt)}
+.ui-err{color:var(--redt);font-weight:700;font-stretch:87%;min-height:0}.ui-err:empty{display:none}
+.ui-bar,.ui-nbar{display:block;position:relative;height:7u;background:var(--bone2);box-shadow:inset 0 0 0 1u var(--ink);overflow:hidden}.ui-bar i{display:block;height:100%;background:var(--ink)}
+.ui-bar.ui-hp i{background:var(--moss)}.ui-hurt .ui-bar.ui-hp i,.ui-sad .ui-bar.ui-mood i{background:var(--red)}
+.ui-costs{display:flex;flex-wrap:wrap;gap:1u 9u}.ui-res{display:inline-flex;align-items:center;gap:3u;font-weight:600;font-stretch:80%;white-space:nowrap}.ui-res .ui-ic{width:1.15em;height:1.15em}.ui-res .ui-icw{width:2.3em}
+.ui-few{color:var(--redt)}
+.ui-role{display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--bone);flex:none}
+.ui-slab{display:inline-flex;align-items:center;justify-content:center;gap:10u;background:var(--ink)!important;color:var(--bone)!important;font-size:19u!important;font-weight:700!important;font-stretch:75%;padding:9u 18u;transition:transform .12s,background-color .12s}
+.ui-slab:hover:not(:disabled){background:var(--night)!important;transform:translateY(-2u)}.ui-slab:active:not(:disabled){transform:translateY(1u)}
+.ui-slab.ui-ghost{background:none!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2u var(--ink)}.ui-slab.ui-ghost:hover{background:var(--bone2)!important}
+.ui-slab.ui-wide{width:100%}.ui-slab:disabled{background:var(--bone2)!important;color:#5d563f!important}.ui-slab.ui-sel:disabled{background:var(--amber)!important;color:var(--ink)!important}
+.ui-x{padding:6u!important;font-size:14u!important;line-height:0}.ui-x:hover{background:var(--ink)!important;color:var(--bone)!important}
+/* menu */
+.ui-poster{position:absolute;left:0;top:0;bottom:0;width:600h;display:flex;flex-direction:column;-webkit-mask:radial-gradient(circle at 100% 50%,transparent 5h,#000 5.500h) 0 0/100% 20h repeat-y}
+.ui-ppad{padding:30h 46h 0 46h;position:relative;flex:1;display:flex;flex-direction:column}
+.ui-phead{display:flex;justify-content:space-between;font-size:20h;font-weight:600;font-stretch:80%;border-top:6h solid var(--ink);border-bottom:2h solid var(--ink);padding:6h 0 5h}
+.ui-title .ui-l2{font-size:.945em}.ui-title{font-size:273h;line-height:.735;letter-spacing:-.012em;margin:26h 0 0 -10h!important;white-space:nowrap}.ui-title>span{display:block}
+.ui-lampo{font-style:normal;position:relative;display:inline-block;isolation:isolate}.ui-lampo:before{content:"";position:absolute;z-index:-1;left:25%;right:25%;top:8%;bottom:17%;background:var(--amber)}
+.ui-tag{font-size:25h;font-weight:600;font-stretch:80%;margin:4h 0 8h!important}
+.ui-poster nav{display:flex;flex-direction:column}
+.ui-mi{display:flex;justify-content:space-between;align-items:baseline;font-size:28h!important;font-weight:700!important;font-stretch:75%;padding:4h 8h!important;margin:0 -8h!important;border-top:2h solid var(--ink)!important;transition:padding .13s}
+.ui-mi small{font-size:20h!important;font-weight:400}.ui-mi:hover:not(:disabled){background:var(--ink)!important;color:var(--bone)!important;padding-left:18h!important}.ui-mi.ui-sel{background:var(--amber)!important;color:var(--ink)!important}.ui-mi:disabled{color:#776d52!important}
+.ui-scene{display:block;width:100%;flex:none}
+.ui-sheet{position:absolute;left:640h;bottom:60h;width:700h;max-height:calc(100% - 120h);padding:26h 32h 32h;display:flex;flex-direction:column;overflow:hidden}
+.ui-sheet header{display:flex;justify-content:space-between;align-items:center;border-bottom:4h solid var(--ink);margin-bottom:18h;padding-bottom:6h}.ui-sheet h2{font-size:42h;line-height:1}
+.ui-diff{position:relative;display:block;width:100%;padding:12h 14h 13h 14h!important;border-bottom:2h solid var(--ink)!important;font-size:19h!important}.ui-diff h3{font-size:34h;line-height:1.1}.ui-diff p{margin-bottom:7h!important}.ui-diff em{position:absolute;right:14h;top:16h;font-weight:600;font-stretch:80%;display:flex;align-items:center;gap:4h}.ui-diff em .ui-ic{width:24h;height:24h}.ui-pale{opacity:.25}.ui-diff .ui-costs{gap:2h 13h;font-size:18h}.ui-over1{position:relative;font-size:19h;font-weight:600;padding:0 0 14h 14h!important;margin-top:-6h!important}.ui-over1:before{content:"";display:block;height:12h;margin:0 0 9h -14h;background:repeating-linear-gradient(115deg,var(--amber) 0 13h,var(--ink) 13h 26h)}.ui-diff .ui-go{position:absolute;right:18h;bottom:50h;width:30h;height:30h;transform:rotate(90deg);opacity:0}
+.ui-diff:hover{background:var(--ink)!important;color:var(--bone)!important}.ui-diff:hover .ui-go{opacity:1}
+.ui-set{display:flex;flex-direction:column;gap:4h}.ui-setr{display:grid;grid-template-columns:150h 1fr 96h;align-items:center;gap:14h;font-size:19h;min-height:44h;border-bottom:1h solid var(--rule)}.ui-setv{text-align:right;font-size:20h}
+.ui-range{appearance:none;-webkit-appearance:none;width:100%;height:24h;background:none;cursor:pointer}.ui-range::-webkit-slider-runnable-track{height:8h;background:linear-gradient(to right,var(--ink) var(--f,50%),var(--bone2) var(--f,50%));box-shadow:0 0 0 1.500h var(--ink)}.ui-range::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14h;height:26h;margin-top:-9h;background:var(--ink);box-shadow:0 0 0 3h var(--bone)}
+.ui-seg{grid-column:2/4;display:flex;box-shadow:inset 0 0 0 2h var(--ink)}.ui-seg button{flex:1;text-align:center!important;padding:6h 4h!important;font-stretch:80%!important}.ui-seg button+button{border-left:2h solid var(--ink)!important}.ui-seg button:hover{background:var(--bone2)!important}.ui-seg .ui-sel{background:var(--amber)!important;font-weight:700!important}
+.ui-keys2{display:grid;grid-template-columns:1.15fr 1fr;gap:28h;font-size:17h;line-height:1.15}.ui-keys2 h3{font-size:24h;margin-bottom:6h}.ui-keyr{display:grid;grid-template-columns:104h 1fr;gap:10h;align-items:center;padding:4h 0;border-top:1h solid var(--rule)}.ui-keyr kbd{font-size:15h!important;justify-self:start;border-width:2h!important;padding:3h 6h!important}
+.ui-credits{font-size:18h;line-height:1.4;overflow-wrap:anywhere;overflow-y:auto;max-height:620h;padding-right:14h!important;user-select:text;-webkit-user-select:text}.ui-credits h4{font-size:21h!important;margin-top:18h!important}.ui-credits h4:first-child{margin-top:0!important}.ui-credits p{border-bottom:1h solid var(--rule);padding:4h 0!important}
+/* day */
+.ui-strip{position:absolute;left:0;right:0;top:0;height:62u;padding:0 12u 7u 0;display:flex;align-items:stretch;-webkit-mask:radial-gradient(circle at 50% 100%,transparent 3.500u,#000 4u) 0 0/14u 100% repeat-x}
+.ui-dayn{background:var(--ink);color:var(--bone);padding:0 16u;display:flex;flex-direction:column;justify-content:center;min-width:104u}.ui-dayn b{font-size:27u;line-height:1}.ui-dayn small{line-height:1.1;font-stretch:80%}.ui-dayn small,.ui-dayn b,.ui-stk small,.ui-stk b{white-space:nowrap}
+.ui-time{display:flex;align-items:center;gap:22u;padding:0 22u 0 14u;position:relative}.ui-clk{font-size:31u;min-width:66u}
+.ui-sunl{position:relative;width:170u;height:3u;background:var(--rule)}.ui-sundone{position:absolute;left:0;top:0;height:3u;background:var(--ink)}.ui-sundusk{position:absolute;right:0;top:-5u;width:8.33%;height:13u;background:repeating-linear-gradient(115deg,var(--ink) 0 3u,transparent 3u 6u)}.ui-sunm{position:absolute;top:50%;width:26u;height:26u;margin:-13u 0 0 -13u}
+.ui-time .ui-sunm{color:var(--ink);paint-order:stroke;stroke:var(--bone);stroke-width:3}
+.ui-dusk{position:absolute;left:102u;bottom:0;font-size:14u;line-height:1.1;font-weight:700;font-stretch:80%;color:var(--redt)}
+.ui-spds{display:flex;align-items:center;border-left:2u solid var(--ink);border-right:2u solid var(--ink)}.ui-spd{height:100%;padding:0 13u!important;font-size:15u!important}.ui-spd:hover{background:var(--bone2)!important}.ui-spd.ui-sel{background:var(--amber)!important}
+.ui-stock{display:flex;align-items:stretch}.ui-stk{position:relative;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:8u;align-content:center;justify-content:start;padding:0 16u;min-width:104u;border-right:1u solid var(--rule)}.ui-stk .ui-ic{grid-row:1/3;width:30u;height:30u;align-self:center}.ui-stk b{font-size:24u;line-height:1}.ui-stk small{line-height:1.05;font-stretch:80%}.ui-stk:last-child{border:0}
+.ui-delta{position:absolute;left:54u;right:2u;bottom:6u;padding-bottom:2u;line-height:1.05;background:var(--bone);font-style:normal;font-weight:700;font-size:16u;opacity:0;color:#55643a}.ui-delta.ui-bad{color:var(--redt)}.ui-right{margin-left:auto;border-left:2u solid var(--ink)}
+.ui-people{position:absolute;left:12u;top:74u;width:228u;max-height:calc(100% - 86u);display:flex;flex-direction:column;pointer-events:none!important}.ui-people>*{pointer-events:auto}
+.ui-phd{align-self:flex-start;padding:4u 12u 3u;display:flex;gap:8u;font-size:16u}.ui-plist{display:flex;flex-direction:column;gap:5u;overflow-y:auto;overflow-x:hidden}
+.ui-root .ui-card{display:flex;position:relative;flex:none;height:72u;background:var(--bone) var(--grain);transition:transform .13s;width:216u}.ui-card:hover{transform:translateX(6u)}.ui-card.ui-open{transform:translateX(12u)}
+.ui-card .ui-role{width:44u;font-size:22u}.ui-cb{flex:1;min-width:0;padding:4u 9u 6u;display:flex;flex-direction:column;justify-content:space-between}.ui-cn{display:flex;align-items:baseline;gap:7u;border-bottom:1u solid var(--rule)}.ui-cn b{font-size:21u;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ui-cn small{font-stretch:80%;white-space:nowrap}
+.ui-cj{display:flex;align-items:center;gap:6u;font-size:14u;font-stretch:87%;white-space:nowrap}.ui-cj .ui-ic{width:16u;height:16u}.ui-bars{display:grid;grid-template-columns:11u 1.6fr 13u 1fr;gap:4u;align-items:center}.ui-bars .ui-ic{width:100%;height:auto;aspect-ratio:1}.ui-bars .ui-bar{height:8u}.ui-bars svg:nth-child(3){margin-left:1u}.ui-sad .ui-bars svg:nth-child(3){color:var(--redt)}.ui-sad .ui-bar.ui-mood i{min-width:5u}
+.ui-card>em{display:none;position:absolute;right:0;top:0;background:var(--amber);font-weight:700;font-size:14u;font-stretch:80%;padding:1u 7u}.ui-card.ui-you>em{display:block}.ui-card.ui-you .ui-role{background:var(--amber);color:var(--ink)}.ui-card.ui-out .ui-cb,.ui-card.ui-out .ui-role{opacity:.72}.ui-card.ui-hurt .ui-cj{color:var(--redt);font-weight:700}
+.ui-tight .ui-plist{gap:3u}.ui-tight .ui-card{height:62u}
+.ui-full{position:absolute;left:256u;top:106u;width:306u;padding:14u;display:flex;flex-direction:column;gap:9u}.ui-full header{display:flex;align-items:center;gap:11u;border-bottom:3u solid var(--ink);padding-bottom:8u}.ui-full header .ui-role{width:40u;height:40u;font-size:21u}.ui-full h2{font-size:30u;line-height:1;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-frow{display:grid;grid-template-columns:52u 1fr 92u;gap:8u;align-items:center}.ui-frow b{text-align:right}.ui-fnum{display:flex;gap:22u}.ui-fnum b{font-size:19u}.ui-full h4{margin:0!important}
+.ui-jobs{display:grid;grid-template-columns:repeat(5,1fr);gap:4u}.ui-job{display:flex;flex-direction:column;align-items:center;gap:4u;padding:7u 0 5u!important;font-size:14u!important;font-stretch:80%!important;box-shadow:inset 0 0 0 1.500u var(--ink)}.ui-job .ui-ic{width:25u;height:25u}.ui-job:hover:not(:disabled){background:var(--bone2)!important}.ui-job.ui-sel{background:var(--amber)!important;font-weight:700!important}.ui-job:disabled:not(.ui-sel){opacity:.42}
+.ui-side{position:absolute;right:12u;top:74u;width:326u;max-height:calc(100% - 182u);display:flex;flex-direction:column;pointer-events:none!important}.ui-side.ui-broad{width:410u}.ui-side>*{pointer-events:auto}
+.ui-tabs{display:flex;gap:4u;justify-content:flex-end;pointer-events:none}.ui-root .ui-tab{pointer-events:auto;display:flex;align-items:center;gap:7u;font-weight:700;font-stretch:75%;font-size:18u;padding:7u 15u 6u 12u;background:var(--bone2) var(--grain);clip-path:polygon(0 0,calc(100% - 10u) 0,100% 10u,100% 100%,0 100%)}.ui-tab:hover{background-color:#dccfae!important}.ui-tab.ui-sel{background-color:var(--bone)!important;box-shadow:inset 0 5u 0 var(--amber)}
+.ui-pbody{overflow-y:auto;overflow-x:hidden;min-height:0}.ui-pane{padding:12u;display:flex;flex-direction:column;gap:11u}
+.ui-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:5u}.ui-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3u;padding:8u 3u 6u!important;box-shadow:inset 0 0 0 1.500u var(--ink);min-height:90u;text-align:center!important;transition:transform .12s}.ui-tile>.ui-ic{width:36u;height:36u}.ui-tile>span{line-height:1.05;font-weight:600;font-stretch:78%}.ui-tile .ui-costs{justify-content:center;margin-top:auto;gap:1u 7u}
+.ui-tile:hover:not(:disabled),.ui-row:hover:not(:disabled){background:var(--bone2)!important}.ui-tile.ui-sel{background:var(--amber)!important;box-shadow:inset 0 0 0 3u var(--ink)}
+.ui-poor>.ui-ic,.ui-poor>span:not(.ui-costs),.ui-poor .ui-res:not(.ui-few){opacity:.45}
+.ui-rems{display:flex;align-items:center;gap:6u}.ui-rem{display:flex;flex:none;align-items:center;gap:5u;padding:6u 7u!important;font-weight:700!important;font-stretch:80%;box-shadow:inset 0 0 0 1.500u var(--ink)}.ui-rem .ui-ic{width:16u;height:16u}.ui-rem kbd{padding:1u 4u!important;font-size:14u!important;border-width:1.500u!important}.ui-rem:hover:not(:disabled){background:var(--bone2)!important}.ui-rem.ui-sel{background:var(--amber)!important}.ui-rem:disabled{opacity:.42}.ui-tip{display:flex;align-items:center;gap:4u;font-size:14u;line-height:1.05;font-stretch:75%;flex:1;min-width:0;text-wrap:balance}
+.ui-about{position:sticky;bottom:0;z-index:1;min-height:92u;margin:0 -12u -12u!important;padding:9u 12u 10u!important;background:var(--bone) var(--grain);box-shadow:inset 0 2u 0 var(--ink)}.ui-about b{font-size:18u}
+.ui-own{position:absolute;right:7u;top:5u;font-weight:700;font-stretch:80%}.ui-row{position:relative;display:grid;grid-template-columns:44u 1fr auto;gap:0 10u;align-items:center;width:100%;padding:6u 6u!important;border-bottom:1u solid var(--rule)!important;min-height:49u}.ui-row>.ui-ic{width:30u;height:30u;justify-self:center}.ui-row>.ui-icw{width:44u;height:17u}.ui-rn{display:flex;flex-direction:column;line-height:1.12}.ui-rn>span{font-weight:700;font-stretch:78%;font-size:16u}.ui-rn small{font-stretch:80%}.ui-row .ui-costs{flex-direction:column;align-items:flex-start;min-width:44u}.ui-row .ui-own{position:static;grid-column:3;grid-row:1}
+.ui-row.ui-done .ui-costs,.ui-row.ui-busy .ui-costs{display:none}.ui-row.ui-done .ui-own{box-shadow:inset 0 0 0 2u var(--ink);padding:2u 8u;transform:rotate(-5deg)}.ui-row:not(.ui-done) .ui-own{display:none}.ui-row.ui-done{opacity:.6}.ui-why{grid-column:2/4;font-size:14u;font-weight:700;font-stretch:80%;color:var(--redt)}.ui-busy .ui-why{color:inherit}.ui-why:empty{display:none}
+.ui-float{position:sticky;top:0;z-index:2;background:var(--bone) var(--grain);margin:0 -12u!important;padding:7u 12u!important;box-shadow:inset 0 -2u 0 var(--redt)}
+.ui-q{display:grid;grid-template-columns:24u 1fr auto auto;gap:3u 8u;align-items:center;margin-bottom:6u}.ui-q .ui-ic{width:20u;height:20u}.ui-q>.ui-icw{width:24u;height:12u}.ui-q .ui-x .ui-ic{width:11u;height:11u}.ui-q>span{font-weight:600;font-stretch:80%}.ui-q .ui-bar{grid-column:1/5}.ui-note{font-size:14u;line-height:1.2}
+.ui-map{position:relative;width:386u;height:min(392u,36.300vh);flex:none;background:#DCCFAC;box-shadow:inset 0 0 0 2u var(--ink);overflow:hidden}.ui-town,.ui-way{position:absolute;inset:0;width:100%;height:100%}
+.ui-road1{fill:none;stroke:#6d654f;stroke-width:2.300;stroke-linejoin:bevel}.ui-road2{fill:none;stroke:#F1E8D2;stroke-width:1.500;stroke-linejoin:bevel}.ui-rail{fill:none;stroke:var(--ink);stroke-width:.900}.ui-rail2{fill:none;stroke:#DCCFAC;stroke-width:.500;stroke-dasharray:1.500 1.500}.ui-fold{fill:none;stroke:#B9AC89;stroke-width:.450}.ui-hach{stroke:#8d8465;stroke-width:.500;fill:none}
+.ui-home{position:absolute;left:48%;top:50%;width:34u;height:34u;margin:-17u;background:var(--amber);display:flex;align-items:center;justify-content:center;font-size:18u;box-shadow:0 0 0 2u var(--ink)}
+.ui-root .ui-map>button{position:absolute;transform:translate(-50%,-17u);display:flex;flex-direction:column;align-items:center;width:84u;padding:0;gap:1u}.ui-map .ui-pic{width:32u;height:32u;background:var(--ink);color:var(--bone);display:flex;align-items:center;justify-content:center;font-size:17u;transition:transform .12s}.ui-map>button:hover .ui-pic{transform:scale(1.12)}.ui-map>button.ui-sel .ui-pic{background:var(--amber);color:var(--ink);box-shadow:0 0 0 3u var(--ink)}
+.ui-pn{font-weight:700;font-stretch:75%;font-size:14u;line-height:1;white-space:nowrap;background:#E8DCC0;padding:1u 3u}.ui-pips{display:flex;gap:2u;margin-top:1u}.ui-pips i{width:8u;height:8u;background:#b5a984}.ui-pips i.ui-on1{background:var(--red)}.ui-map .ui-bar{width:48u;height:5u;margin-top:1u}.ui-map .ui-empty .ui-pic{background:#6d654f}
+.ui-way path{stroke:var(--ink);stroke-width:.900;stroke-dasharray:2 1.600;fill:none}.ui-teams{position:absolute;inset:0;pointer-events:none}.ui-team{position:absolute;display:flex;align-items:center;gap:2u;background:var(--amber);padding:2u 5u 2u 3u;margin:-11u 0 0 -16u;font-size:15u;box-shadow:0 0 0 2u var(--ink)}.ui-team .ui-ic{width:15u;height:15u}
+.ui-th{display:flex;align-items:baseline;gap:12u}.ui-th b{font-size:21u;margin-right:auto}.ui-th span{font-weight:600;font-stretch:80%}.ui-tl{margin-top:4u}.ui-tinfo.ui-blank .ui-th b{font-size:18u}
+.ui-sendb{position:sticky;bottom:0;margin:-4u -12u -12u;padding:4u 12u 12u;background:var(--bone) var(--grain)}.ui-sendb button{width:100%;box-sizing:border-box}.ui-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:4u}.ui-chip{display:flex;align-items:center;gap:4u;padding:4u 5u!important;font-weight:600!important;font-stretch:75%;box-shadow:inset 0 0 0 1.500u var(--ink);overflow:hidden;white-space:nowrap}.ui-chip span{overflow:hidden;text-overflow:ellipsis}.ui-pane>h4{margin:0!important}.ui-chip .ui-ic{width:15u;height:15u}.ui-chip:hover:not(:disabled){background:var(--bone2)!important}.ui-chip.ui-sel{background:var(--amber)!important}.ui-chip:disabled{opacity:.42}
+.ui-frs{display:grid;grid-template-columns:1fr 1fr;gap:3u 18u}.ui-fr{display:flex;align-items:center;gap:6u;border-bottom:1u solid var(--rule)}.ui-fr .ui-ic{width:15u;height:15u}.ui-fr b{margin-left:auto;font-size:17u}.ui-fc.ui-none>:not(.ui-note){display:none}
+.ui-visit{position:absolute;left:50%;top:74u;transform:translateX(-50%);width:560u;display:flex}.ui-visit:before{content:"";position:absolute;left:0;right:0;bottom:-7u;height:7u;background:repeating-linear-gradient(115deg,var(--amber) 0 11u,var(--ink) 11u 22u)}.ui-visit>.ui-role{width:62u;font-size:32u}.ui-vtx{flex:1;padding:9u 13u 10u}.ui-vtx>div{display:flex;align-items:baseline;gap:10u}.ui-vh h4{border:0!important;margin:0!important;padding:0!important;flex:1}.ui-vtx>div>b{font-size:25u;line-height:1.1}.ui-vbt{width:142u;padding:9u 10u 10u;display:flex;flex-direction:column;gap:6u;justify-content:center;border-left:2u dashed var(--ink)}.ui-vbt .ui-slab{padding:7u 8u!important;font-size:18u!important}.ui-vbeds{text-align:center;font-weight:600;font-stretch:80%}
+.ui-radio{position:absolute;left:50%;bottom:12u;transform:translateX(-50%);width:660u}.ui-rbtn{display:flex;width:100%;align-items:center;gap:14u;padding:7u 14u!important;min-height:66u}.ui-rbtn>.ui-ic{width:32u;height:32u}.ui-rls{flex:1;min-width:0}.ui-rl{display:flex;gap:10u;line-height:1.28}.ui-rl time{flex:none;min-width:40u;font-stretch:80%}.ui-rls .ui-rl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ui-rls .ui-rl:nth-child(3){font-weight:700;font-stretch:90%;font-size:17u}.ui-rls .ui-rl:nth-child(3) span{white-space:normal}.ui-rl.ui-bad{color:var(--redt)}.ui-rl.ui-good{color:#4d5b30}.ui-rall{max-height:300u;overflow-y:auto;padding:10u 14u;border-bottom:2u solid var(--ink)}.ui-rall .ui-rl time{min-width:98u}.ui-rls .ui-rshut{font-weight:700;font-stretch:90%;font-size:17u}
+.ui-nbox{position:absolute;right:12u;bottom:12u;width:326u;pointer-events:none!important}.ui-root .ui-start{pointer-events:auto;width:100%;min-height:86u;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:5u 14u;background:var(--ink);color:var(--bone);font-size:32u;line-height:1.05;font-weight:700;font-stretch:75%;padding:9u 10u;transform:rotate(-1.200deg);box-shadow:inset 0 0 0 4u var(--ink),inset 0 0 0 6u var(--bone);transition:transform .13s,background-color .13s,color .13s}.ui-start:hover{background:var(--amber)!important;color:var(--ink)!important;transform:rotate(-1.200deg) scale(1.03);box-shadow:inset 0 0 0 4u var(--amber),inset 0 0 0 6u var(--ink)!important}.ui-start:active{transform:rotate(-1.200deg) scale(.98)!important}.ui-start .ui-ic{width:30u;height:30u}
+.ui-nwarn{background:var(--red);color:#fff4dc;font-weight:700;padding:2u 9u!important;font-size:15u;line-height:1.15;flex:0 1 auto}
+.ui-nleft2{font-style:normal;font-size:16u;font-weight:600;flex:0 0 100%;text-align:center}
+.ui-hint{position:absolute;left:50%;bottom:calc(100% + 9u);transform:translateX(-50%);background:var(--ink);color:var(--bone);padding:5u 14u!important;font-size:17u;font-weight:600;font-stretch:87%;white-space:nowrap}
+/* chosen stays amber under the mouse, or a click would seem to do nothing */
+.ui-root .ui-on button.ui-sel:is(.ui-tile,.ui-chip,.ui-job,.ui-rem,.ui-spd,.ui-mi):hover:not(:disabled),.ui-root .ui-seg button.ui-sel:hover{background:var(--amber)!important;color:var(--ink)!important}
+/* night */
+.ui-night{color:var(--bone);font-weight:600}.ui-night .ui-nbar{background:rgba(18,22,28,.62);box-shadow:0 0 0 1.500u var(--ink)}.ui-night .ui-nbar i{display:block;height:100%;background:var(--bone);transform-origin:0 50%}
+.ui-nleft,.ui-nright,.ui-prom,.ui-words,.ui-down{-webkit-text-stroke:3.500u var(--ink);paint-order:stroke fill}.ui-night .ui-ic{paint-order:stroke;stroke:var(--ink);stroke-width:2.600;overflow:visible}.ui-night .ui-icw{stroke-width:2.200}
+.ui-night>svg.ui-shards{position:absolute;inset:0;width:100%;height:100%;fill:var(--red);opacity:0;transition:opacity .15s}.ui-iris{position:absolute;left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax;fill:var(--ink);opacity:.93;overflow:visible}
+.ui-cross{position:absolute;left:50%;top:50%}.ui-cross i{position:absolute;background:var(--bone);box-shadow:0 0 0 1px var(--ink)}.ui-cross{--c:max(2px,2.5u)}.ui-cross i:nth-child(1),.ui-cross i:nth-child(2){width:var(--c);height:10u}.ui-cross i:nth-child(3),.ui-cross i:nth-child(4){height:var(--c);width:10u}.ui-cross .ui-dot{width:var(--c);height:var(--c);margin:calc(var(--c)/-2)}.ui-cross.ui-only i:not(.ui-dot){display:none}.ui-cross.ui-only .ui-dot{width:5u;height:5u;margin:-2.500u}
+.ui-hitm{position:absolute;left:50%;top:50%;width:46u;height:46u;opacity:0;transform:translate(-50%,-50%);filter:drop-shadow(0 0 0 #000)}.ui-hitm path{stroke:var(--bone);stroke-width:2.200;fill:none}.ui-hitm .ui-hh{stroke-width:4}.ui-hitm .ui-hk{stroke:var(--red);stroke-width:4.500}
+.ui-arc{position:absolute;left:50%;top:50%;width:400u;height:400u;opacity:0;fill:var(--red);stroke:var(--ink);stroke-width:2.500}
+.ui-nleft{position:absolute;left:34u;bottom:28u;width:300u;display:flex;flex-direction:column;gap:8u}.ui-big{font-size:62u;line-height:.8}.ui-nhp{display:flex;align-items:center;gap:13u}.ui-nhp .ui-ic{width:32u;height:32u}.ui-nhp .ui-nbar{flex:1;height:13u}.ui-nhp .ui-big{min-width:82u}.ui-nhp.ui-low{color:var(--red)}.ui-nhp.ui-low i,.ui-nco.ui-low i{background:var(--red)!important}.ui-nhp.ui-low .ui-big{animation:ui-beat .7s infinite;transform-origin:0 60%}
+.ui-nco{display:flex;align-items:center;gap:10u;font-size:17u;margin-bottom:8u}.ui-nco .ui-ic{width:23u;height:23u;margin:0 5u}.ui-nco .ui-nbar{width:118u;height:7u}.ui-nco.ui-low{color:var(--red)}.ui-nopow{display:flex;align-items:center;gap:15u;color:var(--red);font-size:19u;font-weight:700;margin-left:5u}.ui-nopow .ui-ic{width:23u;height:23u}
+.ui-guards{display:flex;flex-direction:column;gap:3u;margin-bottom:10u}.ui-gd{display:grid;grid-template-columns:17u 92u 60u auto;gap:9u;align-items:center;font-size:16u;height:22u;padding-left:5u;width:max-content}.ui-gd>.ui-ic{width:13u;height:13u}.ui-gd .ui-nbar{height:5u}.ui-gd>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-stretch:80%}.ui-gd.ui-weak .ui-nbar i{background:var(--red)}
+.ui-gd.ui-low{background:var(--red);height:30u;font-size:19u;font-weight:700;padding-right:12u;-webkit-text-stroke:0;color:#fff4dc;margin:3u 0;animation:ui-ring .8s infinite}.ui-gd.ui-low .ui-ic{stroke:none}.ui-gd.ui-dead{opacity:.6;text-decoration:line-through}.ui-gd.ui-dead .ui-ic,.ui-gd.ui-dead .ui-nbar{visibility:hidden}.ui-gd em:empty{display:none}
+.ui-nright{position:absolute;right:34u;bottom:28u;display:flex;flex-direction:column;align-items:flex-end;gap:11u}.ui-wpn{display:flex;align-items:flex-end;gap:22u;font-size:17u}.ui-wpn>div:first-child{display:flex;flex-direction:column;align-items:flex-end;gap:5u}.ui-wpn .ui-gun{width:118u;height:44u}.ui-mags{display:flex;align-items:baseline;gap:9u;min-width:130u;justify-content:flex-end}.ui-resv{font-size:24u;font-stretch:80%}.ui-low{color:var(--red)}
+.ui-rl2{width:252u;height:7u!important}.ui-slots,.ui-thrs{display:flex;gap:16u;align-items:center}.ui-slot,.ui-thr{display:flex;align-items:center;gap:5u;padding-bottom:4u;border-bottom:3u solid transparent}.ui-slot .ui-ic{width:46u;height:18u}.ui-slot small,.ui-thr small{font-size:14u}.ui-slot:not(.ui-sel){opacity:.72}.ui-slot.ui-sel,.ui-thr.ui-sel{border-color:var(--amber);color:var(--amber)}.ui-slot.ui-low{color:var(--red)}.ui-thr .ui-ic{width:23u;height:23u}.ui-thr b{font-size:21u}.ui-thr.ui-none{opacity:.45}
+.ui-nclk{display:flex;align-items:center;gap:18u;font-size:21u}.ui-nclk .ui-sunl{width:150u;background:rgba(232,220,192,.45)}.ui-nclk .ui-sundone{background:var(--bone)}.ui-nclk .ui-sunm{width:20u;height:20u;margin:-10u}.ui-nclk>.ui-ic{width:23u;height:23u}.ui-nkil{display:flex;gap:7u;align-items:center;font-size:19u}
+.ui-nleft,.ui-nright,.ui-cross,.ui-mark,.ui-prom,.ui-words,.ui-down{contain:layout style}
+.ui-prom{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;gap:7u 10u;align-items:center;font-size:20u;white-space:nowrap}.ui-prom kbd{font-size:20u;background:var(--bone);color:var(--ink);border:0;padding:5u 9u 4u;-webkit-text-stroke:0}.ui-prom .ui-nbar{grid-column:1/3;height:6u}
+.ui-words{position:absolute;left:50%;bottom:52u;transform:translateX(-50%);width:760u;display:flex;flex-direction:column;align-items:center;gap:5u;font-size:23u;font-stretch:90%}.ui-word{display:flex;align-items:center;gap:10u}.ui-word i{width:11u;height:20u;background:var(--red);box-shadow:0 0 0 2u var(--ink)}.ui-w-good i{background:var(--moss)}
+.ui-horde{position:absolute;left:50%;top:21%;transform:translateX(-50%);background:var(--ink);padding:19u 0;text-align:center;font-size:54u;line-height:1;font-weight:700;font-stretch:75%;white-space:nowrap}.ui-horde span{padding:12u 44u;display:block}.ui-horde:before,.ui-horde:after{content:"";position:absolute;left:0;right:0;height:16u;background:repeating-linear-gradient(115deg,var(--amber) 0 18u,var(--ink) 18u 36u)}.ui-horde:before{top:0}.ui-horde:after{bottom:0}
+.ui-mark{position:absolute;left:50%;top:50%;width:0;height:0}.ui-mk{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8u;white-space:nowrap;font-size:20u;font-weight:700;font-stretch:80%}.ui-mark:not(.ui-m-call) .ui-mk{flex-direction:column;gap:2u;font-size:17u;-webkit-text-stroke:3.500u var(--ink);paint-order:stroke fill;transform:translate(-50%,-18u)}.ui-mk .ui-ic{width:36u;height:36u}.ui-mark>.ui-mar{position:absolute;width:15u;height:15u;margin:-7.500u;transform-origin:50% 50%}.ui-m-breach,.ui-m-horde,.ui-m-special,.ui-m-core{color:var(--red)}.ui-m-call .ui-mk{background:var(--red);color:#fff4dc;padding:6u 12u;-webkit-text-stroke:0;animation:ui-ring .8s infinite}.ui-m-call .ui-mk .ui-ic{width:23u;height:23u;stroke:none}.ui-m-call{color:var(--red)}.ui-m-call .ui-mk{top:36u}.ui-m-call>.ui-mar{width:26u!important;height:26u!important;margin:-13u!important}
+.ui-down{position:absolute;left:50%;top:66%;transform:translateX(-50%);text-align:center;font-size:21u}.ui-down h2{font-size:42u;line-height:1}.ui-down>b{display:block;font-size:92u;line-height:.95;color:var(--red)}.ui-down .ui-nbar{width:270u;height:11u;margin:9u auto 0}
+@keyframes ui-beat{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes ui-ring{0%,49%{box-shadow:0 0 0 3u var(--ink),0 0 0 3u var(--ink)}50%,100%{box-shadow:0 0 0 1u var(--ink),0 0 0 4u #fff4dc}}
+/* forms */
+.ui-report,.ui-over,.ui-pause{background:rgba(18,22,28,.66)}
+.ui-form{position:absolute;left:50%;top:50%;width:1180h;max-height:calc(100% - 24h);margin-left:-590h;translate:0 -50%;padding:28h 46h 28h;font-size:19h;display:flex;flex-direction:column;gap:16h;overflow-y:auto}.ui-form small{font-size:18h!important}.ui-form h4,.ui-endc h4{font-size:21h!important;border-bottom-width:3h!important}
+.ui-fhead{display:flex;justify-content:space-between;align-items:flex-start;border-top:6h solid var(--ink);padding-top:10h}.ui-fhead h1{font-size:86h;line-height:.95}
+.ui-stamp{border:5h solid currentColor;outline:2h solid currentColor;outline-offset:3h;padding:10h 22h 8h;transform:rotate(-5deg);text-align:center;margin:2h 14h 0 0!important;filter:url(#ui-rough);color:var(--night)}.ui-stamp b{display:block;font-size:46h;line-height:1}.ui-stamp span{font-size:20h;font-weight:600}.ui-stamp.ui-bad{color:var(--redt)}
+.ui-fcols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:36h}.ui-rrow{display:flex;align-items:baseline;gap:7h;line-height:1.4}.ui-rrow b{font-size:23h}.ui-dots{flex:1;border-bottom:2h dotted var(--rule)}.ui-root .ui-rlist.ui-bad p{color:var(--redt)}.ui-form .ui-rlist{margin-bottom:12h}.ui-roll{display:grid;grid-template-columns:1fr 1fr;gap:0 22h}.ui-form p{line-height:1.38}.ui-col{gap:2h 16h!important;margin:4h 0 8h!important;font-size:20h}
+.ui-chartb{border-top:3h solid var(--ink);padding-top:8h}.ui-ch{display:flex;justify-content:space-between;align-items:baseline}.ui-ch h4{border:0!important;margin:0!important}.ui-chart{display:block;width:100%}.ui-chart text{font-size:16px;fill:var(--ink);font-stretch:85%}.ui-grid{stroke:var(--rule);stroke-width:1;fill:none;stroke-dasharray:2 4}.ui-base{stroke:var(--ink);stroke-width:2;fill:none}.ui-area{fill:#CFC2A2}.ui-line{fill:none;stroke:var(--ink);stroke-width:2.500;stroke-linejoin:round}.ui-md-build{fill:var(--mist)}.ui-md-peak{fill:var(--red)}.ui-md-fade{fill:var(--rule)}.ui-md-relax{fill:#D9CDAE;stroke:var(--ink);stroke-width:1}.ui-look circle{fill:var(--ink);stroke:var(--bone);stroke-width:2}.ui-lookl{stroke:var(--ink);stroke-width:1.500}.ui-legend{margin-top:9h;display:flex;gap:26h;font-size:18h}.ui-legend span{display:flex;align-items:center;gap:8h}.ui-lk{width:20h;height:13h}
+.ui-form footer{position:sticky;bottom:-28h;background:var(--bone) var(--grain);margin:-6h 0 -28h;padding:6h 0 28h;display:flex;justify-content:space-between;align-items:center}.ui-form .ui-slab,.ui-end .ui-slab{font-size:26h!important;padding:12h 28h!important}
+.ui-poster.ui-end{left:50%;transform:translateX(-50%);width:860h;-webkit-mask:none}.ui-end .ui-ppad{min-height:0}.ui-title.ui-t2{font-size:168h;line-height:.82;margin:20h 0 0 -5h!important}.ui-won .ui-t2{font-size:150h}.ui-end .ui-stamp{position:absolute;right:40h;top:108h}
+.ui-sums{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;border-top:3h solid var(--ink);border-bottom:3h solid var(--ink);margin-top:24h;padding:8h 0 7h;flex:none}.ui-sums div{display:flex;align-items:baseline;gap:8h;font-size:18h}.ui-sums b{font-size:32h;line-height:1}
+.ui-endc{flex:1;min-height:0;overflow-y:auto;margin-top:16h;font-size:18h;line-height:1.36}.ui-two{display:grid;grid-template-columns:1fr 1.12fr;gap:34h}.ui-endc p{display:flex;gap:7h;align-items:baseline}.ui-endc p span{flex:1;min-width:0}.ui-endc p em{white-space:nowrap;font-weight:600;font-stretch:80%}.ui-endb{display:flex;gap:14h;padding:14h 0 18h;flex:none}
+.ui-psheet{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:1060h}.ui-pcols{display:grid;grid-template-columns:270h 1fr;gap:42h;min-height:310h}.ui-pcols nav .ui-mi{width:calc(100% + 16h)}.ui-pcols nav{display:block}
+.ui-dir{position:absolute;left:14u;top:14u;width:346u;background:rgba(18,22,28,.88);color:var(--bone);padding:11u 13u;font-size:14u;display:flex;flex-direction:column;gap:7u}.ui-dir .ui-nbar{background:#3A3F42}.ui-dir .ui-nbar i{display:block;height:100%;background:var(--bone)}.ui-dir .ui-nbar i.ui-pk{position:absolute;top:0;width:2u;background:var(--red)}.ui-dtop{display:flex;justify-content:space-between;font-size:17u}.ui-hot .ui-dtop b:last-child{color:#ff6a52}.ui-dhist{width:100%;height:60u}.ui-dhist polyline{fill:none;stroke:var(--bone);stroke-width:2}.ui-dhist .ui-grid{stroke:#6C7679}.ui-dparts>div{display:grid;grid-template-columns:138u 1fr 30u;gap:8u;align-items:center}.ui-dparts b{text-align:right}.ui-dir>.ui-nbar{overflow:visible}
+/* two players. MIST is the friend, by night a pale tone of it */
+.ui-root{--mate:#9CCBD1}.ui-tog.ui-dim{background:rgba(18,22,28,.66)}.ui-pause.ui-under>*{visibility:hidden}
+.ui-togsh{overflow-y:auto;font-size:19h;line-height:1.3;max-height:calc(100% - 70h)}.ui-tog.ui-mid .ui-togsh{left:50%;top:50%;bottom:auto;translate:-50% -50%}.ui-togsh h3{font-size:28h;line-height:1.1}.ui-togsh .ui-slab{font-size:23h!important;padding:9h 22h!important}.ui-togsh .ui-err{font-size:20h;line-height:1.25}
+.ui-togp{display:flex;align-items:stretch;width:100%;margin-bottom:14h;box-shadow:inset 0 0 0 3h var(--ink);transition:transform .12s}.ui-togp .ui-role{width:98h;font-size:42h}.ui-togp>.ui-ic{align-self:center;width:24h;height:24h;margin-right:22h}.ui-togpt{flex:1;padding:15h 20h 17h;font-size:20h}.ui-togpt h3{font-size:36h}.ui-root .ui-togp:hover{background:var(--ink);color:var(--bone);transform:translateX(6h)}
+.ui-togsh p,.ui-togsh h3{text-wrap:pretty}.ui-togx{display:flex;align-items:center;gap:14h;margin-top:9h;overflow-wrap:anywhere}.ui-togx .ui-ic{width:26h;height:26h}
+.ui-togl{list-style:none}.ui-togs{display:grid;grid-template-columns:46h 1fr;gap:16h;padding:13h 0;border-bottom:2h solid var(--ink)}.ui-togs:first-child{padding-top:0}.ui-togt>h3{line-height:46h}.ui-later h3{color:#6d654f}
+.ui-togn{display:flex;align-items:center;justify-content:center;width:46h;height:46h;box-shadow:inset 0 0 0 3h var(--ink);font-size:32h;line-height:1}.ui-togn .ui-ic{display:none;width:27h;height:27h}.ui-now>.ui-togn{background:var(--amber)}.ui-done>.ui-togn{background:var(--ink);color:var(--bone)}.ui-done>.ui-togn b{display:none}.ui-done>.ui-togn .ui-ic{display:block}
+.ui-togb,.ui-togcb{display:flex;flex-direction:column;gap:10h}.ui-togb:has(>.ui-togcb>.ui-err:not(:empty))>p{display:none}.ui-togbt{display:flex;flex-wrap:wrap;align-items:center;gap:12h}
+.ui-togc,.ui-togf{display:block;width:100%;font:inherit;font-size:17h;font-stretch:80%;line-height:1.35;letter-spacing:.02em;color:inherit;padding:9h 12h;border:2h solid var(--ink);border-radius:0;outline:0;resize:none;word-break:break-all;overflow-y:auto;user-select:text;-webkit-user-select:text;field-sizing:content;min-height:calc(3lh + 22h);max-height:calc(8lh + 22h)}.ui-togc{background:var(--bone2);border-style:dashed}.ui-togf{background:#F7F0DE}.ui-togf:focus{box-shadow:0 0 0 4h var(--amber)}.ui-togf::placeholder{color:#6d654f;opacity:1}.ui-togc::selection,.ui-togf::selection{background:var(--amber);color:var(--ink)}
+.ui-togsh>.ui-err{margin:-4h 0 14h}.ui-later .ui-togw{display:none}.ui-endb .ui-togwt{flex:1;font-size:20h}.ui-togwt{display:flex;align-items:center;gap:14h}.ui-togw{display:flex;gap:6h}.ui-togw i{width:13h;height:13h;background:var(--rule);animation:ui-togw 1.2s infinite}.ui-togw i:nth-child(2){animation-delay:.4s}.ui-togw i:nth-child(3){animation-delay:.8s}@keyframes ui-togw{0%,33%{background:var(--ink)}34%,100%{background:var(--rule)}}
+.ui-togend{display:grid;grid-template-columns:1fr auto;align-items:start;gap:20h 24h;padding:6h 0 20h;border-bottom:2h solid var(--ink)}.ui-togend>.ui-togbt{grid-column:1/3}.ui-togtx{flex:1;display:flex;flex-direction:column;gap:12h}.ui-togend .ui-stamp{flex:none;margin:6h 8h 0 0!important}.ui-togft{display:flex;justify-content:space-between;align-items:center;gap:14h;padding-top:18h}
+.ui-togr{display:flex;gap:5u;pointer-events:none!important}.ui-togr>*{flex:none;pointer-events:auto;white-space:nowrap}.ui-toglk{display:flex;align-items:center;gap:8u;padding-right:11u;font-size:16u;white-space:nowrap;background:var(--bone) var(--grain)}.ui-toglk .ui-role{align-self:stretch;width:28u;background:var(--mist);font-size:13u}
+/* a long name keeps its place beside the mark, the trade then goes: the picture on the left says it too */
+.ui-card:is(.ui-you,.ui-mate) .ui-cn{flex:none;flex-wrap:wrap;height:24.500u;overflow:hidden;padding-right:26u}.ui-card.ui-mate .ui-cn{padding-right:43u}
+.ui-psheet>.ui-over1{padding-left:0!important}.ui-psheet>.ui-over1:before{margin-left:0}
+.ui-card.ui-mate>em{display:block;background:var(--mist);color:#fff4dc}.ui-card.ui-mate .ui-role{background:var(--mist)}.ui-slab.ui-mate:disabled{background:var(--mist)!important;color:#fff4dc!important}
+.ui-root .ui-start.ui-sel{background:var(--amber);color:var(--ink);box-shadow:inset 0 0 0 4u var(--amber),inset 0 0 0 6u var(--ink)}.ui-togrd{background:var(--mist);color:#fff4dc;font-weight:700;padding:2u 9u;font-size:15u;line-height:1.15}.ui-togtall .ui-start{font-size:26u;line-height:1;padding:9u 10u 9u;gap:2u 14u}.ui-togtall .ui-start .ui-ic{width:25u;height:25u}.ui-togtall .ui-side{max-height:calc(100% - 185u)}
+.ui-togln{display:flex;align-items:center;gap:9u;padding-left:3u;font-size:16u;color:var(--mate)}.ui-togln .ui-ic{width:17u;height:17u}.ui-togln .ui-bad{color:var(--red)}.ui-gd.ui-mate:not(.ui-low){color:var(--mate)}.ui-gd.ui-mate:not(.ui-low):not(.ui-weak) .ui-nbar i{background:var(--mate)}
+.ui-togtag{position:absolute;left:0;top:0;width:0;height:0;color:var(--mate);contain:layout style}.ui-togtg{position:absolute;left:0;bottom:7u;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5u;font-size:21u;line-height:1;white-space:nowrap;-webkit-text-stroke:3.500u var(--ink);paint-order:stroke fill}.ui-togtg>span{display:flex;align-items:center;gap:8u}.ui-togtg .ui-ic{display:none;width:23u;height:23u;stroke:none}.ui-togtg .ui-nbar{width:66u;height:5u}.ui-togtag .ui-nbar i{background:var(--mate)}.ui-togtag.ui-weak .ui-nbar i{background:var(--red)}
+.ui-togtag.ui-low .ui-togtg{background:var(--red);color:#fff4dc;padding:7u 12u;-webkit-text-stroke:0;animation:ui-ring .8s infinite}.ui-togtag.ui-low .ui-ic{display:block}.ui-togtag.ui-low .ui-nbar{display:none}
+.ui-togout{position:absolute;left:50%;bottom:20u;transform:translateX(-50%);font-size:20u;white-space:nowrap;-webkit-text-stroke:3.500u var(--ink);paint-order:stroke fill;contain:layout style}.ui-nright.ui-out>:is(.ui-thrs,.ui-slots,.ui-wpn,.ui-rl2){display:none}
+.ui-fade{position:absolute;inset:0;background:var(--ink)}
+@media (prefers-reduced-motion:reduce){.ui-root *{animation:none!important;transition:none!important}}
+`.replace(/var\(--grain\)/g, uiGrain).replace(/(font-size:|font:\d+ )(\d*\.?\d+)([uh])/g, (_, f, n, k) => f + 'max(12.5px,calc(var(--' + k + ')*' + n + '))').replace(/(-?\d*\.?\d+)([uh])\b/g, (_, n, k) => 'calc(var(--' + k + ')*' + n + ')');
+
+// ---------------------------------------------------------------- two players: the sheet "Play together"
+// Both computers show the same three numbered steps. Everything is built once and only switched on and off, so a field keeps its text and the focus whatever the game reports.
+const uiTogText = (cls: string, name: string, rows: number): HTMLTextAreaElement => {
+  const t = uiEl('textarea.' + cls) as HTMLTextAreaElement; t.rows = rows; t.spellcheck = false; t.autocomplete = 'off'; t.setAttribute('aria-label', name);
+  t.addEventListener('contextmenu', e => e.stopPropagation()); return t;   // the right button offers Copy and Paste here
+};
+const uiTogCopy = async (box: HTMLTextAreaElement): Promise<boolean> => {
+  try { await Promise.race([navigator.clipboard.writeText(box.value), new Promise((_, no) => setTimeout(no, 900))]); return true; } catch { /* the browser says no: the old way */ }
+  box.focus({ preventScroll: true }); box.select(); try { return document.execCommand('copy'); } catch { return false; }
+};
+const uiTogRow = (n: number, ...kids: UiKid[]): { e: HTMLElement; set(how: 'now' | 'done' | 'later', head: string, open: boolean): void } => {
+  const h = uiEl('h3'), body = uiEl('div.togb', ...kids), e = uiEl('li.togs', uiEl('span.togn', uiEl('b', String(n)), uiIcon('check')), uiEl('div.togt', h, body));
+  return { e, set: (how, head, open) => { for (const c of ['now', 'done', 'later']) uiCl(e, c, c === how); uiTx(h, head); uiSh(body, open); } };
+};
+const uiTogWait = (t: UiKid): HTMLElement => uiEl('p.togwt', uiEl('span.togw', uiEl('i'), uiEl('i'), uiEl('i')), t);   // three squares take turns: it is on its way
+const uiTogSheet = (act: Actions, newGame: () => void, land: (stamp: HTMLElement, wait: number) => void): { e: HTMLElement; up(v: TogetherView, first?: boolean): void; paste(text: string): boolean } => {
+  let V: TogetherView = { step: 'choose', role: null, code: '', error: null, ping: null, playing: false }, seen: string | null = null, told = '';
+  let busy = 0; const once = (f: () => void) => (): void => { const n = performance.now(); if (n < busy) return; busy = n + 500; f(); };   // a double click counts once, until the next step is there
+  // a code to send away: a click marks all of it
+  const give = (name: string, label: string, after: () => void) => {
+    const box = uiTogText('togc', name, 4), ic = uiIcon('copy'), lb = uiEl('span'), no = uiEl('p.err'); let timer = 0;
+    const face = (t: string, i: string): void => { uiTx(lb, t); uiUse(ic, i); };
+    const done = (): void => { c.sent = true; uiTx(no, ''); face('Copied', 'check'); clearTimeout(timer); timer = window.setTimeout(() => face('Copy again', 'copy'), 8000); up(V); };
+    const b = uiBtn('slab', () => { void uiTogCopy(box).then(ok => { act.sound(ok ? 'click' : 'deny'); if (ok) { done(); after(); } else uiTx(no, 'The browser does not let the game copy. The code is marked, press Ctrl C.'); }); }, ic, lb);
+    const c = { e: uiEl('div.togcb', box, no, uiEl('div.togbt', b)), sent: false, set: (v: string): boolean => { if (box.value === v) return false; const old = box.value; box.value = v; c.sent = false; clearTimeout(timer); face(label, 'copy'); uiTx(no, ''); return old !== ''; } };
+    box.readOnly = true; box.addEventListener('click', () => box.select()); box.addEventListener('copy', () => { if (box.selectionEnd - box.selectionStart >= box.value.length) setTimeout(done); }); face(label, 'copy'); return c;
+  };
+  // a field for a code that somebody sent
+  const take = (name: string, hint: string, label: string, send: (t: string) => void) => {
+    const f = uiTogText('togf', name, 3), err = uiEl('p.err'), go = once(() => { act.sound('click'); seen = null; told = ''; send(f.value); }), fire = (): void => { if (f.value) go(); }, b = uiBtn('slab', fire, label);
+    const put = (t: string): void => { if (f.value !== t) f.value = t; uiOff(b, !t); }, typed = (t: string): void => { put(t.trim()); seen = V.error; uiTx(err, ''); };
+    f.placeholder = hint; put(''); f.addEventListener('input', () => typed(f.value)); f.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fire(); } });
+    return { e: uiEl('div.togcb', f, err, uiEl('div.togbt', b)), f, err, put, typed };
+  };
+  const answer = take('The answer of your friend', 'Paste the answer here', 'Connect', t => act.connect(t)), invite = take('The code of your friend', 'Paste the code here', 'Next', t => act.answer(t));
+  const code = give('The code for your friend', 'Copy the code', () => answer.f.focus({ preventScroll: true })), reply = give('Your answer', 'Copy the answer', () => {});
+  const pick = (icon: string, name: string, text: string, go: () => void): HTMLElement => uiBtn('togp', once(() => { act.sound('paper'); go(); }), uiEl('span.role', uiIcon(icon)), uiEl('span.togpt', uiEl('h3', name), text), uiIcon('play'));
+  let file = ''; try { if (/^file:/.test(location.protocol)) file = decodeURIComponent(location.pathname.split('/').pop() || ''); } catch { /* a strange name: the sentence works without it */ }
+  const choose = uiEl('div', pick('mast', 'Invite a friend', 'You run the game and send the first code.', () => act.invite()), pick('radio', 'Join a friend', 'Your friend runs the game and sent you a code.', () => act.join()),
+    uiEl('p.togx', uiIcon('disk'), 'Both of you need the same game file' + (file ? ', ' + file : '') + '.'), uiEl('p.togx', uiIcon('talk'), 'You send each other one code, in any chat.'));
+  const hMake = uiTogWait('This takes a few seconds.'), hCode = uiEl('div.togb', uiEl('p', 'Any chat will do, like Discord or WhatsApp.'), code.e), gMake = uiTogWait('This takes a few seconds.'), gCode = uiEl('div.togb', uiEl('p', 'Your friend pastes it in step 2.'), reply.e), gWait = uiEl('span'), long = 'This can take half a minute.';
+  const h1 = uiTogRow(1, hMake, hCode), h2 = uiTogRow(2, uiEl('p', 'Your friend joins with your code and gets an answer for you.'), answer.e), h3 = uiTogRow(3, uiTogWait(long)), hostP = uiEl('ol.togl', h1.e, h2.e, h3.e);
+  const g1 = uiTogRow(1, uiEl('p', 'Your friend presses Invite a friend and sends it to you.'), invite.e), g2 = uiTogRow(2, gMake, gCode), g3 = uiTogRow(3, uiTogWait(gWait)), guestP = uiEl('ol.togl', g1.e, g2.e, g3.e);
+  const ping = uiEl('span'), stamp = uiEl('div.stamp', uiEl('b', 'Connected'), ping), oT = uiEl('h3'), oX = uiEl('p'), oW = uiTogWait('Waiting for the game.'), contT = uiEl('span'), contB = uiBtn('slab', () => { act.sound('stamp'); act.closeTogether(); act.continueGame(); }, contT), oB = uiEl('div.togbt', uiBtn('slab', newGame, 'New game'), contB), openP = uiEl('div.togend', uiEl('div.togtx', oT, oX, oW), stamp, oB);
+  const fT = uiEl('h3'), fX = uiEl('p'), failP = uiEl('div.togend', uiEl('div.togtx', fT, fX), uiEl('div.stamp.bad', uiEl('b', 'No contact')));
+  const top = uiEl('p.err'), backT = uiEl('span'), goT = uiEl('span'), goB = uiBtn('slab', once(() => {
+    if (V.step !== 'failed') { act.sound('click'); act.closeTogether(); act.resume(); return; }
+    const r = V.role; act.sound('paper'); act.unlink(); if (r === 'host') act.invite(); else if (r === 'guest') act.join();
+  }), goT), foot = uiEl('footer.togft', uiBtn('slab.ghost', () => { act.sound('paper'); act.unlink(); }, backT), goB);
+  const e = uiEl('section.sheet.togsh', uiEl('header', uiEl('h2', 'Play together'), uiBtn('x', () => { act.sound('paper'); act.closeTogether(); }, uiIcon('remove'))), top, choose, hostP, guestP, openP, failP, foot); e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Play together'); for (const x of [top, answer.err, invite.err, fT]) x.setAttribute('role', 'alert');
+  const up = (v: TogetherView, first = false): void => {   // first: the sheet was closed until now
+    const st = v.step, making = st === 'making', linking = st === 'linking', guest = st === 'join' || st === 'answer' || (st !== 'invite' && v.role === 'guest'), steps = making || linking || st === 'invite' || st === 'join' || st === 'answer', turn = uiNew(e, 'step', st + guest), start = st === 'open' && !guest && !v.playing, idle = st === 'open' && guest && (!v.playing || !!v.error), other = uiNew(oB, 'start', start); V = v; if (turn || v.error) busy = 0;
+    if (st === 'choose') { answer.put(''); invite.put(''); }
+    uiSh(choose, st === 'choose'); uiSh(hostP, steps && !guest); uiSh(guestP, steps && guest); uiSh(openP, st === 'open'); uiSh(failP, st === 'failed'); uiSh(foot, st !== 'choose');
+    if (steps && !guest) {
+      if (st === 'invite' && v.code && code.set(v.code)) answer.put('');   // a new invitation: the old answer is of no use
+      h1.set(linking || (code.sent && !making) ? 'done' : 'now', making ? 'Making your code' : linking ? 'Code sent' : 'Send this code to your friend', !linking); uiSh(hMake, making); uiSh(hCode, !making);
+      h2.set(linking ? 'done' : code.sent && !making ? 'now' : 'later', linking ? 'Answer pasted' : 'Paste the answer of your friend', st === 'invite'); h3.set(linking ? 'now' : 'later', linking ? 'Connecting' : v.playing ? 'Play on together' : 'Start a game together', linking);
+    } else if (steps) {
+      const given = st === 'answer'; if (given && v.code) reply.set(v.code); const sent = linking || (given && reply.sent);
+      g1.set(st === 'join' ? 'now' : 'done', st === 'join' ? 'Paste the code of your friend' : 'Code pasted', st === 'join'); g2.set(sent ? 'done' : st === 'join' ? 'later' : 'now', making ? 'Making your answer' : linking ? 'Answer sent' : given ? 'Send this answer back to your friend' : 'Send your answer back', making || given); uiSh(gMake, making); uiSh(gCode, given);
+      g3.set(sent ? 'now' : 'later', linking ? 'Connecting' : given ? 'Wait for your friend' : 'Play', linking || given); uiTx(gWait, linking ? long : 'The game connects by itself once your friend has pasted it.');
+    } else if (st === 'open') {   // here v.error is only news: it is night, the friend went to the menu
+      uiTx(ping, v.ping === null ? 'Two players' : 'Ping ' + Math.round(v.ping) + ' ms');
+      uiTx(oT, v.playing && !v.error ? 'Your friend is in the game' : 'Your friend is on the line'); uiTx(oX, v.error || (v.playing ? 'You hold Post 7 together now.' : start ? 'Start a game now. It opens for your friend too.' : 'Your friend starts a game now. It opens here by itself.')); uiSh(oB, start); uiSh(oW, idle); if (start && (first || turn || other)) { const old = act.saveInfo(); uiSh(contB, !!old); if (old) uiTx(contT, 'Continue, day ' + old.day); }
+    } else if (st === 'failed') { uiTx(fT, v.error || 'The two computers did not find each other.'); uiTx(fX, guest ? 'Ask your friend for a new code.' : 'Make a new code and send it to your friend.'); uiTx(goT, 'Try again'); }
+    uiSh(goB, st === 'failed' || (st === 'open' && v.playing && !idle)); if (st === 'open') uiTx(goT, 'Go on playing'); uiTx(backT, st === 'open' ? 'End the connection' : making || linking ? 'Stop' : 'Back');
+    const er = v.error && v.error !== seen && st !== 'open' ? v.error : '', at = st === 'invite' ? answer.err : st === 'join' ? invite.err : st === 'failed' ? fT : top; for (const x of [answer.err, invite.err, top]) uiTx(x, x === at ? er : '');
+    if (er && er !== told) { act.sound('deny'); at.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 160 }); } told = er;
+    if ((first || turn) && st === 'join') invite.f.focus({ preventScroll: true }); if (turn && st === 'open') land(stamp, 120);
+  };
+  return { e, up, paste: text => { const f = V.step === 'invite' ? answer : V.step === 'join' ? invite : null; if (!f) return false; f.typed(text); f.f.focus({ preventScroll: true }); return true; } };
+};
+
+// ---------------------------------------------------------------- the screens
+export function createUi(root: HTMLElement, act: Actions, credits: string): Ui {
+  const style = document.createElement('style'); style.textContent = uiCss;
+  const ui = uiEl('div.root'); ui.insertAdjacentHTML('afterbegin', uiSprite());
+  root.append(style, ui);
+  let W = 1920, H = 1080, U = 1;
+  const size = (): void => {
+    W = window.innerWidth || 1920; H = window.innerHeight || 1080;
+    U = Math.max(0.82, Math.min(W / 1920, H / 1080)); ui.style.setProperty('--u', U.toFixed(4) + 'px');
+    ui.style.setProperty('--h', Math.max(0.5, Math.min(W / 1720, H / 1080)).toFixed(4) + 'px');
+  };
+  size(); window.addEventListener('resize', size);
+  // turning the wheel over a panel scrolls the panel, not the world
+  const panel = (e: HTMLElement): HTMLElement => { e.classList.add('ui-on'); e.addEventListener('wheel', x => x.stopPropagation(), { passive: true }); e.addEventListener('contextmenu', x => x.preventDefault()); return e; };
+  const try_ = (why: string | null, where: HTMLElement | null, ok: 'click' | 'paper' | 'stamp' = 'click'): boolean => {
+    act.sound(why === null ? ok : 'deny');
+    if (where) { uiTx(where, why || ''); if (why) setTimeout(() => { if (where.textContent === why) uiTx(where, ''); }, 5000); if (why) where.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 160 }); }
+    return why === null;
+  };
+  const layers: Record<string, HTMLElement> = {};
+  const layer = (name: string): HTMLElement => { const e = layers[name] = uiEl('div.layer.' + name); e.style.display = 'none'; ui.append(e); return e; };
+  let shown = '';
+  const show = (name: string): void => { if (shown === name) return; shown = name; for (const n of ['menu', 'day', 'night', 'report', 'over']) uiSh(layers[n], n === name); pauseOff(); togPlace(); const f = document.activeElement; if (f instanceof HTMLElement && ui.contains(f) && !togL.contains(f)) f.blur(); };
+  const slab = (cls: string, icon: string | null, text: string, click: () => void): HTMLButtonElement => uiBtn('slab' + cls, click, icon ? uiIcon(icon) : null, uiEl('span', text));
+
+  // ------------------------------------------------ sheets used by the menu and by the pause
+  const settingsSheet = (): HTMLElement => {
+    const now = act.settings(), box = uiEl('div.set');
+    const slide = (name: string, k: 'sensitivity' | 'volume' | 'music' | 'fov' | 'shake', a: number, b: number, step: number, say: (v: number) => string): void => {
+      const i = document.createElement('input'), out = uiEl('b.setv', say(now[k])); i.type = 'range'; i.min = String(a); i.max = String(b); i.step = String(step); i.value = String(now[k]); i.className = 'ui-range';
+      const fill = (): void => i.style.setProperty('--f', ((Number(i.value) - a) / (b - a) * 100).toFixed(1) + '%'); fill();
+      i.addEventListener('input', () => { const v = Number(i.value); out.textContent = say(v); fill(); act.set({ [k]: v } as Partial<Settings>); });
+      i.addEventListener('change', () => { act.sound('click'); i.blur(); });
+      box.append(uiEl('label.setr', uiEl('span', name), i, out));
+    };
+    slide('Mouse speed', 'sensitivity', 0.2, 3, 0.05, v => v.toFixed(2)); slide('Field of view', 'fov', 60, 100, 1, v => v + ' degrees'); slide('Screen shake', 'shake', 0, 1, 0.05, uiPct);
+    slide('Volume', 'volume', 0, 1, 0.02, uiPct); slide('Music', 'music', 0, 1, 0.02, uiPct);
+    const seg = uiEl('div.seg'), all = (['auto', 'low', 'medium', 'high'] as Settings['quality'][]).map(q => { const b = uiBtn('', () => { act.set({ quality: q }); act.sound('click'); for (const x of all) uiCl(x.b, 'sel', x.q === q); }, { auto: 'Automatic', low: 'Low', medium: 'Medium', high: 'High' }[q]); uiCl(b, 'sel', now.quality === q); seg.append(b); return { q, b }; });
+    const seg2 = uiEl('div.seg'), rates = [60, 120, 0].map(v => { const b = uiBtn('', () => { act.set({ fps: v }); act.sound('click'); for (const x of rates) uiCl(x.b, 'sel', x.v === v); }, v ? String(v) : 'No limit'); uiCl(b, 'sel', now.fps === v); seg2.append(b); return { v, b }; });
+    box.append(uiEl('div.setr', uiEl('span', 'Picture quality'), seg), uiEl('div.setr', uiEl('span', 'Pictures a second'), seg2)); return box;
+  };
+  const controlsSheet = (): HTMLElement => uiEl('div.keys2', ...([['Night', uiControls.night], ['Day', uiControls.day]] as [string, [string, string][]][]).map(([t, rows]) => uiEl('div', uiEl('h3', t), ...rows.map(([k, v]) => uiEl('div.keyr', uiEl('kbd', k), uiEl('span', v))))));
+  const creditsSheet = (): HTMLElement => {
+    const box = uiEl('div.credits'); let first = true;
+    for (const raw of credits.split('\n')) {
+      const l = raw.trim(); if (!l || /^\|?[\s:|-]+$/.test(l)) continue;
+      const head = /^#+ /.test(l) || /^\*\*[^*]+\*\*$/.test(l), text = (l.startsWith('|') ? l.split('|').map(c => c.trim()).filter(c => c).join(', ') : l).replace(/^#+ /, '').replace(/^[-*] /, '').replace(/\*\*/g, '');
+      if (head && first && /^credits$/i.test(text)) continue; first = false;
+      box.append(uiEl(head ? 'h4' : 'p', text));
+    }
+    if (first) box.append(uiEl('p', 'Nothing listed yet.')); return box;
+  };
+
+  // ------------------------------------------------ 1. menu
+  const menuL = layer('menu');
+  const sheet = panel(uiEl('section.sheet')); uiSh(sheet, false);
+  let sheetName = '';
+  const twice = (): boolean => window.event instanceof MouseEvent && window.event.detail > 1;   // the second click of a double click
+  const openSheet = (name: string, make: () => HTMLElement): void => {
+    if (sheetName === name && twice()) return; if (togOn) act.closeTogether(); act.sound('paper');
+    if (sheetName === name) { sheetName = ''; uiSh(sheet, false); } else {
+      sheetName = name; sheet.replaceChildren(uiEl('header', uiEl('h2', name), uiBtn('x', () => openSheet(name, make), uiIcon('remove'))), make()); uiSh(sheet, true);
+      sheet.animate([{ transform: 'translateX(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' });
+    }
+    for (const b of menuB) uiCl(b.b, 'sel', b.name === sheetName);
+  };
+  window.addEventListener('keydown', e => { if (e.code === 'Escape' && sheetName && !togOn) { act.sound('paper'); sheetName = ''; uiSh(sheet, false); for (const b of menuB) uiCl(b.b, 'sel', false); } });
+  const newSheet = (): HTMLElement => { const old = act.saveInfo(), guest = !!L && L.role === 'guest', w = old ? 'A new game takes the place of the saved one, day ' + old.day + '.' + (guest ? ' It also ends the connection to your friend.' : '') : guest ? 'A new game ends the connection to your friend.' : ''; return uiEl('div.diffs', w ? uiEl('p.over1', w) : null, ...([['easy', 'Easy', 'More people, fuller shelves, a thinner crowd.', 1], ['normal', 'Normal', 'Food for a few days. The crowd as it comes.', 2], ['hard', 'Hard', 'Three people, bare shelves, a third more of them.', 3]] as [Difficulty, string, string, number][]).map(([d, name, text, crowd]) => {
+    const st = START[d], amount = (icon: string, n: number, what: string): HTMLElement => uiEl('span.res', uiIcon(icon), n + ' ' + what), many = uiEl('em', 'Crowd'); for (let i = 0; i < 3; i++) many.append(uiIcon('crowd', i < crowd ? '' : 'pale'));
+    return uiBtn('diff', () => { act.sound('stamp'); act.newGame(d); }, uiEl('h3', name), uiEl('p', text), uiEl('div.costs', amount('person', st.people, 'people'), ...uiRES.map(r => amount(r, st.stock[r], RES_NAMES[r].toLowerCase()))), many, uiIcon('arrow', 'go'));
+  })); };
+  const menuB: { name: string; b: HTMLButtonElement }[] = [];
+  const menuBtn = (name: string, make: () => HTMLElement): HTMLButtonElement => { const b = uiBtn('mi', () => openSheet(name, make), uiEl('span', name)); menuB.push({ name, b }); return b; };
+  const noSheet = (): void => { if (sheetName) { sheetName = ''; uiSh(sheet, false); for (const b of menuB) uiCl(b.b, 'sel', false); } };
+  const togInfo = uiEl('small'), togB = uiBtn('mi', () => { if (twice()) return; act.sound('paper'); if (togOn) act.closeTogether(); else act.together(); }, uiEl('span', 'Play together'), togInfo);
+  const contInfo = uiEl('small'), contB = uiBtn('mi', () => { act.sound('stamp'); act.continueGame(); }, uiEl('span', 'Continue'), contInfo), newInfo = uiEl('small'), newB = menuBtn('New game', newSheet); newB.append(newInfo);
+  // while two are connected, the friend waits here and sees what would end the connection
+  const togMenu = (): void => { const i = act.saveInfo(), guest = !!L && L.role === 'guest', end = 'Ends the connection'; uiOff(contB, !i); uiTx(contInfo, !i ? 'No saved game' : guest ? end : 'Day ' + i.day + ', ' + uiMany(i.people, 'person', 'people')); uiTx(newInfo, guest ? end : ''); uiTx(togInfo, !L ? 'Two players' : guest ? 'Your friend starts the game' : 'Connected'); };
+  const title = uiEl('h1.title', uiEl('span', 'LAST'), uiEl('span.l2', 'P', uiEl('i.lampo', 'O'), 'ST'));
+  menuL.append(panel(uiEl('section.poster', uiEl('div.ppad', uiEl('div.phead', uiEl('span', 'Civil defence'), uiEl('span', 'Notice No. 7')), title,
+    uiEl('p.tag', 'Hold the petrol station. Ten nights.'), uiEl('nav', newB, contB, togB, menuBtn('Settings', settingsSheet), menuBtn('Controls', controlsSheet), menuBtn('Credits', creditsSheet))),
+    uiSvg('scene', '0 44 640 296', uiScene('menu')))), sheet);
+
+  // ------------------------------------------------ 2. day
+  const dayL = layer('day');
+  let S: GameState | null = null, I: DayInfo | null = null, openId = 0, tab: 'build' | 'craft' | 'trips' | '' = 'build', wasDay = 0;
+  // top strip
+  const dNum = uiEl('b'), dOf = uiEl('small'), clockT = uiEl('b.clk'), sunI = uiIcon('sun', 'sunm'), sunDone = uiEl('i.sundone'), dusk = uiEl('span.dusk', 'Dusk soon');
+  const speeds = ([[0, 'pause', 'Pause'], [1, 'play', 'Normal speed'], [3, 'fast', 'Three times as fast']] as [0 | 1 | 3, string, string][]).map(([v, i, t]) => { const b = uiBtn('spd', () => { act.sound('click'); act.speed(v); }, uiIcon(i)); b.title = t; b.setAttribute('aria-label', t); return { v, b }; });
+  const resE = uiRES.map(r => { const n = uiEl('b'), d = uiEl('i.delta'), e = uiEl('div.stk', uiIcon(r), n, uiEl('small', RES_NAMES[r]), d); e.title = RES_NAMES[r]; return { r, n, d, e, last: NaN }; });
+  const meter = (icon: string, name: string): { e: HTMLElement; n: HTMLElement } => { const n = uiEl('b'); return { n, e: uiEl('div.stk', uiIcon(icon), n, uiEl('small', name)) }; };
+  const bedsE = meter('bed', 'Beds used'), powE = meter('power', 'Power used'), eatE = meter('meal', 'Food a day');
+  const strip = panel(uiEl('header.strip', uiEl('div.dayn', dNum, dOf), uiEl('div.time', clockT, uiEl('div.sunl', uiEl('i.sundusk'), sunDone, sunI), dusk), uiEl('div.spds', ...speeds.map(x => x.b)), uiEl('div.stock', ...resE.map(x => x.e)), uiEl('div.stock.right', bedsE.e, powE.e, eatE.e)));
+  // people
+  const linkSign = (cls: string, ...mark: UiKid[]): { e: HTMLElement; ms: HTMLElement } => { const ms = uiEl('span'), e = uiEl('div.' + cls, ...mark, uiEl('b', 'Friend connected'), ms); uiSh(e, false); return { e, ms }; }, linkD = linkSign('toglk', uiEl('span.role', uiIcon('radio')));
+  const plHead = uiEl('span'), plist = uiEl('div.plist'), people = panel(uiEl('section.people', uiEl('div.togr', uiEl('div.phd', uiEl('b', 'People'), plHead), linkD.e), plist));
+  const tripOf = (s: GameState, id: number): GameState['trips'][number] | undefined => s.trips.find(t => t.people.includes(id));
+  const jobText = (s: GameState, p: Person): [string, string] => { const t = tripOf(s, p.id); return t ? ['trip', 'Back at ' + uiHour(t.back)] : [p.job, (uiJobs.find(j => j.id === p.job) || uiJobs[0]).now]; };
+  const mkPerson = (p: Person): HTMLElement => {
+    const r: Record<string, any> = { role: uiIcon(p.role), name: uiEl('b'), trade: uiEl('small'), ji: uiIcon('rest'), jt: uiEl('span'), hp: uiEl('i'), mood: uiEl('i'), face: uiIcon('mood'), you: uiEl('em', 'You') };
+    const e = uiBtn('card', () => { if (twice()) return; act.sound('paper'); openId = openId === p.id ? 0 : p.id; refresh(); }, uiEl('span.role', r.role), uiEl('span.cb', uiEl('span.cn', r.name, r.trade), uiEl('span.cj', r.ji, r.jt), uiEl('span.bars', uiIcon('medic'), uiEl('span.bar.hp', r.hp), r.face, uiEl('span.bar.mood', r.mood))), r.you);
+    uiRefs.set(e, r); return e;
+  };
+  const upPerson = (e: HTMLElement, p: Person): void => {
+    const s = S as GameState, r = uiR(e), [j, t] = jobText(s, p);
+    uiTx(r.name, p.name); uiTx(r.trade, ROLES[p.role].name); uiUse(r.role, p.role); uiUse(r.ji, j); uiTx(r.jt, p.hp < HURT_LIMIT ? 'Wounded, resting' : t);
+    uiSt(r.hp, 'width', Math.round(p.hp / p.maxHp * 100) + '%'); uiSt(r.mood, 'width', Math.round(p.mood) + '%'); uiCl(e, 'hurt', p.hp < HURT_LIMIT); uiCl(e, 'sad', p.mood < 20); uiUse(r.face, p.mood < 40 ? 'low' : 'mood');
+    if (uiNew(e, 'tt', Math.round(p.hp) + uiMood(p.mood))) e.title = 'Health ' + Math.round(p.hp) + ' of ' + p.maxHp + '. Mood: ' + uiMood(p.mood).toLowerCase() + '.'; uiCl(e, 'you', p.id === s.you); const mate = !!s.mate && p.id === s.mate; uiCl(e, 'mate', mate); uiTx(r.you, mate ? 'Friend' : 'You'); uiCl(e, 'open', p.id === openId); uiCl(e, 'out', j === 'trip');
+  };
+  // the full card
+  const fN = uiEl('h2'), fRole = uiIcon('none'), fTr = uiEl('p'), fTt = uiEl('p'), fHp = uiEl('b'), fHpB = uiEl('i'), fMo = uiEl('b'), fMoB = uiEl('i'), fK = uiEl('b'), fNi = uiEl('b'), fErr = uiEl('p.err'), fYou = uiEl('span');
+  const fJobs = uiJobs.map(j => ({ j, b: uiBtn('job', () => {
+    if (j.id === 'trip') { act.sound('paper'); const p = S && S.people.find(x => x.id === openId); if (p && p.hp >= HURT_LIMIT && S && !tripOf(S, p.id)) { picked.clear(); picked.add(p.id); } setTab('trips'); return; }
+    try_(act.job(openId, j.id), fErr); refresh(); }, uiIcon(j.id), uiEl('span', j.name)) }));
+  const fPlay = uiBtn('slab.wide', () => { try_(act.playAs(openId), fErr, 'stamp'); refresh(); }, uiIcon('aim'), fYou);
+  const full = panel(uiEl('section.full', uiEl('header', uiEl('span.role', fRole), fN, uiBtn('x', () => { act.sound('paper'); openId = 0; refresh(); }, uiIcon('remove'))), uiEl('div.ftxt', fTr, fTt),
+    uiEl('div.frow', uiEl('span', 'Health'), uiEl('span.bar.hp', fHpB), fHp), uiEl('div.frow', uiEl('span', 'Mood'), uiEl('span.bar.mood', fMoB), fMo), uiEl('div.fnum', uiEl('span', 'Stopped ', fK), uiEl('span', 'Nights ', fNi)),
+    uiEl('h4', 'Work today'), uiEl('div.jobs', ...fJobs.map(x => x.b)), fErr, fPlay));
+  const upFull = (s: GameState): void => {
+    const p = s.people.find(x => x.id === openId); uiSh(full, !!p); if (!p) { openId = 0; return; }
+    if (uiNew(full, 'id', p.id)) { uiTx(fErr, ''); full.animate([{ transform: 'translateX(-24px)' }, { transform: 'none' }], { duration: 140, easing: 'ease-out' }); }
+    const [j] = jobText(s, p), out = j === 'trip', hurt = p.hp < HURT_LIMIT;
+    uiTx(fN, p.name); uiUse(fRole, p.role); uiTx(fTr, ROLES[p.role].name + '. ' + ROLES[p.role].text + '.'); uiTx(fTt, TRAITS[p.trait].name + '. ' + TRAITS[p.trait].text + '.');
+    uiTx(fHp, Math.round(p.hp) + ' / ' + p.maxHp); uiSt(fHpB, 'width', Math.round(p.hp / p.maxHp * 100) + '%'); uiTx(fMo, uiMood(p.mood)); uiSt(fMoB, 'width', Math.round(p.mood) + '%'); uiCl(full, 'hurt', hurt); uiCl(full, 'sad', p.mood < 20); uiTx(fK, p.kills); uiTx(fNi, p.nights);
+    for (const x of fJobs) { uiCl(x.b, 'sel', j === x.j.id); uiOff(x.b, out || (hurt && x.j.id !== 'rest')); }
+    const you = p.id === s.you, mate = !!s.mate && p.id === s.mate; uiTx(fYou, hurt && !out ? 'Too badly hurt to fight' : you ? 'You play ' + p.name + ' tonight' : mate ? 'Your friend plays ' + p.name : out ? p.name + ' is out' : 'Play as ' + p.name + ' tonight'); uiCl(fPlay, 'sel', you); uiCl(fPlay, 'mate', mate); uiOff(fPlay, you || mate || out || hurt);
+  };
+  // costs
+  const mkCost = (c: Cost): HTMLElement => { const e = uiEl('span.costs'); for (const k of uiRES) if (c[k]) { const x = uiEl('span.res', uiIcon(k), String(c[k])); x.dataset.r = k; e.append(x); } return e; };
+  const upCost = (e: HTMLElement, c: Cost, st: Stock): boolean => { let ok = true; for (const x of e.children as unknown as HTMLElement[]) { const k = x.dataset.r as ResId, few = Math.floor(st[k]) < (c[k] || 0); if (few) ok = false; uiCl(x, 'few', few); } return ok; };
+  const lack = (c: Cost, st: Stock): string => { const m = uiRES.filter(k => Math.floor(st[k]) < (c[k] || 0)).map(k => RES_NAMES[k].toLowerCase()); return 'Not enough ' + m.join(' and ') + '.'; };
+  // build
+  let peek: StructKind | null = null;
+  const bT = uiEl('b'), bX = uiEl('p'), bE = uiEl('p.err');
+  const builds = BUILD_ORDER.map(k => {
+    const d = STRUCTS[k], c = mkCost(d.cost);
+    const b = uiBtn('tile', () => { const i = I, s = S; if (!i || !s) return; uiTx(bE, ''); if (i.tool === k) { if (twice()) return; act.sound('click'); act.tool(null); } else if (!upCost(c, d.cost, s.stock)) try_(lack(d.cost, s.stock), bE); else { act.sound('paper'); act.tool(k); } refresh(); }, uiIcon(k), uiEl('span', d.name), c);
+    b.addEventListener('pointerenter', () => { peek = k; upBuildText(); }); b.addEventListener('pointerleave', () => { if (peek === k) peek = null; upBuildText(); }); b.addEventListener('focus', () => { peek = k; upBuildText(); }); b.addEventListener('blur', () => { peek = null; upBuildText(); });
+    return { k, d, b, c };
+  });
+  const remB = uiBtn('rem', () => { if (twice()) return; act.sound('click'); act.tool(I && I.tool === 'remove' ? null : 'remove'); refresh(); }, uiIcon('remove'), uiEl('span', 'Remove'));
+  const turnB = uiBtn('rem', () => { act.sound('click'); act.rotate(); }, uiIcon('turn'), uiEl('span', 'Turn'), uiEl('kbd', 'R'));
+  const upBuildText = (): void => {
+    const t = I ? I.tool : null, k = peek || (t && t !== 'remove' ? t : null), d = k ? STRUCTS[k] : null;
+    uiTx(bT, d ? d.name : t === 'remove' ? 'Remove' : 'Pick something to build'); uiTx(bX, d ? d.text + (d.power < 0 ? ' Needs ' + -d.power + ' power.' : '') + (d.line ? ' Drag to place a row.' : '') : t === 'remove' ? 'Click a piece to take it down. About half of what it cost comes back, less from a damaged one.' : 'Then click where it should stand.');
+  };
+  const group = (t: string, ...kids: HTMLElement[]): HTMLElement => uiEl('div.grp', uiEl('h4', t), uiEl('div.tiles', ...kids));
+  const buildP = uiEl('div.pane', group('Defence', ...builds.filter(x => x.d.group === 'defence').map(x => x.b)), group('Base', ...builds.filter(x => x.d.group === 'base').map(x => x.b)), uiEl('div.rems', remB, turnB, uiEl('span.tip', uiIcon('mouse'), 'Right button lets go')), uiEl('div.about', bT, bX, bE));
+  // craft
+  const gNote = uiEl('p.note.bad', 'Build a workshop to make these.'), cE = uiEl('p.err.float'), qBox = uiEl('div.queue'), qNote = uiEl('p.note');
+  const have = (s: GameState, r: RecipeId): number => r === 'shell' || r === 'light' || r === 'heavy' ? s.ammo[r] : r === 'molotov' ? s.molotov : r === 'clock' ? s.clock : r === 'medkit' ? s.medkit : r === 'smg' || r === 'rifle' ? (s.weapons.includes(r) ? 1 : 0) : r === 'arms1' ? +(s.arms >= 1) : r === 'arms2' ? +(s.arms >= 2) : r === 'arms3' ? +(s.arms >= 3) : +s.upgrades.includes(r as UpgradeId);
+  const crafts = RECIPE_ORDER.map(k => {
+    const d = RECIPES[k], c = mkCost(d.cost), own = uiEl('em.own'), why = uiEl('em.why');
+    const b = uiBtn(d.group === 'gun' ? 'row' : 'tile', () => { const s = S; if (!s) return; try_(act.craft(k), cE, 'paper'); refresh(); }, uiIcon(k), uiEl('span.rn', uiEl('span', d.name), d.group === 'gun' ? uiEl('small', d.text) : null), c, own, why);
+    b.title = d.text + '. ' + d.work + ' hours of work for one person.'; return { k, d, b, c, own, why };
+  });
+  const craftP = uiEl('div.pane', uiEl('div.qbox', uiEl('h4', 'In the queue'), qBox, qNote), cE, group('Ammunition', ...crafts.filter(x => x.d.group === 'ammo').map(x => x.b)), group('To throw, to heal', ...crafts.filter(x => x.d.group === 'throw').map(x => x.b)), uiEl('div.grp', uiEl('h4', 'Guns and gear'), gNote, ...crafts.filter(x => x.d.group === 'gun').map(x => x.b)));
+  const upCraft = (s: GameState): void => {
+    const shop = s.structs.some(x => x.kind === 'shop' && x.hp > 0), makers = s.people.filter(p => p.job === 'craft' && !tripOf(s, p.id)).length;
+    // one line per place in the queue, so that a click on "cancel" always means that place
+    uiList(qBox, s.queue.slice(0, 5), q => s.queue.indexOf(q) + q.recipe, q => { const f = uiEl('i'), l = uiEl('small'), i = s.queue.indexOf(q), e = uiEl('div.q', uiIcon(q.recipe), uiEl('span', RECIPES[q.recipe].name), l, uiBtn('x', () => { act.sound('paper'); act.cancelCraft(i); refresh(); }, uiIcon('remove')), uiEl('span.bar', f)); (e.children[3] as HTMLElement).title = 'Cancel, everything comes back'; uiRefs.set(e, { f, l }); return e; }, (e, q) => { const r = uiR(e), w = RECIPES[q.recipe].work; uiSt(r.f, 'width', Math.round((1 - q.work / w) * 100) + '%'); const wait = RECIPES[q.recipe].needsShop && !shop; uiTx(r.l, wait ? 'Needs a workshop' : (Math.ceil(q.work * 10) / 10).toFixed(1) + ' h'); uiCl(r.l, 'bad', wait); });
+    uiTx(qNote, !s.queue.length ? 'Nothing yet. Choose something below.' : (s.queue.length > 5 ? s.queue.length - 5 + ' more waiting. ' : '') + (!makers ? 'Nobody is crafting. Give somebody the job.' : uiMany(makers, 'person is', 'people are') + ' crafting' + (shop ? ' in the workshop.' : '.'))); uiCl(qNote, 'bad', s.queue.length > 0 && !makers);
+    uiSh(gNote, !shop); for (const x of crafts) {
+      const n = have(s, x.k), done = x.d.once && n > 0, busy = x.d.once && s.queue.some(q => q.recipe === x.k), ok = upCost(x.c, x.d.cost, s.stock), noShop = x.d.needsShop && !shop, before = x.d.needs && !have(s, x.d.needs);
+      uiSh(x.b, !(x.k === 'arms2' && !have(s, 'arms1')) && !(x.k === 'arms3' && !have(s, 'arms2')) && !(x.k === 'arms1' && s.arms > 1) && !(x.k === 'arms2' && s.arms > 2));
+      uiTx(x.own, x.d.once ? done ? 'Done' : '' : String(Math.floor(n))); uiCl(x.b, 'done', done); uiCl(x.b, 'busy', busy); uiCl(x.b, 'poor', !done && !busy && (!ok || noShop || !!before)); uiOff(x.b, done || busy);
+      uiTx(x.why, done ? '' : busy ? 'In the queue' : before && x.d.needs ? 'Needs ' + RECIPES[x.d.needs].name.toLowerCase() : '');
+    }
+  };
+  // trips
+  let place: PlaceId | null = null, fcKey = ''; const picked = new Set<number>();
+  const tE = uiEl('p.err'), tN = uiEl('b'), tX = uiEl('span'), tH = uiEl('span'), tD = uiEl('span'), tL = uiEl('div.costs'), chips = uiEl('div.chips'), fcs = uiEl('div.fc'), teams = uiEl('div.teams');
+  const flat = (s: SVGSVGElement): SVGSVGElement => { s.setAttribute('preserveAspectRatio', 'none'); return s; };
+  const mapPin = (k: PlaceId): { k: PlaceId; b: HTMLButtonElement; left: HTMLElement; e: HTMLElement } => {
+    const d = PLACES[k], left = uiEl('i'), b = uiBtn('pin', () => { if (twice()) return; act.sound('paper'); place = place === k ? null : k; uiTx(tE, ''); refresh(); }, uiEl('span.pic', uiIcon(k)), uiEl('span.pn', d.name), uiEl('span.pips', ...[1, 2, 3, 4, 5].map(n => uiEl(n <= d.danger ? 'i.on1' : 'i'))), uiEl('span.bar', left));
+    b.style.left = d.x + '%'; b.style.top = d.y + '%'; if (d.x > 82) (b.children[1] as HTMLElement).style.transform = 'translateX(calc(var(--u) * -9))'; if (k === 'timber' || k === 'chemist') b.style.marginTop = 'calc(var(--u) * -12)'; b.title = uiDanger[d.danger]; return { k, b, left, e: b };
+  };
+  const pins = PLACE_ORDER.map(mapPin), sendT = uiEl('span'), sendB = uiBtn('slab.wide.send', () => { if (!place) return; const n = [...picked]; if (try_(act.trip(place, n), tE, 'stamp')) { picked.clear(); place = null; } refresh(); }, uiIcon('trip'), sendT);
+  const tInfo = uiEl('div.tinfo', uiEl('div.th', tN, tH, tD), tX, uiEl('div.tl', uiEl('small', 'Two people would bring'), tL));
+  const tripP = uiEl('div.pane', uiEl('div.map', flat(uiSvg('town', '0 0 100 100', uiTown())), uiEl('span.home', uiIcon('hq')), ...pins.map(p => p.b), teams), tInfo, uiEl('h4', 'Who goes, up to four'), chips, fcs, tE, uiEl('div.sendb', sendB));
+  const fcRow = (icon: string, name: string): { e: HTMLElement; v: HTMLElement } => { const v = uiEl('b'); return { v, e: uiEl('span.fr', uiIcon(icon), uiEl('span', name), v) }; };
+  const fB = fcRow('trip', 'Back at'), fH = fcRow('medic', 'Somebody hurt'), fLo = fcRow('skull', 'Somebody lost'), fS = fcRow('person', 'Meet a stranger'), fLoot = uiEl('div.costs'), fTxt = uiEl('p.note');
+  fcs.append(fTxt, uiEl('div.frs', fB.e, fS.e, fH.e, fLo.e), uiEl('div.tl', uiEl('small', 'They should bring'), fLoot));
+  const canGo = (s: GameState, p: Person): boolean => p.hp >= HURT_LIMIT && !tripOf(s, p.id);
+  const upTrips = (s: GameState): void => {
+    for (const id of [...picked]) { const p = s.people.find(x => x.id === id); if (!p || !canGo(s, p)) picked.delete(id); }
+    for (const p of pins) { uiCl(p.b, 'sel', p.k === place); uiSt(p.left, 'width', Math.round((s.places[p.k] ?? 1) * 100) + '%'); uiCl(p.b, 'empty', (s.places[p.k] ?? 1) < 0.08); }
+    uiList(teams, s.trips, t => t.id, t => { const d = PLACES[t.place], n = uiEl('b'), dot = uiEl('span.team', uiIcon('person'), n), e = uiEl('div'); e.append(flat(uiSvg('way', '0 0 100 100', '<path d="M48 50L' + d.x + ' ' + d.y + '"/>')), dot); uiRefs.set(e, { dot, n }); return e; }, (e, t) => { const r = uiR(e), d = PLACES[t.place], f = Math.max(0, Math.min(1, (s.hour - t.left) / Math.max(0.1, t.back - t.left))), go = f < 0.4 ? f / 0.4 : f > 0.6 ? (1 - f) / 0.4 : 1, len = Math.hypot(d.x - 48, d.y - 50), near = Math.min(0.5, 12 / len), k = near + (Math.max(near, 1 - 11 / len) - near) * go; uiTx(r.n, t.people.length); uiSt(r.dot, 'left', (48 + (d.x - 48) * k).toFixed(1) + '%'); uiSt(r.dot, 'top', (50 + (d.y - 50) * k).toFixed(1) + '%'); r.dot.title = t.people.map(id => (s.people.find(p => p.id === id) || { name: '' }).name).join(', ') + ', back at ' + uiHour(t.back); });
+    const d = place ? PLACES[place] : null; uiCl(tInfo, 'blank', !d); uiTx(tN, d ? d.name : 'Choose a place on the map'); uiSh(tX, true); uiTx(tX, d ? d.text : 'Red squares: danger. Black bar: how much is left.'); uiTx(tH, d ? 'About ' + d.hours + ' hours' : ''); uiTx(tD, d ? uiDanger[d.danger] : ''); uiCl(tD, 'bad', !!d && d.danger > 2);
+    const rest = place ? s.places[place] ?? 1 : 1, part = (o: object): Record<string, number> => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * rest])); if (uiNew(tL, 'k', place + ' ' + rest)) tL.replaceChildren(...(d ? lootKids(part(d.loot), part(d.ammo)) : [])); uiSh(tL.parentElement as HTMLElement, !!d);
+    uiList(chips, s.people, p => p.id, p => { const r = { i: uiIcon(p.role), n: uiEl('span') }, e = uiBtn('chip', () => { if (twice()) return; uiTx(tE, ''); if (picked.has(p.id)) { picked.delete(p.id); act.sound('click'); } else if (picked.size >= 4) try_('Four people at most.', tE); else { picked.add(p.id); act.sound('click'); } refresh(); }, r.i, r.n); uiRefs.set(e, r); return e; }, (e, p) => { const r = uiR(e), out = !!tripOf(s, p.id); uiTx(r.n, p.name); uiUse(r.i, out ? 'trip' : p.hp < HURT_LIMIT ? 'bed' : p.role); uiCl(e, 'sel', picked.has(p.id)); uiCl(e, 'bad', p.hp < HURT_LIMIT); uiOff(e as HTMLButtonElement, !canGo(s, p)); if (uiNew(e, 'tt', out ? 1 : p.hp < HURT_LIMIT ? 2 : 0)) e.title = out ? 'Already out' : p.hp < HURT_LIMIT ? 'Wounded, cannot travel' : ROLES[p.role].text; });
+    const ids = [...picked], ready = !!place && ids.length > 0; let fc: TripForecast | string | null = null;
+    const key = ready ? place + ids.join() + Math.floor(s.hour * 12) + s.places[place as PlaceId] : '';
+    if (key !== fcKey || !ready) { fcKey = key; if (ready) fc = act.forecast(place as PlaceId, ids); const f = fc && typeof fc === 'object' ? fc : null; uiCl(fcs, 'none', !f); uiSh(fTxt, !f);
+      uiTx(fTxt, typeof fc === 'string' ? fc : !place ? '' : 'Choose who goes.'); uiCl(fTxt, 'bad', typeof fc === 'string');
+      if (f) { uiTx(fB.v, uiHour(f.back)); uiCl(fB.e, 'bad', f.back > DAY_END); uiTx(fH.v, uiPct(f.hurt)); uiCl(fH.e, 'bad', f.hurt >= 0.25); uiTx(fLo.v, f.lost > 0 && f.lost < 0.01 ? 'under 1%' : uiPct(f.lost)); uiCl(fLo.e, 'bad', f.lost >= 0.01); uiTx(fS.v, uiPct(f.stranger)); fLoot.replaceChildren(...lootKids(f.loot, f.ammo)); }
+      uiOff(sendB, !f); uiTx(sendT, !ids.length ? 'Send a team' : 'Send ' + uiMany(ids.length, 'person', 'people')); }
+  };
+  // tabs
+  const tabDef: ['build' | 'craft' | 'trips', string, string, HTMLElement][] = [['build', 'wall', 'Build', buildP], ['craft', 'craft', 'Craft', craftP], ['trips', 'trip', 'Trips', tripP]];
+  const setTab = (t: typeof tab): void => { tab = tab === t && t !== 'trips' ? '' : t; if (I && I.tool && tab !== 'build') act.tool(null); upTabs(); refresh(); };
+  const tabs = tabDef.map(([id, icon, name, pane]) => ({ id, pane, b: uiBtn('tab', () => { if (twice()) return; act.sound('paper'); if (tab === id) { tab = ''; upTabs(); } else setTab(id); }, uiIcon(icon), uiEl('span', name)) }));
+  const bodyP = uiEl('div.pbody', buildP, craftP, tripP), side = panel(uiEl('aside.side', uiEl('div.tabs', ...tabs.map(t => t.b)), bodyP));
+  const upTabs = (): void => { for (const t of tabs) { uiCl(t.b, 'sel', t.id === tab); uiSh(t.pane, t.id === tab); } uiSh(bodyP, tab !== ''); uiCl(side, 'broad', tab === 'trips'); };
+  upTabs();
+  // strangers
+  const vN = uiEl('b'), vR = uiEl('p'), vT = uiEl('p'), vH = uiEl('p'), vI = uiIcon('none'), vC = uiEl('small'), vE = uiEl('p.err'), vB = uiEl('span.vbeds');
+  const answer = (yes: boolean): void => { const v = S && S.visitors[0]; if (!v || twice()) return; try_(act.visitor(v.id, yes), vE, 'stamp'); refresh(); };
+  const visit = panel(uiEl('section.visit', uiEl('span.role', vI), uiEl('div.vtx', uiEl('div.vh', uiEl('h4', 'A stranger at the gate'), vC), uiEl('div', vN, vH), vR, vT, vE), uiEl('div.vbt', vB, slab('', 'gate', 'Let in', () => answer(true)), slab('.ghost', null, 'Send away', () => answer(false)))));
+  const upVisit = (s: GameState, i: DayInfo): void => {
+    const v = s.visitors[0]; uiSh(visit, !!v); if (!v) { uiNew(visit, 'id', 0); return; }
+    if (uiNew(visit, 'id', v.id)) { uiTx(vE, ''); visit.animate([{ transform: 'translate(-50%,-30px)' }, { transform: 'translate(-50%,0)' }], { duration: 160, easing: 'ease-out' }); }
+    uiTx(vN, v.name); uiUse(vI, v.role); uiTx(vR, ROLES[v.role].name + '. ' + ROLES[v.role].text + '.'); uiTx(vT, TRAITS[v.trait].name + '. ' + TRAITS[v.trait].text + '.'); uiTx(vH, v.hp < HURT_LIMIT ? 'Wounded, health ' + Math.round(v.hp) : 'Health ' + Math.round(v.hp)); uiCl(vH, 'bad', v.hp < HURT_LIMIT);
+    uiTx(vC, s.visitors.length > 1 ? s.visitors.length - 1 + ' more waiting' : ''); const f = i.beds - s.people.length; uiTx(vB, f > 0 ? uiMany(f, 'bed free', 'beds free') : 'No free bed'); uiCl(vB, 'bad', f <= 0);
+  };
+  // the radio and the night button
+  const rLines = [0, 1, 2].map(() => { const t = uiEl('time'), x = uiEl('span'); return { t, x, e: uiEl('div.rl', t, x) }; }), rNone = uiEl('span.rnone', 'Nothing on the radio yet.'), rAll = uiEl('div.rall'), rShut = uiEl('span.rshut', 'Radio log. Click to fold it up.'); let rOpen = false, said: { text: string; kind: string; till: number }[] = [];
+  const radio = panel(uiEl('section.radio', rAll, uiBtn('rbtn', () => { if (twice()) return; act.sound('paper'); rOpen = !rOpen; refresh(); }, uiIcon('radio'), uiEl('span.rls', ...rLines.map(l => l.e), rNone, rShut)))); (radio.lastChild as HTMLElement).title = 'Show older messages';
+  const upRadio = (s: GameState): void => {
+    const now = performance.now(), n = s.log.length, tail = s.log.slice(-3).map(l => ({ t: uiHour(l.hour), text: l.text, kind: l.kind as string })); said = said.filter(x => x.till > now);
+    const recent = s.log.slice(-8); for (const x of said) if (!recent.some(l => l.text === x.text)) tail.push({ t: 'Now', text: x.text, kind: x.kind });
+    const show3 = tail.slice(-3); rLines.forEach((l, i) => { const m = show3[show3.length - 3 + i]; uiSh(l.e, !!m && !rOpen); if (!m) return; uiTx(l.t, m.t); uiTx(l.x, m.text); uiCl(l.e, 'bad', m.kind === 'bad' || m.kind === 'horde'); uiCl(l.e, 'good', m.kind === 'good'); });
+    uiSh(rAll, rOpen); uiSh(rShut, rOpen); uiSh(rNone, !rOpen && !show3.length); if (rOpen && uiNew(rAll, 'sig', n + (n ? s.log[n - 1].text : ''))) { const low = rAll.scrollHeight - rAll.scrollTop - rAll.clientHeight < 40 || !rAll.childElementCount; rAll.replaceChildren(...s.log.slice(-80).map(l => { const e = uiEl('div.rl', uiEl('time', 'Day ' + l.day + ', ' + uiHour(l.hour)), uiEl('span', l.text)); if (l.kind !== 'info') e.classList.add('ui-' + l.kind); return e; })); if (low) rAll.scrollTop = rAll.scrollHeight; }
+  };
+  let nGo = 0;   // for two players the button is a switch: the second half of a double click must not take it back
+  const nW = uiEl('em.nwarn'), nL = uiEl('em.nleft2'), nI = uiIcon('moon'), nT = uiEl('span'), nM = uiEl('em.togrd', 'Your friend is ready and waits for you'), nB = uiBtn('start', () => { const n = performance.now(); if (n < nGo) return; nGo = n + 500; act.sound('stamp'); act.startNight(); }, nI, nT, nM, nW, nL), nBox = panel(uiEl('section.nbox', nB)), hint = uiEl('div.hint');
+  dayL.append(strip, people, full, side, visit, radio, nBox); radio.append(hint);
+  const upDay = (s: GameState, i: DayInfo): void => {
+    uiTx(dNum, 'Day ' + s.day); uiTx(dOf, s.day >= LAST_NIGHT ? 'The last day' : 'of ' + LAST_NIGHT); uiTx(clockT, uiHour(s.hour)); const f = Math.max(0, Math.min(1, (s.hour - DAY_START) / (DAY_END - DAY_START)));
+    uiSt(sunI, 'left', (f * 100).toFixed(1) + '%'); uiSt(sunDone, 'width', (f * 100).toFixed(1) + '%'); uiSh(dusk, s.hour >= DAY_END - 1); for (const x of speeds) uiCl(x.b, 'sel', x.v === i.speed);
+    for (const x of resE) { const v = Math.floor(s.stock[x.r]); if (v !== x.last) { const by = v - x.last; uiTx(x.n, v); if (!Number.isNaN(by) && wasDay === s.day) { uiTx(x.d, (by > 0 ? '+' : '') + by); uiCl(x.d, 'bad', by < 0); x.d.animate([{ opacity: 1, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none', offset: 0.1 }, { opacity: 1, transform: 'none', offset: 0.88 }, { opacity: 0, transform: 'none' }], { duration: 1400 }); x.n.animate([{ transform: 'translateY(-3px)' }, { transform: 'none' }], 150); } x.last = v; } uiCl(x.e, 'bad', x.r === 'food' ? v < i.eatPerDay : false); }
+    wasDay = s.day; uiTx(bedsE.n, s.people.length + ' / ' + i.beds); uiCl(bedsE.e, 'bad', s.people.length > i.beds); uiTx(powE.n, i.powerUsed + ' / ' + i.powerMade); uiCl(powE.e, 'bad', i.powerUsed > i.powerMade); uiTx(eatE.n, Math.round(i.eatPerDay * 10) / 10);
+    const out = s.trips.reduce((a, t) => a + t.people.length, 0); uiTx(plHead, s.people.length + (out ? ', ' + out + ' out' : '')); uiCl(people, 'tight', s.people.length > 9); uiList(plist, s.people, p => p.id, mkPerson, upPerson); upFull(s);
+    if (tab === 'build') { for (const b of builds) { uiCl(b.b, 'sel', i.tool === b.k); uiCl(b.b, 'poor', !upCost(b.c, b.d.cost, s.stock) && i.tool !== b.k); } uiCl(remB, 'sel', i.tool === 'remove'); uiOff(turnB, !i.tool || i.tool === 'remove'); upBuildText(); } else if (tab === 'craft') upCraft(s); else if (tab === 'trips') upTrips(s);
+    upVisit(s, i); upRadio(s);
+    const w: string[] = []; if (i.holes) w.push(uiMany(i.holes, 'gap', 'gaps') + ' in the outer wall.'); if (i.shut) w.push('No way out: the gate is blocked.'); if (out) w.push(uiMany(out, 'person is', 'people are') + ' still out, back by dark.'); uiTx(nW, w.join(' ')); const rest = Math.floor(DAY_END - s.hour + 0.001), me = !!L && L.ready === 'me', mate = !!L && L.ready === 'friend';
+    uiTx(nT, me ? 'You are ready' : 'Start the night'); uiUse(nI, me ? 'check' : 'moon'); uiCl(nB, 'sel', me); if (uiNew(nB, 'tt', me)) nB.title = me ? 'Press again to take it back' : ''; uiSh(nM, mate); uiSh(nW, w.length > 0 && !me); uiCl(dayL, 'togtall', mate && w.length > 0); uiSh(nL, me || (!mate && !w.length && rest > 0)); uiTx(nL, me ? 'Waiting for your friend' : uiMany(rest, 'hour', 'hours') + ' of light left');
+    uiSh(hint, !!i.hint); if (i.hint) uiTx(hint, i.hint);
+  };
+  const refresh = (): void => { if (S && I && shown === 'day') upDay(S, I); };
+
+  // ------------------------------------------------ 3. night: only bare marks
+  const nightL = layer('night');
+  const shards = uiSvg('shards', '0 0 1600 900', '<path d="M0 0H1600V900H0zM26 26L12 210 27 400 10 620 25 876 330 888 610 875 850 890 1130 876 1360 889 1575 874 1588 610 1572 430 1590 240 1574 24 1290 12 1040 25 780 10 500 24 270 11z" fill-rule="evenodd"/>'); shards.setAttribute('preserveAspectRatio', 'none');
+  const iris = uiSvg('iris', '-1000 -1000 2000 2000', '<path fill-rule="evenodd" d="M-9000-9000H9000V9000H-9000zM-330-660L300-690 640-340 700 290 350 660-310 700-690 330-650-300z"/>');
+  const cross = uiEl('div.cross'), ticks = [0, 1, 2, 3].map(() => { const t = uiEl('i'); cross.append(t); return t; }), dot = uiEl('i.dot'); cross.append(dot);
+  const hitE = uiSvg('hitm', '-20 -20 40 40', '<path d="M-14-14l7 7M14-14l-7 7M-14 14l7-7M14 14l-7-7"/>'), headE = uiSvg('hitm', '-20 -20 40 40', '<path class="ui-hh" d="M-16-16l10 10M16-16l-10 10M-16 16l10-10M16 16l-10-10"/>'), killE = uiSvg('hitm', '-20 -20 40 40', '<path class="ui-hk" d="M-18-18l11 11M18-18l-11 11M-18 18l11-11M18 18l-11-11"/>');
+  const arcs = [0, 1, 2, 3, 4, 5].map(() => uiSvg('arc', '-200 -200 400 400', '<path d="M-62-168L-22-182 26-181 64-167 57-146 22-158-20-159-56-147z"/>')); let arcAt = 0;
+  // health and the post
+  const hpN = uiEl('b.big'), hpB = uiEl('i'), hpX = uiEl('div.nhp', uiIcon('medic'), hpN, uiEl('span.nbar', hpB)), coN = uiEl('b'), coB = uiEl('i'), coX = uiEl('div.nco', uiIcon('hq'), uiEl('span.nbar', coB), coN, uiEl('span', 'Post 7')), noP = uiEl('div.nopow', uiIcon('power'), 'No power');
+  const guardE = Array.from({ length: 14 }, () => { const n = uiEl('span'), b = uiEl('i'), st = uiEl('em'), a = uiIcon('arrow'), e = uiEl('div.gd', a, n, uiEl('span.nbar', b), st); e.style.display = 'none'; return { e, n, b, st, a }; });
+  const linkN = linkSign('togln', uiIcon('radio')), left = uiEl('div.nleft', linkN.e, uiEl('div.guards', ...guardE.map(g => g.e)), noP, coX, hpX);
+  // weapon
+  const wI = uiIcon('pistol', 'gun'), wN = uiEl('span'), mag = uiEl('b.big'), resv = uiEl('span.resv'), rl = uiEl('i'), rlB = uiEl('div.nbar.rl2', rl), slotE = [0, 1, 2, 3].map(i => { const ic = uiIcon('pistol'), e = uiEl('div.slot', uiEl('small', String(i + 1)), ic); return { e, ic }; });
+  const thr = ([['molotov', 'molotov', '5'], ['clock', 'clock', '6'], ['medkit', 'medkit', '7']] as [Hud['holding'], string, string][]).map(([h, ic, key]) => { const n = uiEl('b'); return { h, n, e: uiEl('div.thr', uiEl('small', key), uiIcon(ic), n) }; });
+  const nClk = uiEl('b'), nSun = uiIcon('moon', 'sunm'), nDone = uiEl('i.sundone'), nKil = uiEl('span');
+  const right = uiEl('div.nright', uiEl('div.nclk', nClk, uiEl('div.sunl', nDone, nSun), uiIcon('sun')), uiEl('div.nkil', uiIcon('skull'), nKil), uiEl('div.thrs', ...thr.map(t => t.e)), uiEl('div.slots', ...slotE.map(s => s.e)), uiEl('div.wpn', uiEl('div', wI, wN), uiEl('div.mags', mag, resv)), rlB);
+  // key prompt, words, marks, down
+  const prK = uiEl('kbd'), prT = uiEl('span'), prF = uiEl('i'), prom = uiEl('div.prom', prK, prT, uiEl('span.nbar', prF));
+  const words = uiEl('div.words'), horde = uiEl('div.horde', uiEl('span')); uiSh(horde, false);
+  const mIcon: Record<string, string> = { breach: 'gap', horde: 'crowd', special: 'warn', stranger: 'person', core: 'hq' }, mWord: Record<string, string> = { breach: 'Breach', horde: 'Horde', special: 'Danger', stranger: 'Stranger', core: 'Post 7' };
+  const mkMark = (): { e: HTMLElement; ic: SVGSVGElement; ar: SVGSVGElement; tx: HTMLElement } => { const ic = uiIcon('gap'), ar = uiIcon('arrow', 'mar'), tx = uiEl('span'), e = uiEl('div.mark', ar, uiEl('div.mk', ic, tx)); e.style.display = 'none'; return { e, ic, ar, tx }; };
+  const marks = Array.from({ length: 12 }, mkMark), calls = Array.from({ length: 8 }, mkMark);
+  const dnN = uiEl('b'), dnT = uiEl('p'), dnR = uiEl('i'), dnB = uiEl('div.nbar', dnR), downE = uiEl('div.down', uiEl('h2', 'Hold on'), dnN, dnT, dnB);
+  // two players: the name above the head of the friend, and the line for somebody who is out
+  const tagN = uiEl('b'), tagB = uiEl('i'), tagI = uiIcon('medic'), tagX = uiEl('div.togtg', uiEl('span', tagI, tagN), uiEl('div.nbar', tagB)), tag = uiEl('div.togtag', tagX), outE = uiEl('div.togout'); let tagW = 0; uiSh(tag, false); uiSh(outE, false);
+  const upTag = (f: Hud['friend']): void => {
+    const on = !!f && f.on && f.state !== 'dead'; uiSh(tag, on); if (!f || !on) return;
+    const bad = f.state !== 'ok', name = f.name + (f.state === 'down' ? ' is down' : bad ? ' is pinned' : ''), k = Math.round(Math.max(bad ? 0.85 : 0.7, 12.5 / (21 * U), Math.min(1, 1.12 - f.far * 0.012)) * 50) / 50;
+    uiTx(tagN, name); uiUse(tagI, f.state === 'pinned' ? 'warn' : 'medic'); uiCl(tag, 'low', bad); uiCl(tag, 'weak', f.hp < 0.35); uiSt(tagB, 'transform', 'scaleX(' + Math.max(0, Math.min(1, Math.round(f.hp * 100) / 100)) + ')');
+    if (uiNew(tag, 'w', name + W)) tagW = tagX.offsetWidth / 2 + 6 * U;   // measured only when the words change: the tag stays inside the picture
+    const x = Math.max(tagW * k, Math.min(W - tagW * k, f.x * W)), y = Math.max(48 * U * k, Math.min(H, f.y * H)), at = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k + ')'; if (uiNew(tag, 'at', at)) tag.style.transform = at;
+  };
+  nightL.append(shards, iris, ...arcs, ...marks.map(m => m.e), tag, ...calls.map(m => m.e), cross, hitE, headE, killE, left, right, prom, words, outE, horde, downE);
+  const setMark = (m: ReturnType<typeof mkMark>, a: number, icon: string, kind: string, text: string): void => {
+    uiSh(m.e, true); uiUse(m.ic, icon); if (uiNew(m.e, 'kind', kind)) m.e.className = 'ui-mark ui-m-' + kind; uiTx(m.tx, text); uiSh(m.tx, text !== '');
+    // behind you = closer to the middle, because the lower corners belong to the numbers
+    const c = Math.cos(a), x = Math.round(Math.sin(a) * W * (c < 0 ? 0.4 - 0.18 * Math.min(1, c * -2) : 0.4)), y = Math.round(-c * H * 0.33 - H * 0.03), d = Math.round(a * 57.3);
+    if (uiNew(m.e, 'xy', x * 10000 + y)) m.e.style.transform = 'translate(' + x + 'px,' + y + 'px)'; if (uiNew(m.ar, 'd', d)) m.ar.style.transform = 'rotate(' + d + 'deg)' + (kind === 'call' ? '' : ' translateY(calc(var(--u) * ' + (c < -0.2 ? -52 : -36) + '))');
+  };
+  let downMax = 1, hordeT = 0;
+  const hud = (h: Hud): void => {
+    const px = Math.round(h.spread + 4), hpF = h.hp / Math.max(1, h.maxHp), low = hpF < 0.35, down = h.down !== null, gun = h.holding === 'gun', mate = h.friend || null, out = !!h.watching;
+    upTag(mate); uiSh(outE, out); if (out) uiTx(outE, 'You are out until sunrise. You are watching ' + h.watching + '.'); uiSh(cross, !out); uiSh(hpX, !out); uiCl(right, 'out', out);
+    if (uiNew(cross, 'px', px)) { ticks[0].style.transform = 'translate(-50%,-100%) translateY(' + -px + 'px)'; ticks[1].style.transform = 'translate(-50%,0) translateY(' + px + 'px)'; ticks[2].style.transform = 'translate(-100%,-50%) translateX(' + -px + 'px)'; ticks[3].style.transform = 'translate(0,-50%) translateX(' + px + 'px)'; }
+    uiCl(cross, 'only', !gun || h.reload !== null);
+    uiTx(hpN, Math.max(0, Math.ceil(h.hp))); uiSt(hpB, 'transform', 'scaleX(' + Math.max(0, Math.min(1, Math.round(hpF * 100) / 100)) + ')'); uiCl(hpX, 'low', low); uiSt(shards, 'opacity', down || out ? '0' : low ? (Math.round((1 - hpF / 0.35) * 8 + 3) / 10).toFixed(1) : '0');
+    uiTx(coN, Math.max(0, Math.ceil(h.core * 100)) + '%'); uiSt(coB, 'transform', 'scaleX(' + Math.max(0, Math.min(1, Math.round(h.core * 100) / 100)) + ')'); uiCl(coX, 'low', h.core < 0.35); uiSh(noP, !h.power);
+    let c = 0;
+    for (let i = 0; i < guardE.length; i++) {
+      const g = guardE[i], d = h.guards[i]; if (!d) { uiSh(g.e, false); continue; }
+      uiSh(g.e, true); uiTx(g.n, d.name); uiSt(g.b, 'transform', 'scaleX(' + Math.max(0, Math.min(1, Math.round(d.hp) / 100)) + ')'); uiTx(g.st, d.state === 'down' ? 'Down' : d.state === 'pinned' ? 'Pinned' : d.state === 'dead' ? 'Dead' : '');
+      const bad = d.state === 'down' || d.state === 'pinned', his = mate ? d.id === mate.id : d.name === h.watching; uiCl(g.e, 'mate', his); uiCl(g.e, 'low', bad); uiCl(g.e, 'dead', d.state === 'dead'); uiCl(g.e, 'weak', d.state === 'ok' && d.hp < HURT_LIMIT);
+      if (d.state !== 'dead') { const a = Math.round(d.angle * 14.3) * 4; if (uiNew(g.a, 'd', a)) g.a.style.transform = 'rotate(' + a + 'deg)'; }
+      if (bad && c < calls.length && !(his && mate && mate.on)) setMark(calls[c++], d.angle, d.state === 'down' ? 'medic' : 'warn', 'call', d.name + (d.state === 'down' ? ' is down' : ' is pinned'));
+    }
+    for (; c < calls.length; c++) uiSh(calls[c].e, false);
+    for (let i = 0; i < marks.length; i++) { const m = h.marks[i]; if (m) setMark(marks[i], m.angle, mIcon[m.kind], m.kind, mWord[m.kind]); else uiSh(marks[i].e, false); }
+    const held = h.holding === 'molotov' ? h.molotov : h.holding === 'clock' ? h.clockBomb : h.medkit; uiUse(wI, h.holding === 'gun' ? h.weapon : h.holding); uiTx(wN, gun ? WEAPONS[h.weapon].name : h.holding === 'molotov' ? 'Petrol bomb in hand' : h.holding === 'clock' ? 'Clock bomb in hand' : 'First-aid kit in hand'); uiTx(mag, gun ? h.mag : held); uiTx(resv, !gun ? '' : h.reserve === null ? 'no limit' : '/ ' + h.reserve); uiCl(mag, 'low', gun ? h.mag <= h.magSize * 0.2 : held === 0); uiCl(resv, 'low', h.reserve === 0);
+    uiSh(rlB, h.reload !== null && gun); if (h.reload !== null) uiSt(rl, 'transform', 'scaleX(' + (Math.round(h.reload * 100) / 100) + ')');
+    for (let i = 0; i < 4; i++) { const s = h.slots[i], e = slotE[i]; uiSh(e.e, !!s); if (s) { uiUse(e.ic, s.weapon); uiCl(e.e, 'sel', s.active && gun); uiCl(e.e, 'low', s.empty); } }
+    for (const t of thr) { const n = t.h === 'molotov' ? h.molotov : t.h === 'clock' ? h.clockBomb : h.medkit; uiTx(t.n, n); uiCl(t.e, 'none', n === 0); uiCl(t.e, 'sel', h.holding === t.h); }
+    uiTx(nClk, h.clock); const f = (Math.round((1 - h.nightLeft) * 200) / 2) + '%'; uiSt(nSun, 'left', f); uiSt(nDone, 'width', f); uiTx(nKil, h.kills);
+    uiSh(prom, h.prompt !== null); if (h.prompt !== null) { if (uiNew(prom, 'p', h.prompt)) { const cut = h.prompt.indexOf('  '); prK.textContent = cut > 0 ? h.prompt.slice(0, cut) : ''; prK.style.display = cut > 0 ? '' : 'none'; prT.textContent = cut > 0 ? h.prompt.slice(cut + 2) : h.prompt; } uiSt(prF, 'transform', 'scaleX(' + Math.round(h.promptFill * 50) / 50 + ')'); }
+    uiSh(iris, down); uiSh(downE, down);
+    if (h.down !== null) { if (uiNew(downE, 'on', true)) downMax = Math.max(1, h.down); downMax = Math.max(downMax, h.down); uiSt(iris, 'transform', 'scale(' + (0.62 + 0.9 * Math.round(h.down / downMax * 200) / 200).toFixed(3) + ')'); uiTx(dnN, Math.ceil(h.down)); uiTx(dnT, h.revive !== null ? 'Somebody is getting you up.' : 'You are down. You can still shoot, but every bite counts.'); uiSh(dnB, h.revive !== null); if (h.revive !== null) uiSt(dnR, 'transform', 'scaleX(' + Math.round(h.revive * 50) / 50 + ')'); } else uiNew(downE, 'on', false);
+  };
+  const say = (text: string, kind: 'info' | 'good' | 'bad' | 'horde'): void => {
+    if (shown === 'day' || shown === 'report') { said.push({ text, kind, till: shown === 'day' ? performance.now() + 9000 : Infinity }); if (S) upRadio(S); return; }
+    if (kind === 'horde') { (horde.firstChild as Element).textContent = text; uiSh(horde, true); horde.animate([{ transform: 'translateX(-50%) scale(1.25)', opacity: 0 }, { transform: 'translateX(-50%) scale(.98)', opacity: 1, offset: 0.7 }, { transform: 'translateX(-50%)', opacity: 1 }], 180); clearTimeout(hordeT); hordeT = window.setTimeout(() => uiSh(horde, false), 4800); return; }
+    for (const c of [...words.children]) if (c.lastChild && c.lastChild.textContent === text) c.remove();
+    const e = uiEl('div.word', kind === 'info' ? null : uiEl('i'), uiEl('span', text)); if (kind !== 'info') e.classList.add('ui-w-' + kind); words.append(e); while (words.children.length > 3) (words.firstChild as Element).remove();
+    e.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 140); setTimeout(() => e.remove(), 4600);
+  };
+  const flash = (e: Element, ms: number, from: number): void => { e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(' + from + ')' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.4 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], ms); };
+  const hit = (k: 'hit' | 'head' | 'kill'): void => { if (k === 'hit') flash(hitE, 150, 0.8); else if (k === 'head') flash(headE, 240, 1.35); else flash(killE, 340, 1.5); };
+  const hurt = (angle: number, amount: number): void => {
+    const a = arcs[arcAt = (arcAt + 1) % arcs.length], t = 'translate(-50%,-50%) rotate(' + Math.round(angle * 57.3) + 'deg) scale(', k = 0.9 + Math.min(1, amount / 40) * 0.25;
+    a.getAnimations().forEach(x => x.cancel()); a.animate([{ opacity: 1, transform: t + (k + 0.12) + ')' }, { opacity: 1, transform: t + k + ')', offset: 0.15 }, { opacity: 0, transform: t + k + ')' }], { duration: 700 + Math.min(700, amount * 18) });
+  };
+
+  // ------------------------------------------------ 4. morning report
+  const repL = layer('report'), overL = layer('over');
+  const lootKids = (l: Cost, a?: Partial<Record<AmmoId, number>>): HTMLElement[] => {
+    const o: HTMLElement[] = []; for (const k of uiRES) { const n = Math.round(l[k] || 0); if (n) { const e = uiEl('span.res', uiIcon(k), n + ' ' + (n === 1 ? RES_NAMES[k].toLowerCase().replace(/s$/, '') : RES_NAMES[k].toLowerCase())); o.push(e); }  }
+    if (a) for (const k of uiAMMO) { const n = Math.round(a[k] || 0); if (n) o.push(uiEl('span.res', uiIcon(k), n + ' ' + (k === 'shell' ? 'shells' : k === 'light' ? 'light rounds' : 'heavy rounds'))); }
+    return o.length ? o : [uiEl('span', 'Nothing')];
+  };
+  const row = (a: string, b: string | number, cls = ''): HTMLElement => uiEl('div.rrow' + cls, uiEl('span', a), uiEl('i.dots'), uiEl('b', String(b)));
+  const nightClock = (t: number): string => uiHour(DAY_END + t * (24 - DAY_END + DAY_START));
+  const chart = (n: NightResult): HTMLElement => {
+    const c = n.curve, X = (t: number): number => 40 + t * 920, Y = (p: number): number => 172 - Math.max(0, Math.min(1, p)) * 146, names: Record<DirectorMode, string> = { build: 'Building up', peak: 'All out', fade: 'Easing off', relax: 'Quiet' };
+    let s = ''; for (const g of [0.5, 1]) s += '<path class="ui-grid" d="M40 ' + Y(g) + 'H960"/>'; s += '<text x="32" y="' + (Y(1) + 6) + '" text-anchor="end">100</text><text x="32" y="' + (Y(0.5) + 6) + '" text-anchor="end">50</text><text x="32" y="' + (Y(0) + 5) + '" text-anchor="end">0</text>';
+    if (c.length > 1) {
+      s += '<path class="ui-area" d="M' + X(c[0].t) + ' ' + Y(0) + c.map(p => 'L' + X(p.t).toFixed(1) + ' ' + Y(p.pressure).toFixed(1)).join('') + 'L' + X(c[c.length - 1].t) + ' ' + Y(0) + 'z"/>';
+      for (let i = 0; i < c.length;) { let j = i; while (j < c.length && c[j].mode === c[i].mode) j++; const a = X(c[i].t), b = X(c[Math.min(j, c.length - 1)].t); if (b - a > 2) { s += '<path class="ui-md ui-md-' + c[i].mode + '" d="M' + (a + 1).toFixed(1) + ' 178H' + (b - 1).toFixed(1) + 'V190H' + (a + 1).toFixed(1) + 'z"/>'; } i = j; }
+      s += '<path class="ui-line" d="M' + c.map(p => X(p.t).toFixed(1) + ' ' + Y(p.pressure).toFixed(1)).join('L') + '"/>';
+    }
+    s += '<path class="ui-base" d="M40 ' + Y(0) + 'H960"/>'; for (const t of [0, 0.25, 0.5, 0.75, 1]) s += '<text x="' + X(t) + '" y="211" text-anchor="' + (t === 0 ? 'start' : t === 1 ? 'end' : 'middle') + '">' + nightClock(t) + '</text>';
+    s += '<g class="ui-look" style="display:none"><path class="ui-lookl"/><circle r="5"/></g>';
+    const svg = uiSvg('chart', '0 0 970 216', s), read = uiEl('span.read'), top = c.reduce((a, p) => p.pressure > a.pressure ? p : a, c[0] || { t: 0, pressure: 0, mode: 'relax' as DirectorMode }), rest = c.length ? 'Hardest at ' + nightClock(top.t) + ', ' + Math.round(top.pressure * 100) + ' of 100' : 'No record of this night.'; read.textContent = rest;
+    const look = svg.querySelector('.ui-look') as SVGGElement;
+    svg.addEventListener('pointermove', e => { if (!c.length) return; const b = svg.getBoundingClientRect(), t = ((e.clientX - b.left) / b.width * 970 - 40) / 920, p = c.reduce((a, q) => Math.abs(q.t - t) < Math.abs(a.t - t) ? q : a, c[0]); look.style.display = ''; (look.firstChild as Element).setAttribute('d', 'M' + X(p.t) + ' 20V172'); const o = look.lastChild as Element; o.setAttribute('cx', String(X(p.t))); o.setAttribute('cy', String(Y(p.pressure))); read.textContent = nightClock(p.t) + '. ' + names[p.mode] + ', ' + Math.round(p.pressure * 100) + ' of 100'; });
+    svg.addEventListener('pointerleave', () => { look.style.display = 'none'; read.textContent = rest; });
+    return uiEl('div.chartb', uiEl('div.ch', uiEl('h4', 'How hard it pushed you'), read), svg, uiEl('div.legend', ...(['build', 'peak', 'fade', 'relax'] as DirectorMode[]).map(m => { const k = uiSvg('lk', '0 0 18 12', '<path class="ui-md ui-md-' + m + '" d="M0 0h18v12H0z"/>'); return uiEl('span', k, names[m]); })));
+  };
+  const low1 = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
+  const land = (e: HTMLElement, wait: number): HTMLElement => { e.animate([{ opacity: 0, transform: 'rotate(-5deg) scale(1.7)' }, { opacity: 1, transform: 'rotate(-5deg) scale(.95)', offset: 0.75 }, { opacity: 1, transform: 'rotate(-5deg) scale(1)' }], { duration: 170, delay: wait, fill: 'backwards', easing: 'ease-in' }); window.setTimeout(() => { if (e.isConnected) act.sound('stamp'); }, wait + 130); return e; };
+  const report = (r: MorningReport, s: GameState): void => {
+    const n = r.night, name = (id: number): string => (s.people.find(p => p.id === id) || { name: 'Somebody' }).name, aim = n.shots ? n.hits / n.shots : 0;
+    // the dead of this night are already out of s.people, startDay put them at the end of s.fallen
+    const fell = n.dead.length ? s.fallen.slice(-n.dead.length) : [], dead = fell.length ? fell.map(f => ({ name: f.name, how: f.how })) : n.dead.map(d => ({ name: name(d.id), how: d.how }));
+    const list = (t: string, rows: UiKid[], cls = ''): HTMLElement | null => rows.length ? uiEl('div.rlist' + cls, uiEl('h4', t), ...rows) : null;
+    // the stamp and the lists already say these, and at most seven lines fit
+    const said2 = r.lines.filter(l => l !== 'Post 7 holds.' && !/ (is dead|left before sunrise|wants? to stay)\.$/.test(l)).slice(0, 7);
+    const stamp = uiEl('div.stamp' + (dead.length ? '.bad' : ''), uiEl('b', dead.length ? 'Held, with losses' : 'Post 7 holds'), uiEl('span', 'Night ' + n.night + ', 07:00'));
+    const paper = panel(uiEl('section.form', uiEl('div.fhead', uiEl('div', uiEl('small', 'Civil defence. Form 12. Morning report.'), uiEl('h1', 'Night ' + n.night)), stamp), uiEl('div.fcols',
+      uiEl('div', uiEl('h4', 'The night'), row('Infected stopped', n.kills), row('By you', n.yourKills), s.mate || n.mateKills ? row('By your friend', n.mateKills || 0) : null, row('By the guards', n.guardKills), n.kills > n.yourKills + n.guardKills + (n.mateKills || 0) ? row('By fire and traps', n.kills - n.yourKills - n.guardKills - (n.mateKills || 0)) : null, row('Most at once', n.peak), row('Your aim', n.shots ? uiPct(aim) : 'No shots'), row('Hits to the head', n.headshots), row('Walls lost', n.wallsLost, n.wallsLost ? '.bad' : '')),
+      uiEl('div', dead.length || r.left.length ? null : list('Fell', [uiEl('p', 'Nobody.')]), list('Fell', dead.map(d => uiEl('p', uiEl('b', d.name), ', ' + low1(d.how))), '.bad'), list('Left during the night', r.left.map(x => uiEl('p', uiEl('b', x)))), list('At sunrise', s.people.length ? [uiEl('div.roll', ...s.people.map(p => row(p.name, Math.round(p.hp), p.hp < HURT_LIMIT ? '.bad' : '')))] : []), list('Waiting for your answer', s.visitors.map(p => uiEl('p', uiEl('b', p.name), ', ' + ROLES[p.role].name.toLowerCase()))), null),
+      uiEl('div', uiEl('h4', 'Stores'), uiEl('small', 'Picked up in the street'), uiEl('div.costs.col', ...lootKids(r.salvage)), row(r.hungry ? 'Eaten, too little' : 'Eaten', Math.round(r.ate), r.hungry ? '.bad' : ''), ...said2.map(l => uiEl('p', l)))),
+      chart(n), uiEl('footer', uiEl('small', n.night >= LAST_NIGHT ? '' : uiMany(LAST_NIGHT - n.night, 'night', 'nights') + ' to go.'), slab('', 'sun', 'Start day ' + s.day, () => { act.sound('paper'); act.closeReport(); }))));
+    repL.replaceChildren(paper); show('report'); paper.animate([{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' }); land(stamp, 420);
+  };
+  // ------------------------------------------------ 5. end, pause, F3
+  const over = (won: boolean, s: GameState, n: NightResult | null): void => {
+    const night = n ? n.night : s.day, line = (name: string, what: string, more = ''): HTMLElement => uiEl('p', uiEl('b', name), uiEl('span', what), more ? uiEl('em', more) : null);
+    const alive = won ? s.people.map(p => line(p.name, ROLES[p.role].name.toLowerCase(), p.kills + ' stopped')) : [], fell = s.fallen.map(f => line(f.name, low1(f.how).replace(/\.$/, ''), 'Day ' + f.day)), sum = (a: string, b: number): HTMLElement => uiEl('div', uiEl('b', String(b)), uiEl('span', a));
+    const stamp = uiEl('div.stamp' + (won ? '' : '.bad'), uiEl('b', won ? 'Relieved' : 'Post lost'), uiEl('span', won ? 'After ' + uiMany(LAST_NIGHT, 'night', 'nights') : 'Night ' + night));
+    const p = panel(uiEl('section.poster.end' + (won ? '.won' : ''), uiEl('div.ppad', uiEl('div.phead', uiEl('span', 'Civil defence'), uiEl('span', won ? 'Last notice' : n && n.dead.length < s.people.length ? 'The station was torn down' : 'Nobody is left')), uiEl('h1.title.t2', uiEl('span', 'Post 7'), uiEl('span', won ? 'held' : 'has fallen')), stamp,
+      uiEl('div.sums', sum('Nights held', won ? LAST_NIGHT : Math.max(0, night - 1)), sum('Infected stopped', s.total.kills), sum('Goods found', s.total.found), sum('Pieces built', s.total.built)),
+      uiEl('div.endc' + (alive.length ? '.two' : ''), alive.length ? uiEl('div', uiEl('h4', 'Still standing'), ...alive) : null, uiEl('div', uiEl('h4', 'Fallen'), ...(fell.length ? fell : [uiEl('p', 'Nobody.')]))),
+      uiEl('div.endb', L && L.role === 'guest' ? uiTogWait('Your friend starts the next game. It opens here by itself.') : slab('', 'turn', won ? 'Play again' : 'New game from day 1', () => { act.sound('stamp'); act.newGame(s.difficulty); }), slab('.ghost', null, 'Menu', () => { act.sound('paper'); act.toMenu(); }))), uiSvg('scene', won ? '0 88 640 158' : '0 62 640 236', uiScene(won ? 'won' : 'lost'))));
+    overL.replaceChildren(p); show('over'); p.animate([{ transform: 'translate(-50%,40px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 180 }); land(stamp, 500);
+  };
+  const pauL = uiEl('div.layer.pause'); pauL.style.display = 'none'; ui.append(pauL); panel(pauL);
+  const pauseOff = (): void => { if (pauL.style.display !== 'none') { pauL.style.display = 'none'; pauL.replaceChildren(); togPlace(); } };
+  const pauH = uiEl('h2'), pauN = uiEl('p.over1');
+  // a friend who came in the middle of the night waits for the morning. Until then the game still stops
+  const upPause = (): void => { const guest = !!L && L.role === 'guest', two = guest || (!!L && !!S && !!S.mate); uiTx(pauH, two ? 'Menu' : 'Paused'); uiSh(pauN, two); uiTx(pauN, 'The game goes on while this is open. With two players nothing stops.' + (guest ? ' Back to the menu ends the connection.' : '')); };
+  const pause = (on: boolean): void => {
+    if (!on) { pauseOff(); return; } if (pauL.style.display !== 'none') return;
+    const body = uiEl('div.pbox'), bs: { n: string; b: HTMLButtonElement }[] = [], open = (n: string, make: () => HTMLElement, first = false): void => { if (!first) act.sound('paper'); body.replaceChildren(make()); for (const x of bs) uiCl(x.b, 'sel', x.n === n); };
+    const t = (n: string, make: () => HTMLElement): HTMLButtonElement => { const b = uiBtn('mi', () => open(n, make), uiEl('span', n)); bs.push({ n, b }); return b; };
+    const s = uiEl('section.sheet.psheet', uiEl('header', pauH), pauN, uiEl('div.pcols', uiEl('nav', uiBtn('mi', () => { act.sound('click'); act.resume(); }, uiEl('span', 'Go on')), t('Settings', settingsSheet), t('Controls', controlsSheet), uiBtn('mi', () => { act.sound('paper'); act.together(); }, uiEl('span', 'Play together')), uiBtn('mi', () => { act.sound('paper'); act.toMenu(); }, uiEl('span', shown === 'night' && !(L && L.role === 'guest') ? 'Back to the menu, the night starts over' : 'Back to the menu'))), body));
+    upPause(); pauL.replaceChildren(s); pauL.style.display = ''; togPlace(); open('Settings', settingsSheet, true); s.animate([{ transform: 'translate(-50%,-46%)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1 }], 140);
+  };
+  // ------------------------------------------------ 6. two players
+  let togOn = false, L: LinkView | null = null; const togL = layer('tog'), tog = uiTogSheet(act, () => { act.closeTogether(); openSheet('New game', newSheet); sheet.style.pointerEvents = 'none'; setTimeout(() => { sheet.style.pointerEvents = ''; }, 400); /* it opens under the mouse: the second half of a double click must not start a game */ }, (e, w) => { land(e, w); }); togL.append(panel(tog.e));
+  // in the menu it lies where the other sheets lie, everywhere else in the middle and over everything
+  const togPlace = (): void => { const mid = shown !== 'menu', paused = pauL.style.display !== 'none'; uiCl(togL, 'mid', mid); uiCl(togL, 'on', mid); uiCl(togL, 'dim', mid && !paused); uiCl(pauL, 'under', togOn && paused); uiCl(togB, 'sel', togOn); };
+  const together = (v: TogetherView | null): void => {
+    const first = !!v && !togOn; togOn = !!v; uiSh(togL, togOn); if (first) noSheet(); togPlace(); if (v) tog.up(v, first);
+    if (first) tog.e.animate([{ transform: 'translateX(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  };
+  // the game must not hear what is typed here. Escape closes the sheet and nothing else, and a pasted code finds its field from anywhere
+  togL.addEventListener('keydown', e => e.stopPropagation()); window.addEventListener('keydown', e => { if (togOn && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); act.sound('paper'); act.closeTogether(); } }, true);
+  window.addEventListener('paste', e => { const t = e.target; if (!togOn || (t instanceof HTMLTextAreaElement && !t.readOnly)) return; const text = e.clipboardData ? e.clipboardData.getData('text') : ''; if (text.trim() && tog.paste(text)) e.preventDefault(); });
+  const link = (l: LinkView | null): void => { const was = L ? L.ready : 'none', now = l ? l.ready : 'none', who = L ? L.role : ''; L = l; if (who !== (l ? l.role : '')) togMenu(); for (const x of [linkD, linkN]) { uiSh(x.e, !!l); if (l) { uiTx(x.ms, Math.round(l.ping) + ' ms'); uiCl(x.ms, 'bad', l.ping >= 250); } } upPause(); if (was !== now) refresh(); };
+  const dM = uiEl('b'), dP = uiEl('b'), dA = uiEl('span'), dNx = uiEl('p'), dBar = uiEl('i'), dPk = uiEl('i.pk'), dParts = uiEl('div.dparts'), dSvg = uiSvg('dhist', '0 0 300 60', '<path class="ui-grid" d="M0 1H300M0 30H300M0 59H300"/><polyline points=""/>'), dirE = uiEl('div.dir', uiEl('div.dtop', dM, dP), uiEl('div.nbar', dBar, dPk), dSvg, dParts, dA, dNx); dirE.style.display = 'none'; ui.append(dirE);
+  const modeName: Record<DirectorMode, string> = { build: 'Building up', peak: 'All out', fade: 'Easing off', relax: 'Quiet' }; let dirT = 0;
+  const director = (d: DirectorView | null): void => {
+    uiSh(dirE, !!d); if (!d) return; const now = performance.now(); if (now - dirT < 100) return; dirT = now;
+    uiTx(dM, modeName[d.mode] + ', ' + Math.floor(d.modeTime) + ' s'); uiTx(dP, 'Pressure ' + Math.round(d.pressure * 100)); uiSt(dBar, 'width', Math.round(Math.min(1, d.pressure) * 100) + '%'); uiSt(dPk, 'left', Math.round(Math.min(1, d.peakAt) * 100) + '%'); uiCl(dirE, 'hot', d.pressure >= d.peakAt);
+    uiTx(dA, 'Alive ' + d.alive + ' of ' + d.max + '. Budget ' + Math.round(d.budget) + '.'); uiTx(dNx, d.next); const n = d.history.length; (dSvg.lastChild as Element).setAttribute('points', d.history.map((v, i) => (n > 1 ? i / (n - 1) * 300 : 0).toFixed(1) + ',' + (59 - Math.max(0, Math.min(1, v)) * 58).toFixed(1)).join(' '));
+    uiList(dParts, d.parts, p => p.name, p => { const v = uiEl('b'), f = uiEl('i'), e = uiEl('div', uiEl('span', p.name), uiEl('span.nbar', f), v); uiRefs.set(e, { v, f }); return e; }, (e, p) => { uiTx(uiR(e).v, Math.round(p.value * 100)); uiSt(uiR(e).f, 'width', Math.round(Math.max(0, Math.min(1, p.value)) * 100) + '%'); });
+  };
+  const black = uiEl('div.fade'); ui.append(black); let fadeN = 0;
+  const fade = (to: 'black' | 'clear', ms: number): Promise<void> => { const me = ++fadeN; black.style.transition = 'opacity ' + ms + 'ms linear'; black.style.display = ''; void black.offsetWidth; black.style.opacity = to === 'black' ? '1' : '0'; return new Promise(done => setTimeout(() => { if (me === fadeN && to === 'clear') black.style.display = 'none'; done(); }, ms + 20)); };
+  black.style.display = 'none'; black.style.opacity = '0';
+  return {
+    menu: () => { togMenu(); noSheet(); show('menu'); },
+    day: (s, i) => { if (shown !== 'day') { if (wasDay !== s.day || !S || S.seed !== s.seed) { said = !S || S.seed === s.seed ? said.filter(x => x.till === Infinity) : []; openId = 0; picked.clear(); place = null; fcKey = ''; wasDay = 0; for (const x of resE) x.last = NaN; } for (const x of said) if (x.till === Infinity) x.till = performance.now() + 9000;   /* said while the report lay on top */ S = s; I = i; show('day'); } S = s; I = i; upDay(s, i); },
+    night: () => { words.replaceChildren(); uiSh(horde, false); show('night'); const bad = said.filter(q => q.kind === 'bad' && q.till > performance.now()).map(q => q.text).join(' '); if (bad) say(bad, 'bad'); }, hud, say, hit, hurt, report, over, pause, director, fade, together, link,
+  };
+}

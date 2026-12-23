@@ -1,0 +1,14 @@
+// A bad network for tests: sits between the two browsers and delays, loses or cuts the real packets of the real connection. Only on this computer (127.0.0.1).
+import dgram from 'node:dgram';
+export const FLAGS = ['--allow-loopback-in-peer-connection'];
+export async function relay(o = {}) {
+  const r = { delay: 0, jitter: 0, loss: 0, cut: false, router: false, packets: 0, fromA: 0, fromB: 0, bytes: 0, dropped: 0, ...o }, open = () => new Promise(ok => { const s = dgram.createSocket('udp4'); s.on('error', () => {}); s.bind(0, '127.0.0.1', () => ok(s)); }), sa = await open(), sb = await open(); let A = null, B = null;
+  const line = { a: [], b: [] }, busy = { a: false, b: false }, out = (from, m) => { const p = from === 'a' ? B : A; if (p) try { (from === 'a' ? sb : sa).send(m, p.port, p.address); } catch {} };
+  // like a real line: some packets wait longer, and everything behind them waits too. Nothing overtakes, unless mix is on
+  const drain = from => { const l = line[from]; while (l.length && l[0].at <= performance.now()) out(from, l.shift().m); if (l.length) setTimeout(drain, Math.max(1, l[0].at - performance.now()), from); else busy[from] = false; };
+  const said = { a: -1e9, b: -1e9 }, pass = (from, m) => { r.packets++; r.bytes += m.length; r[from === 'a' ? 'fromA' : 'fromB']++; const now = Date.now(); said[from] = now; if (r.cut || Math.random() < r.loss || (r.router && now - said[from === 'a' ? 'b' : 'a'] > 30000)) { r.dropped++; return; } const t = r.delay + Math.random() * r.jitter; if (r.mix) { setTimeout(out, t, from, m); return; } if (t <= 0 && !line[from].length) { out(from, m); return; } const l = line[from], at = Math.max(performance.now() + t, l.length ? l[l.length - 1].at : 0); l.push({ at, m }); if (!busy[from]) { busy[from] = true; setTimeout(drain, t, from); } };
+  sa.on('message', (m, i) => { A = i; pass('a', m); }); sb.on('message', (m, i) => { B = i; pass('b', m); });
+  // each browser is told that the other one lives at the relay
+  const patch = port => 'const P = RTCPeerConnection.prototype; if (!P.plain) P.plain = P.setRemoteDescription; P.setRemoteDescription = function (d) { let one = false; const sdp = d.sdp.split("\\r\\n").filter(l => { if (!l.startsWith("a=candidate")) return true; if (one) return false; return one = true; }).map(l => l.startsWith("a=candidate") ? "a=candidate:1 1 udp 2122260223 127.0.0.1 ' + port + ' typ host" : l).join("\\r\\n"); return P.plain.call(this, { type: d.type, sdp }); }; if (!P.plainAdd) P.plainAdd = P.addIceCandidate; P.addIceCandidate = function (c) { return P.plainAdd.call(this, { ...c, candidate: "candidate:1 1 udp 2122260223 127.0.0.1 ' + port + ' typ host" + (/ generation \\d+/.exec(c.candidate) || [""])[0] }); }; return 1;';
+  return Object.assign(r, { forA: patch(sa.address().port), forB: patch(sb.address().port), close() { sa.close(); sb.close(); } });
+}

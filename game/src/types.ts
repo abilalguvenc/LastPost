@@ -1,0 +1,152 @@
+// Everything the parts of the game share. Plain data only, so a day can be saved, tested and later sent to a second player.
+export type ResId = 'wood' | 'scrap' | 'food' | 'chem' | 'parts';
+export type Stock = Record<ResId, number>;
+export type Cost = Partial<Stock>;
+export type Difficulty = 'easy' | 'normal' | 'hard';
+export type JobId = 'rest' | 'farm' | 'craft' | 'repair' | 'trip';
+export type RoleId = 'soldier' | 'farmer' | 'mechanic' | 'carpenter' | 'scout' | 'medic' | 'none';
+export type TraitId = 'tough' | 'hungry' | 'sharp' | 'lucky' | 'quick' | 'gloomy' | 'cheerful' | 'plain';
+export type WeaponId = 'pistol' | 'shotgun' | 'smg' | 'rifle';
+export type AmmoId = 'shell' | 'light' | 'heavy';
+export type UpgradeId = 'mags' | 'barrel' | 'stock' | 'vest';
+export type PlaceId = 'store' | 'timber' | 'garage' | 'hillfarm' | 'chemist' | 'police' | 'school' | 'hospital' | 'army';
+export type StructKind = 'hq' | 'wall' | 'steel' | 'gate' | 'spikes' | 'wire' | 'drum' | 'tower' | 'turret' | 'lamp' | 'gen' | 'farm' | 'bunk' | 'shop' | 'clinic' | 'mast';
+export type RecipeId = AmmoId | 'molotov' | 'clock' | 'medkit' | 'smg' | 'rifle' | UpgradeId | 'arms1' | 'arms2' | 'arms3';
+export type InfectedKind = 'common' | 'crier' | 'vaulter' | 'gasser' | 'wrecker';
+
+export interface Person {
+  id: number; name: string; role: RoleId; trait: TraitId;
+  hp: number; maxHp: number;   // below 35 they cannot fight or travel
+  mood: number;                // 0 to 100, below 20 they may leave
+  job: JobId;
+  look: number;                // 0 to 999, picks the body and the clothes
+  kills: number; nights: number;
+}
+export interface Trip { id: number; place: PlaceId; people: number[]; left: number; back: number }   // hours of the day
+export interface Struct { id: number; kind: StructKind; x: number; y: number; rot: 0 | 1 | 2 | 3; hp: number }   // x, y = lowest corner in metres
+export interface QueueItem { recipe: RecipeId; work: number }   // work still to do, in person-hours
+export interface LogLine { day: number; hour: number; kind: 'info' | 'good' | 'bad'; text: string }
+
+export interface GameState {
+  version: 1; seed: number; difficulty: Difficulty;                 // seed = the dice, it changes with every roll
+  town?: number;                                                    // the number the town is built from, always the same in one game
+  phase: 'day' | 'night'; day: number;
+  hour: number;                // 7.0 to 19.0 by day
+  stock: Stock;
+  ammo: Record<AmmoId, number>;
+  molotov: number; clock: number; medkit: number;
+  weapons: WeaponId[]; upgrades: UpgradeId[]; arms: 0 | 1 | 2 | 3;   // arms = how well the guards are armed
+  people: Person[]; you: number;                                    // you = id of the person the player controls at night
+  mate?: number;                                                    // the person the friend controls at night, 0 or missing = playing alone. On the friend's computer the two are swapped, so you is always the one in front of the screen
+  jobs?: [number, Person['job']][];                                 // what everybody did before the night, so they go back to it, also after closing the game at dusk
+  fallen: { name: string; day: number; how: string }[];
+  trips: Trip[]; places: Record<PlaceId, number>;                   // how much is left there, 0 to 1
+  visitors: Person[];                                               // strangers waiting at the gate
+  queue: QueueItem[];
+  structs: Struct[]; nextId: number;
+  log: LogLine[];
+  total: { kills: number; found: number; built: number };
+}
+
+export interface DayEvent { kind: 'info' | 'good' | 'bad' | 'visitor' | 'back' | 'crafted' | 'lost'; text: string; people?: number[]; loot?: Cost }
+export interface TripForecast { back: number; hurt: number; lost: number; stranger: number; loot: Cost; ammo: Partial<Record<AmmoId, number>> }   // hurt, lost and stranger are chances from 0 to 1
+
+export interface NightResult {
+  night: number; kills: number; yourKills: number; headshots: number; shots: number; hits: number; guardKills: number;
+  mateKills?: number;                          // two players: what the friend stopped
+  peak: number;                                // most infected alive at once
+  wallsLost: number; dead: { id: number; how: string }[]; hp: Record<number, number>;   // health at sunrise by person id
+  strangers: Person[];                         // people who were saved during the night
+  curve: { t: number; pressure: number; mode: DirectorMode }[];   // t from 0 to 1
+}
+export interface MorningReport { night: NightResult; salvage: Cost; ate: number; hungry: boolean; left: string[]; lines: string[] }
+
+export type DirectorMode = 'build' | 'peak' | 'fade' | 'relax';
+export interface DirectorView {
+  mode: DirectorMode; modeTime: number; pressure: number; peakAt: number; alive: number; max: number; budget: number;
+  next: string;                                // plain words: what it is about to do and why
+  parts: { name: string; value: number }[];    // what the pressure is made of
+  history: number[];                           // last 60 seconds, 0 to 1
+}
+
+export interface Hud {
+  clock: string; nightLeft: number;            // nightLeft from 1 to 0
+  hp: number; maxHp: number; down: number | null; revive: number | null;   // seconds left while down, revive from 0 to 1
+  weapon: WeaponId; mag: number; magSize: number; reserve: number | null; reload: number | null;   // reserve null = endless
+  slots: { weapon: WeaponId; active: boolean; empty: boolean }[];
+  molotov: number; clockBomb: number; medkit: number; holding: 'gun' | 'molotov' | 'clock' | 'medkit';
+  spread: number;                              // crosshair opening in pixels
+  prompt: string | null; promptFill: number;   // "E  Repair, 2 wood", 0 to 1 while holding the key
+  guards: { id: number; name: string; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead'; angle: number }[];   // angle relative to where you look, radians, 0 = ahead
+  core: number; power: boolean; alive: number; kills: number;
+  marks: { angle: number; kind: 'breach' | 'horde' | 'special' | 'stranger' | 'core' }[];
+  friend?: { id: number; name: string; x: number; y: number; on: boolean; far: number; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead' } | null;   // the other player: place of the name tag on the screen (0 to 1 from the left and from the top), on = in the picture, far = metres away, hp from 0 to 1
+  watching?: string | null;                    // you are out for tonight and look over the shoulder of this person
+}
+
+// ---------- two players ----------
+// What the sheet "Play together" shows. The two players send each other one code each, in any chat.
+export interface TogetherView {
+  step: 'choose' | 'making' | 'invite' | 'join' | 'answer' | 'linking' | 'open' | 'failed';
+  role: 'host' | 'guest' | null;               // host = this computer runs the game
+  code: string;                                // invite: the code for the friend. answer: the code to send back
+  error: string | null;                        // plain words, shown in every step where it is set
+  ping: number | null; playing: boolean;       // playing = a game is running on the host
+}
+export interface LinkView { role: 'host' | 'guest'; ping: number; ready: 'none' | 'me' | 'friend' }   // ready: who has pressed Start the night and waits for the other
+
+export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number }   // fps: 60, 120 or 0 = as fast as the screen
+export type BuildTool = StructKind | 'remove' | null;
+
+// The game gives these to the screens. Each returns null when it worked, or the reason in plain words.
+export interface Actions {
+  newGame(d: Difficulty): void; continueGame(): void; saveInfo(): { day: number; people: number } | null;
+  tool(t: BuildTool): void; rotate(): void;
+  job(person: number, job: JobId): string | null;
+  trip(place: PlaceId, people: number[]): string | null; forecast(place: PlaceId, people: number[]): TripForecast | string;
+  craft(r: RecipeId): string | null; cancelCraft(index: number): void;
+  visitor(person: number, letIn: boolean): string | null;
+  playAs(person: number): string | null;
+  speed(s: 0 | 1 | 3): void; startNight(): void; closeReport(): void;
+  resume(): void; toMenu(): void; settings(): Settings; set(change: Partial<Settings>): void;
+  sound(name: 'click' | 'paper' | 'stamp' | 'deny'): void;
+  // two players
+  together(): void;                            // open the sheet "Play together" (from the menu and from the pause menu)
+  invite(): void; join(): void;                // the two choices in step 'choose'
+  answer(invitation: string): void;            // friend: the pasted invitation, step 'join'
+  connect(answer: string): void;               // host: the pasted answer, step 'invite'
+  unlink(): void;                              // stop: ends the connection or gives up trying
+  closeTogether(): void;                       // put the sheet away, the connection stays
+}
+export interface DayInfo { speed: 0 | 1 | 3; tool: BuildTool; beds: number; powerMade: number; powerUsed: number; eatPerDay: number; hint: string | null; holes: number; shut: boolean }   // holes = gaps in the outer wall, shut = no way through a gate to the street
+
+export interface Ui {
+  menu(): void;
+  day(s: GameState, i: DayInfo): void;                  // called about 8 times a second and after every action
+  night(): void;                                        // switch to the night screen
+  hud(h: Hud): void;                                    // every frame, has to be very cheap
+  say(text: string, kind: 'info' | 'good' | 'bad' | 'horde'): void;   // radio line, works by day and by night
+  hit(kind: 'hit' | 'head' | 'kill'): void; hurt(angle: number, amount: number): void;
+  report(r: MorningReport, s: GameState): void;
+  over(won: boolean, s: GameState, night: NightResult | null): void;
+  pause(on: boolean): void;
+  director(d: DirectorView | null): void;               // F3 view
+  fade(to: 'black' | 'clear', ms: number): Promise<void>;
+  together(v: TogetherView | null): void;               // the sheet "Play together", over the menu or the pause menu. null = put it away. Called again whenever something changes: must not wipe what somebody is typing
+  link(l: LinkView | null): void;                       // small sign on the day and night screen: a friend is connected. null = playing alone
+}
+
+export type Sfx = 'pistol' | 'shotgun' | 'smg' | 'rifle' | 'guardShot' | 'turret' | 'dry' | 'magOut' | 'magIn' | 'pump' | 'shove' | 'hitFlesh' | 'headshot' | 'hitWood' | 'hitMetal' | 'hitGround'
+  | 'growl' | 'attack' | 'die' | 'crierScream' | 'vaulterScreech' | 'vaulterLand' | 'gasserGurgle' | 'gasserBurst' | 'wreckerRoar' | 'wreckerStep' | 'wreckerSmash'
+  | 'wallHit' | 'steelHit' | 'wallBreak' | 'explosion' | 'glass' | 'fireStart' | 'clockRing' | 'hurt' | 'down' | 'heal' | 'step' | 'stepMud' | 'jump' | 'land' | 'siren' | 'generatorStop'
+  | 'dog' | 'click' | 'paper' | 'stamp' | 'deny' | 'hammer' | 'place' | 'coins' | 'radio' | 'morning';
+export type Loop = 'crowdFar' | 'crowdNear' | 'fire' | 'wind' | 'heartbeat' | 'generator' | 'birds' | 'gas';
+export type Track = 'none' | 'menu' | 'day' | 'dusk' | 'quiet' | 'tension' | 'horde' | 'wrecker' | 'dawn' | 'lost';
+export interface Audio2 {
+  start(): Promise<void>;                               // after the first click
+  volume(all: number, music: number): void;
+  ear(x: number, y: number, z: number, fx: number, fz: number): void;
+  play(name: Sfx, at?: { x: number; y: number; z: number } | null, gain?: number, rate?: number): void;   // no position = in your head
+  loop(name: Loop, level: number, at?: { x: number; y: number; z: number } | null): void;                 // 0 to 1, called every frame, smooths itself
+  music(track: Track): void;                            // cross-fades
+}

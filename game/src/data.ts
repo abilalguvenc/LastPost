@@ -1,0 +1,95 @@
+// Every number that decides how the game plays. Change them here.
+import type { AmmoId, Cost, Difficulty, PlaceId, RecipeId, RoleId, StructKind, TraitId, UpgradeId, WeaponId } from './types.ts';
+
+export const RES_NAMES = { wood: 'Wood', scrap: 'Scrap', food: 'Food', chem: 'Chemicals', parts: 'Parts' } as const;
+export const DAY_START = 7, DAY_END = 19, SECONDS_PER_HOUR = 14, LAST_NIGHT = 10;
+export const HURT_LIMIT = 35;   // below this health a person cannot fight or travel
+
+export interface StructDef { name: string; text: string; w: number; d: number; h: number; hp: number; cost: Cost; solid: boolean; power: number; line: boolean; group: 'defence' | 'base' }
+// w, d = footprint in metres, h = how high you stand on it, power > 0 makes power, power < 0 needs it, line = drag to place a row
+export const STRUCTS: Record<StructKind, StructDef> = {
+  hq: { name: 'Post 7', text: 'The petrol station. If it falls, the game is over.', w: 8, d: 6, h: 3.6, hp: 3400, cost: {}, solid: true, power: 0, line: false, group: 'base' },
+  wall: { name: 'Barricade', text: 'Planks and doors. You can shoot over it. A big enough crowd climbs over.', w: 1, d: 1, h: 1.25, hp: 240, cost: { wood: 2 }, solid: true, power: 0, line: true, group: 'defence' },
+  steel: { name: 'Steel wall', text: 'Three times as strong as a barricade and safe from gas. Goes right over one.', w: 1, d: 1, h: 1.25, hp: 720, cost: { scrap: 4 }, solid: true, power: 0, line: true, group: 'defence' },
+  gate: { name: 'Gate', text: 'Your people walk through it. The infected have to break it.', w: 3, d: 1, h: 1.25, hp: 520, cost: { wood: 6, scrap: 4 }, solid: true, power: 0, line: false, group: 'defence' },
+  spikes: { name: 'Spikes', text: 'Hurts everything that stands on it. Put it right against a wall. Wears out.', w: 1, d: 1, h: 0, hp: 160, cost: { wood: 3 }, solid: false, power: 0, line: true, group: 'defence' },
+  wire: { name: 'Barbed wire', text: 'Slows the infected to a crawl.', w: 1, d: 1, h: 0, hp: 140, cost: { scrap: 2 }, solid: false, power: 0, line: true, group: 'defence' },
+  drum: { name: 'Fuel drum', text: 'Shoot it when they stand around it.', w: 1, d: 1, h: 1, hp: 30, cost: { scrap: 3, chem: 2 }, solid: true, power: 0, line: false, group: 'defence' },
+  tower: { name: 'Watchtower', text: 'Two guards see further and shoot better from here. You can climb it.', w: 2, d: 2, h: 3.4, hp: 800, cost: { wood: 14, scrap: 4 }, solid: true, power: 0, line: false, group: 'defence' },
+  turret: { name: 'Sentry gun', text: 'Shoots by itself as long as it has power.', w: 1, d: 1, h: 1.1, hp: 260, cost: { scrap: 16, parts: 5 }, solid: true, power: -2, line: false, group: 'defence' },
+  lamp: { name: 'Floodlight', text: 'In the dark guards see 17 m. What stands in this light they shoot from far away.', w: 1, d: 1, h: 3.6, hp: 130, cost: { scrap: 5, parts: 2 }, solid: true, power: -1, line: false, group: 'defence' },
+  gen: { name: 'Generator', text: 'Power for six floodlights or three sentry guns. Protect it.', w: 2, d: 2, h: 1.3, hp: 320, cost: { scrap: 12, parts: 4 }, solid: true, power: 6, line: false, group: 'base' },
+  farm: { name: 'Garden', text: 'Two people can grow food here.', w: 4, d: 3, h: 0, hp: 120, cost: { wood: 8 }, solid: false, power: 0, line: false, group: 'base' },
+  bunk: { name: 'Bunkhouse', text: 'Beds for four more people.', w: 5, d: 4, h: 3, hp: 700, cost: { wood: 20, scrap: 6 }, solid: true, power: 0, line: false, group: 'base' },
+  shop: { name: 'Workshop', text: 'Crafting goes twice as fast. Needed for guns and upgrades.', w: 5, d: 4, h: 3, hp: 700, cost: { wood: 14, scrap: 12 }, solid: true, power: 0, line: false, group: 'base' },
+  clinic: { name: 'Clinic', text: 'Wounded people heal three times as fast.', w: 4, d: 4, h: 3, hp: 600, cost: { wood: 12, scrap: 6, chem: 6 }, solid: true, power: 0, line: false, group: 'base' },
+  mast: { name: 'Radio mast', text: 'More strangers hear you and come to the gate. At night it tells you early where a horde comes from.', w: 2, d: 2, h: 9, hp: 260, cost: { scrap: 12, parts: 3 }, solid: true, power: 0, line: false, group: 'base' },
+};
+export const BUILD_ORDER: StructKind[] = ['wall', 'steel', 'gate', 'spikes', 'wire', 'drum', 'tower', 'turret', 'lamp', 'gen', 'farm', 'bunk', 'shop', 'clinic', 'mast'];
+export const BASE_BEDS = 5, BUNK_BEDS = 4, FARM_WORKERS = 2;
+
+export interface WeaponDef { name: string; damage: number; pellets: number; rpm: number; auto: boolean; mag: number; ammo: AmmoId | null; reload: number; spread: number; kick: number; pierce: number; knock: number; range: number }
+export const WEAPONS: Record<WeaponId, WeaponDef> = {
+  pistol: { name: 'Pistol', damage: 30, pellets: 1, rpm: 400, auto: false, mag: 12, ammo: null, reload: 1.25, spread: 0.6, kick: 1.1, pierce: 1, knock: 0.5, range: 70 },
+  shotgun: { name: 'Shotgun', damage: 19, pellets: 9, rpm: 82, auto: false, mag: 8, ammo: 'shell', reload: 2.6, spread: 3.6, kick: 4.2, pierce: 2, knock: 1.5, range: 30 },
+  smg: { name: 'Submachine gun', damage: 24, pellets: 1, rpm: 820, auto: true, mag: 36, ammo: 'light', reload: 1.7, spread: 1.3, kick: 0.75, pierce: 1, knock: 0.4, range: 60 },
+  rifle: { name: 'Army rifle', damage: 52, pellets: 1, rpm: 620, auto: true, mag: 30, ammo: 'heavy', reload: 2.1, spread: 0.7, kick: 1.25, pierce: 3, knock: 0.8, range: 110 },
+};
+export const HEAD_BONUS = 4;
+
+export interface RecipeDef { name: string; text: string; cost: Cost; work: number; gives: number; once: boolean; needsShop: boolean; needs?: RecipeId; group: 'ammo' | 'throw' | 'gun' }
+export const RECIPES: Record<RecipeId, RecipeDef> = {
+  shell: { name: 'Shotgun shells', text: '18 shells', cost: { scrap: 2, chem: 1 }, work: 1, gives: 18, once: false, needsShop: false, group: 'ammo' },
+  light: { name: 'Light rounds', text: '72 rounds for the submachine gun', cost: { scrap: 2, chem: 1 }, work: 1, gives: 72, once: false, needsShop: false, group: 'ammo' },
+  heavy: { name: 'Heavy rounds', text: '45 rounds for the army rifle', cost: { scrap: 3, chem: 2 }, work: 1.5, gives: 45, once: false, needsShop: false, group: 'ammo' },
+  molotov: { name: 'Petrol bomb', text: 'Burns a piece of street for 12 seconds', cost: { chem: 2, wood: 1 }, work: 1, gives: 1, once: false, needsShop: false, group: 'throw' },
+  clock: { name: 'Clock bomb', text: 'Rings, pulls the crowd in, then explodes', cost: { scrap: 3, chem: 2, parts: 1 }, work: 1.5, gives: 1, once: false, needsShop: false, group: 'throw' },
+  medkit: { name: 'First-aid kit', text: 'Heals 60', cost: { chem: 3 }, work: 1, gives: 1, once: false, needsShop: false, group: 'throw' },
+  smg: { name: 'Submachine gun', text: 'Fast, light, forgiving', cost: { scrap: 12, parts: 3 }, work: 4, gives: 1, once: true, needsShop: true, group: 'gun' },
+  rifle: { name: 'Army rifle', text: 'One bullet goes through three of them', cost: { scrap: 24, parts: 7 }, work: 8, gives: 1, once: true, needsShop: true, group: 'gun' },
+  mags: { name: 'Taped magazines', text: '50% more rounds in every gun', cost: { scrap: 10, parts: 3 }, work: 4, gives: 1, once: true, needsShop: true, group: 'gun' },
+  barrel: { name: 'Better barrels', text: '20% more damage', cost: { scrap: 14, parts: 6 }, work: 6, gives: 1, once: true, needsShop: true, group: 'gun' },
+  stock: { name: 'Wooden stocks', text: 'A third less kick', cost: { wood: 6, scrap: 6 }, work: 4, gives: 1, once: true, needsShop: true, group: 'gun' },
+  vest: { name: 'Leather jacket', text: '40 more health for you', cost: { scrap: 8, chem: 3 }, work: 4, gives: 1, once: true, needsShop: true, group: 'gun' },
+  arms1: { name: 'Hunting rifles for the guards', text: 'Guards do 50% more damage', cost: { scrap: 14, parts: 3 }, work: 5, gives: 1, once: true, needsShop: true, group: 'gun' },
+  arms2: { name: 'Carbines for the guards', text: 'Guards shoot twice as fast', cost: { scrap: 22, parts: 6 }, work: 7, gives: 1, once: true, needsShop: true, needs: 'arms1', group: 'gun' },
+  arms3: { name: 'Machine guns for the guards', text: 'Guards shoot through the first body', cost: { scrap: 34, parts: 12 }, work: 9, gives: 1, once: true, needsShop: true, needs: 'arms2', group: 'gun' },
+};
+export const RECIPE_ORDER: RecipeId[] = ['shell', 'light', 'heavy', 'molotov', 'clock', 'medkit', 'smg', 'rifle', 'mags', 'barrel', 'stock', 'vest', 'arms1', 'arms2', 'arms3'];
+export const UPGRADES: UpgradeId[] = ['mags', 'barrel', 'stock', 'vest'];
+
+export interface PlaceDef { name: string; text: string; danger: 1 | 2 | 3 | 4 | 5; hours: number; loot: Cost; ammo: Partial<Record<AmmoId, number>>; stranger: number; x: number; y: number }
+// loot = what one trip of two people brings back while the place is still full. x, y = where it is on the paper map, 0 to 100
+export const PLACES: Record<PlaceId, PlaceDef> = {
+  store: { name: 'Corner shop', text: 'Tins, mostly. Close by.', danger: 1, hours: 3, loot: { food: 9, scrap: 3 }, ammo: {}, stranger: 0.12, x: 60, y: 38 },
+  timber: { name: 'Timber yard', text: 'Planks, beams, nails.', danger: 1, hours: 3, loot: { wood: 24, scrap: 4 }, ammo: {}, stranger: 0.08, x: 30, y: 58 },
+  garage: { name: 'Bus garage', text: 'Steel, engines, batteries.', danger: 2, hours: 4, loot: { scrap: 17, parts: 6 }, ammo: {}, stranger: 0.1, x: 68, y: 66 },
+  hillfarm: { name: 'Hill farm', text: 'A long walk, but a full barn.', danger: 1, hours: 6, loot: { food: 16, wood: 10 }, ammo: {}, stranger: 0.2, x: 14, y: 22 },
+  chemist: { name: 'Chemist', text: 'Medicine and strong cleaner.', danger: 2, hours: 3, loot: { chem: 11 }, ammo: {}, stranger: 0.1, x: 44, y: 28 },
+  police: { name: 'Police station', text: 'The armoury was never emptied.', danger: 3, hours: 4, loot: { scrap: 8, parts: 2 }, ammo: { shell: 24, light: 80 }, stranger: 0.15, x: 78, y: 48 },
+  school: { name: 'School shelter', text: 'Somebody painted "alive inside" on the roof.', danger: 3, hours: 5, loot: { food: 5, wood: 6 }, ammo: {}, stranger: 0.65, x: 24, y: 78 },
+  hospital: { name: 'Hospital', text: 'Full of medicine, and full.', danger: 4, hours: 5, loot: { chem: 20, parts: 4 }, ammo: {}, stranger: 0.3, x: 54, y: 84 },
+  army: { name: 'Army roadblock', text: 'Nobody came back from there yet.', danger: 5, hours: 6, loot: { scrap: 20, parts: 12 }, ammo: { heavy: 150 }, stranger: 0.1, x: 88, y: 16 },
+};
+export const PLACE_ORDER: PlaceId[] = ['store', 'timber', 'garage', 'hillfarm', 'chemist', 'police', 'school', 'hospital', 'army'];
+
+export const ROLES: Record<RoleId, { name: string; text: string }> = {
+  soldier: { name: 'Soldier', text: 'Shoots a third better, but only as a guard' },
+  farmer: { name: 'Farmer', text: 'Grows 50% more food' },
+  mechanic: { name: 'Mechanic', text: 'Crafts 50% faster' },
+  carpenter: { name: 'Carpenter', text: 'Repairs twice as much' },
+  scout: { name: 'Scout', text: 'Trips are safer and bring back more' },
+  medic: { name: 'Medic', text: 'Everybody heals faster, and gets up faster at night' },
+  none: { name: 'No trade', text: 'Willing to learn' },
+};
+export const TRAITS: Record<TraitId, { name: string; text: string }> = {
+  tough: { name: 'Tough', text: '30 more health' }, hungry: { name: 'Always hungry', text: 'Eats for two' }, sharp: { name: 'Sharp eyes', text: 'Shoots further as a guard' },
+  lucky: { name: 'Lucky', text: 'Rarely gets hurt on trips' }, quick: { name: 'Quick', text: 'Runs faster' }, gloomy: { name: 'Gloomy', text: 'Loses heart faster' },
+  cheerful: { name: 'Cheerful', text: 'Lifts everybody a little' }, plain: { name: 'Quiet', text: 'Says little' },
+};
+export const START: Record<Difficulty, { stock: Record<'wood' | 'scrap' | 'food' | 'chem' | 'parts', number>; people: number; crowd: number }> = {
+  easy: { stock: { wood: 70, scrap: 36, food: 20, chem: 12, parts: 10 }, people: 5, crowd: 0.75 },
+  normal: { stock: { wood: 50, scrap: 26, food: 14, chem: 8, parts: 7 }, people: 4, crowd: 1 },
+  hard: { stock: { wood: 34, scrap: 16, food: 9, chem: 5, parts: 4 }, people: 3, crowd: 1.3 },
+};
+export const NAMES = ['Ada', 'Bram', 'Celia', 'Dov', 'Edda', 'Felix', 'Greta', 'Hollis', 'Ines', 'Jonah', 'Kaya', 'Lorne', 'Mabel', 'Niko', 'Odette', 'Pavel', 'Quinn', 'Rosa', 'Sully', 'Tilda', 'Umar', 'Vera', 'Wendell', 'Yara', 'Zeno', 'Agnes', 'Boris', 'Cleo', 'Dunya', 'Emil', 'Fern', 'Gus', 'Hana', 'Ivo', 'Judit', 'Kit', 'Leif', 'Marta', 'Nell', 'Otis', 'Petra', 'Rafe', 'Signe', 'Tomas', 'Ulla', 'Viggo', 'Willa', 'Xenia', 'Yusuf', 'Zelda'];
