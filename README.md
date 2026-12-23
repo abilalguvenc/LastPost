@@ -4,13 +4,13 @@
 
 <p align="center">
   <b>By day you build. By night you hold the wall.</b><br>
-  A first-person zombie defence game that runs in your browser. Alone or with a friend.
+  A first-person zombie defence game that runs in your browser. Alone or with up to three friends.
 </p>
 
 <p align="center">
   <a href="https://lastpost.bilalguvenc.com"><b>Play it now</b></a> &nbsp;·&nbsp;
   <a href="https://youtu.be/xlL6oHApxj4">Trailer on YouTube, 30 seconds</a> &nbsp;·&nbsp;
-  <a href="#with-a-friend">With a friend</a> &nbsp;·&nbsp;
+  <a href="#with-friends">With friends</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#build-it-yourself">Build it yourself</a> &nbsp;·&nbsp;
   <a href="#licence">Licence</a>
@@ -111,11 +111,11 @@ Press **F3** to see what it thinks. In the morning you get the whole curve on pa
 
 <p align="center"><img src="docs/report.jpg" width="75%" alt="The morning report of night 6 with losses, stores and the pressure curve"></p>
 
-## With a friend
+## With friends
 
 <img src="docs/friend.jpg" width="100%" alt="Two players hold the yard together">
 
-Two players, one post. You build together by day and fight together by night, and you share ammunition, bombs and stores.
+Up to four players, one post. You build together by day and fight together by night. The stores are shared, ammunition and bombs everybody carries for themselves.
 
 1. Both of you start the same version of the game. The number is on the start screen.
 2. One clicks **Play together**, then **Invite a friend**, and sends the code in any chat.

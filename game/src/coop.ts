@@ -1,4 +1,4 @@
-// Two players: small helpers to pack numbers tightly, and wires that pass sounds and effects on to the friend's computer.
+// Playing together: small helpers to pack numbers tightly, and wires that pass sounds and effects on to the friend's computer.
 import type { Audio2, Sfx } from './types.ts';
 import type { Fx } from './fx.ts';
 import type { V3 } from './math.ts';
@@ -13,7 +13,9 @@ export function binIn(b: Uint8Array): BinIn { const d = new DataView(b.buffer, b
 
 // The first byte of a quick packet says what it is. 1 and 2 belong to the line itself
 export const PK_CROWD = 10, PK_PEOPLE = 11, PK_FX = 12, PK_PLAYER = 20, PK_CURSOR = 21, PK_SHOT = 22, PK_NEW = 30, PK_DEAD = 31;
-export interface NightLink { role: 'host' | 'guest'; name: string; tell(message: Record<string, unknown>): void; bulk(b: Uint8Array): void; fast(b: Uint8Array): void; full(): boolean }   // full: more waits on the quick line than it can carry right now
+// players = everybody who plays, the host is number 0. to = one friend only, without it all of them. Friends are only connected to the host, who passes on what the others need
+export interface Player { no: number; id: number; name: string }   // id = the person they control
+export interface NightLink { role: 'host' | 'guest'; no: number; players: Player[]; tell(message: Record<string, unknown>, to?: number): void; bulk(b: Uint8Array, to?: number): void; fast(b: Uint8Array, to?: number): void; full(to: number): boolean }   // full: more waits on the quick line than it can carry right now
 
 const FX_WIRE = ['blood', 'muzzle', 'tracer', 'chips', 'breakWall', 'dust', 'boom', 'burstHead', 'splat', 'shakeAt'] as const, FX_WHAT = ['wood', 'metal', 'ground', 'stone'] as const;
 const SFX_WIRE: Sfx[] = ['pistol', 'shotgun', 'smg', 'rifle', 'guardShot', 'turret', 'dry', 'magOut', 'magIn', 'pump', 'shove', 'hitFlesh', 'headshot', 'hitWood', 'hitMetal', 'hitGround', 'growl', 'attack', 'die', 'crierScream', 'vaulterScreech', 'vaulterLand', 'gasserGurgle', 'gasserBurst', 'wreckerRoar', 'wreckerStep', 'wreckerSmash', 'wallHit', 'steelHit', 'wallBreak', 'explosion', 'glass', 'fireStart', 'clockRing', 'hurt', 'down', 'heal', 'step', 'stepMud', 'jump', 'land', 'siren', 'generatorStop', 'dog', 'click', 'paper', 'stamp', 'deny', 'hammer', 'place', 'coins', 'radio', 'morning'];

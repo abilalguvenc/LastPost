@@ -352,9 +352,9 @@ function oddCalls() {
   { const a = E.newGame(77, 'normal'), n = a.town; for (let i = 0; i < 30; i++) E.tickDay(a, 0.5); assert.equal(a.town, n); assert.notEqual(a.seed, n); const b = E.load(E.save(a)); assert.equal(b.town, n); const c = JSON.parse(E.save(a)); delete c.town; assert.equal(E.load(JSON.stringify(c)).town, a.seed); }
   // Two players: each one counts their own, and whoever dies gets somebody else than the other
   for (let i = 0; i < 60; i++) {
-    const a = quiet(E.newGame(500 + i, 'normal')); a.you = 1; a.mate = 2; const who = i % 3 === 0 ? [1] : i % 3 === 1 ? [2] : a.people.slice(0, -1).map(p => p.id), hp = {}; E.endDay(a); for (const p of a.people) hp[p.id] = who.includes(p.id) ? 0 : 80;
-    E.startDay(a, night(a, { kills: 100, yourKills: 30, mateKills: 25, guardKills: 40, hp, dead: who.map(id => ({ id, how: 'fell' })) }));
-    assert.notEqual(a.you, a.mate); for (const k of ['you', 'mate']) assert(a.people.some(p => p.id === a[k]), 'nobody left for ' + k);
+    const a = quiet(E.newGame(500 + i, 'normal')); a.you = 1; a.mates = [{ no: 1, id: 2, name: '' }]; const who = i % 3 === 0 ? [1] : i % 3 === 1 ? [2] : a.people.slice(0, -1).map(p => p.id), hp = {}; E.endDay(a); for (const p of a.people) hp[p.id] = who.includes(p.id) ? 0 : 80;
+    E.startDay(a, night(a, { kills: 100, yourKills: 30, mates: [{ no: 1, name: '', kills: 25 }], guardKills: 40, hp, dead: who.map(id => ({ id, how: 'fell' })) }));
+    assert.notEqual(a.you, a.mates[0].id); for (const [k, id] of [['you', a.you], ['the friend', a.mates[0].id]]) assert(a.people.some(p => p.id === id), 'nobody left for ' + k);
     if (i % 3 === 0) assert.equal(a.people.find(p => p.id === 2).kills, 25); if (i % 3 === 1) assert.equal(a.people.find(p => p.id === 1).kills, 30);
   }
   // Names that every object has are no places, recipes or jobs

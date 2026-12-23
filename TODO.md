@@ -2,25 +2,6 @@
 
 ## Wanted changes
 
-### Base
-- [x] **Move things.** Pick up a building or a wall and put it down somewhere else, without tearing it down.
-- [x] **Taking down gives everything back.** A wall that is taken down returns the same materials it cost.
-- [x] **Proper collisions.** Buildings only block where they really stand. Right now there are invisible obstacles.
-
-### Armoury
-- [x] **Ammunition makes itself.** The armoury produces before every night, without a job, without material.
-- [x] **Click the armoury to set what it makes.** Which rounds, and how much of each.
-- [x] The ammunition recipes leave the Craft tab.
-
-### People
-- [x] **People who rest look for work.** Repairs, garden and the like get done without being told. When it is finished they go back to resting.
-- [x] **The right person first.** Whoever has the trade for a job does it before anybody else: farmer in the garden, carpenter on repairs, mechanic at the bench.
-- [x] **Scouts go scouting.** The scout team is the one that is sent out.
-- [x] **As much as possible runs by itself**, and there is a lot more of it.
-
-### Map
-- [x] **The whole town on the map**, with the base in it.
-
 ### Look
 - [ ] **A new UI.** The present one looks generic. Show a few simple, completely new designs first, then build the chosen one.
 - [x] **An icon for the game**, also in the browser tab.
@@ -34,9 +15,13 @@
 
 ### Together
 - [ ] **Voice chat** between the players, with a key to mute.
-- [ ] **Up to four players** instead of two.
-- [ ] **Everybody has their own ammunition and bombs.** Right now they are shared.
+- [x] **Up to four players** instead of two.
+- [x] **Everybody has their own ammunition and bombs.** Right now they are shared.
 - [x] **My name.** The first start asks for it, the others see it.
+
+### Night
+- [x] **Repairs cost no material.**
+- [ ] **The infected run in one line.** They should come as a crowd.
 
 ### Project
 - [x] **The trailer on YouTube** is linked in the README.
@@ -51,8 +36,8 @@
 
 ## Never tested so far
 
-- [ ] Two players in two real homes. So far co-op has only run between two browsers on one computer, with a pretended router and a pretended bad line.
-- [ ] Sending the co-op codes through a real chat program.
+- [x] Two players in two real homes. So far co-op has only run between two browsers on one computer, with a pretended router and a pretended bad line.
+- [x] Sending the co-op codes through a real chat program. (tested with whatsapp and worked)
 - [ ] Co-op in Edge. Firefox, Mac and Linux at all.
 - [ ] How it sounds. Loudness was set by measurement, nobody has listened to the mix yet.
 - [ ] Whether the difficulty is fun. It was set with a robot that plays whole games.

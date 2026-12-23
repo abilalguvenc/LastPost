@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "node game/build.mjs",
-    "test": "node game/tools/test-economy.mjs && node game/tools/lab/two-players.mjs && node game/tools/lab/sunrise-click.mjs",
+    "test": "node game/tools/test-economy.mjs && node game/tools/lab/two-players.mjs && node game/tools/lab/four-players.mjs && node game/tools/lab/sunrise-click.mjs",
     "preversion": "node game/tools/version.mjs check && npm test",
     "version": "node game/tools/version.mjs stamp && node game/build.mjs && git add CHANGELOG.md"
   }

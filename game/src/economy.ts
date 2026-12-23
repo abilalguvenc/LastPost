@@ -100,21 +100,23 @@ const ecoScouts = (s: GameState): Person[] => s.people.filter(p => ecoTask(p) ==
 // the first scout team: two people, first of all those who are least needed at home, and never the ones the players are at night
 const ecoFirstTeam = (s: GameState): void => {
   const out: RoleId[] = ['scout', 'soldier', 'medic', 'none', 'mechanic', 'farmer', 'carpenter'];
-  for (const p of s.people.filter(q => q.id !== s.you && q.id !== s.mate).sort((a, b) => out.indexOf(a.role) - out.indexOf(b.role)).slice(0, 2)) p.task = 'scout';
+  for (const p of s.people.filter(q => !played(s, q.id)).sort((a, b) => out.indexOf(a.role) - out.indexOf(b.role)).slice(0, 2)) p.task = 'scout';
 };
 // what runs by itself when nobody has said anything yet
 export const ecoArmPlan = (): ArmPlan => ({ auto: true, want: { shell: 2, light: 1, heavy: 1 } });
 export const ecoKeepPlan = (): Record<KeepId, number> => ({ molotov: 2, clock: 1, medkit: 1 });
 export const ecoScoutPlan = (): ScoutPlan => ({ auto: true, limit: 2, want: 'need' });
+/** Is this one of the persons the players control? */
+const played = (s: GameState, id: number): boolean => id === s.you || !!s.mates?.some(m => m.id === id);
 const ecoNewYou = (s: GameState): { kind: 'info'; text: string }[] => {   // you always are somebody who is still here
   const out: { kind: 'info'; text: string }[] = [];
-  for (const who of s.mate ? ['you', 'mate'] as const : ['you'] as const) {   // two players never get the same person
-    if (!s.people.length || ecoFind(s, s[who]!)) continue;
-    const free = s.people.filter(q => q.id !== (who === 'you' ? s.mate : s.you));
+  for (const who of [null, ...(s.mates || [])]) {   // two players never get the same person. null = you
+    if (!s.people.length || ecoFind(s, who ? who.id : s.you)) continue;
+    const free = s.people.filter(q => !played(s, q.id));
     if (!free.length) { free.push(ecoPerson(s)); s.people.push(free[0]); }
     const p = free.reduce((a, b) => b.hp > a.hp ? b : a);
-    s[who] = p.id;
-    out.push({ kind: 'info', text: s.mate ? 'One of you is ' + p.name + ' now.' : 'You carry on as ' + p.name + '.' });
+    if (who) who.id = p.id; else s.you = p.id;
+    out.push({ kind: 'info', text: s.mates?.length ? (who && who.name ? who.name : 'One of you') + ' is ' + p.name + ' now.' : 'You carry on as ' + p.name + '.' });
   }
   return out;
 };
@@ -404,7 +406,7 @@ const ecoNeed = (s: GameState): Record<ResId, number> => {   // what one more of
 };
 // Who of the scouts can go right now. One person always stays at the post: first of all you, then whoever is hurt most.
 const ecoReady = (s: GameState): Person[] => {
-  const x = ecoRest(s), home = s.people.filter(p => p.job !== 'trip').length, last = (p: Person): number => p.id === s.you || p.id === s.mate ? -1 : p.hp / p.maxHp;
+  const x = ecoRest(s), home = s.people.filter(p => p.job !== 'trip').length, last = (p: Person): number => played(s, p.id) ? -1 : p.hp / p.maxHp;
   const team = ecoScouts(s).filter(p => p.job !== 'trip' && ecoFit(p) && !x.weary.includes(p.id));
   while (team.length && (team.length >= home || team.length > ECO_TEAM)) team.splice(team.indexOf(team.reduce((a, b) => last(b) < last(a) ? b : a)), 1);
   return team;
@@ -699,11 +701,11 @@ export function startDay(s: GameState, night: NightResult): MorningReport {
   const lines: { kind: 'info' | 'good' | 'bad'; text: string }[] = [];
   const count = (x: number): number => Number.isFinite(x) && x > 0 ? Math.floor(x) : 0;
   // Kills: yours to you, those of the guards shared out, soldiers get more.
-  const you = ecoFind(s, s.you), mate = s.mate ? ecoFind(s, s.mate) : undefined, kills = count(night.kills);
+  const you = ecoFind(s, s.you), kills = count(night.kills);
   s.total.kills += kills;
   if (you) you.kills += count(night.yourKills);
-  if (mate && mate !== you) mate.kills += count(night.mateKills ?? 0);
-  const guards = s.people.filter(p => p !== you && p !== mate && ecoFit(p)), weight = (p: Person): number => p.role === 'soldier' ? 4 : 3;
+  for (const m of night.mates || []) { const q = s.mates?.find(o => o.no === m.no), p = q && q.id !== s.you ? ecoFind(s, q.id) : undefined; if (p) p.kills += count(m.kills); }
+  const guards = s.people.filter(p => !played(s, p.id) && ecoFit(p)), weight = (p: Person): number => p.role === 'soldier' ? 4 : 3;
   const all = guards.reduce((n, p) => n + weight(p), 0);
   let sum = 0, given = 0;
   for (const p of guards) { sum += weight(p); const upTo = Math.floor(count(night.guardKills) * sum / all + ECO_EPS); p.kills += upTo - given; given = upTo; }
@@ -762,14 +764,14 @@ export function startDay(s: GameState, night: NightResult): MorningReport {
   if (noBed) lines.push({ kind: 'bad', text: 'Some people slept on the floor.' });
   // At most one person leaves in a night, never you, and never without a day of warning.
   const left: string[] = [];
-  for (const p of ecoShuffle(s, s.people.filter(q => q.id !== s.you && q.id !== s.mate && warned.has(q) && q.mood < ECO_LEAVE_MOOD))) {
+  for (const p of ecoShuffle(s, s.people.filter(q => !played(s, q.id) && warned.has(q) && q.mood < ECO_LEAVE_MOOD))) {
     if (left.length || ecoRnd(s) >= ECO_LEAVE_CHANCE) continue;
     s.people = s.people.filter(q => q !== p);
     ecoForget(s, p.id);
     left.push(p.name);
     lines.push({ kind: 'bad', text: p.name + ' left before sunrise.' });
   }
-  const sad = s.people.filter(p => p.id !== s.you && p.id !== s.mate && p.mood < ECO_LEAVE_MOOD).map(p => p.name);
+  const sad = s.people.filter(p => !played(s, p.id) && p.mood < ECO_LEAVE_MOOD).map(p => p.name);
   if (sad.length) lines.push({ kind: 'bad', text: ecoList(sad) + (sad.length > 1 ? ' are' : ' is') + ' thinking about leaving.' });
   if (s.people.length && !dead && !left.length) lines.unshift({ kind: 'good', text: 'Post 7 holds.' });
   ecoLog(s, lines);

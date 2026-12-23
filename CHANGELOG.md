@@ -1,6 +1,6 @@
 # Changelog
 
-The number is on the start screen. Two players need the same one.
+The number is on the start screen. Everybody who plays together needs the same one.
 
 The second digit changes when something new comes in, the third when something is repaired. 1.0.0 is the release.
 
@@ -11,6 +11,9 @@ New:
 - **Buildings can be entered.** The station, the bunkhouse, the workshop, the clinic and the armoury have rooms, with light at night. The infected come in too.
 - **Your name.** Type it on the start screen. The person you begin a new game as carries it, and your friend sees it.
 - **Your own post on the start screen**, and Continue comes first when there is a saved game.
+- **Up to four players.** The host invites one friend after another, also into a running day. If somebody leaves, the others play on.
+- **Everybody carries their own ammunition, bombs and bandages.** What lies in store is shared out at dusk, what is left comes back in the morning.
+- **Repairs cost nothing**, at night too. Only what has fallen and goes up again costs its price.
 - **An icon** in the browser tab.
 - **A licence.** Read it, learn from it, play. Do not publish it or earn money with it.
 

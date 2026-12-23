@@ -42,7 +42,7 @@ export interface GameState {
   molotov: number; clock: number; medkit: number;
   weapons: WeaponId[]; upgrades: UpgradeId[]; arms: 0 | 1 | 2 | 3;   // arms = how well the guards are armed
   people: Person[]; you: number;                                    // you = id of the person the player controls at night
-  mate?: number;                                                    // the person the friend controls at night, 0 or missing = playing alone. On the friend's computer the two are swapped, so you is always the one in front of the screen
+  mates?: { no: number; id: number; name: string }[];               // the other players: number (0 = the host), the person they control at night, how they call themselves. Empty or missing = playing alone. On every computer you is the one in front of the screen
   arm?: ArmPlan; keep?: Record<KeepId, number>; scouts?: ScoutPlan; // what runs by itself. Missing in old saves, load() and begin() fill them in
   lost?: Struct[];                                                  // what the night broke. It goes up again by itself when somebody is free and there is material. hp does not count
   gate?: boolean;                                                   // true = strangers are let in by themselves as long as a bed is free
@@ -60,7 +60,7 @@ export interface TripForecast { back: number; hurt: number; lost: number; strang
 
 export interface NightResult {
   night: number; kills: number; yourKills: number; headshots: number; shots: number; hits: number; guardKills: number;
-  mateKills?: number;                          // two players: what the friend stopped
+  mates?: { no: number; name: string; kills: number }[];   // together: what the other players stopped
   peak: number;                                // most infected alive at once
   wallsLost: number; dead: { id: number; how: string }[]; hp: Record<number, number>;   // health at sunrise by person id
   strangers: Person[];                         // people who were saved during the night
@@ -83,24 +83,24 @@ export interface Hud {
   slots: { weapon: WeaponId; active: boolean; empty: boolean }[];
   molotov: number; clockBomb: number; medkit: number; holding: 'gun' | 'molotov' | 'clock' | 'medkit';
   spread: number;                              // crosshair opening in pixels
-  prompt: string | null; promptFill: number;   // "E  Repair, 2 wood", 0 to 1 while holding the key
+  prompt: string | null; promptFill: number;   // "E  Rebuild, 2 wood", 0 to 1 while holding the key
   guards: { id: number; name: string; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead'; angle: number }[];   // angle relative to where you look, radians, 0 = ahead
   core: number; power: boolean; alive: number; kills: number;
   marks: { angle: number; kind: 'breach' | 'horde' | 'special' | 'stranger' | 'core' }[];
-  friend?: { id: number; name: string; x: number; y: number; on: boolean; far: number; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead' } | null;   // the other player: place of the name tag on the screen (0 to 1 from the left and from the top), on = in the picture, far = metres away, hp from 0 to 1
+  friends: { id: number; no: number; name: string; x: number; y: number; on: boolean; far: number; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead' }[];   // the other players: place of the name tag on the screen (0 to 1 from the left and from the top), on = in the picture, far = metres away, hp from 0 to 1
   watching?: string | null;                    // you are out for tonight and look over the shoulder of this person
 }
 
-// ---------- two players ----------
-// What the sheet "Play together" shows. The two players send each other one code each, in any chat.
+// ---------- playing together ----------
+// What the sheet "Play together" shows. Every friend connects to the host: the two send each other one code each, in any chat.
 export interface TogetherView {
   step: 'choose' | 'making' | 'invite' | 'join' | 'answer' | 'linking' | 'open' | 'failed';
   role: 'host' | 'guest' | null;               // host = this computer runs the game
   code: string;                                // invite: the code for the friend. answer: the code to send back
   error: string | null;                        // plain words, shown in every step where it is set
-  ping: number | null; name: string; playing: boolean;       // name = the friend's, '' = not given. playing = a game is running on the host
+  ping: number | null; names: string[]; more: boolean; playing: boolean;   // names = everybody else who is connected, '' = not given. more = the host can invite another friend. playing = a game is running on the host
 }
-export interface LinkView { role: 'host' | 'guest'; ping: number; ready: 'none' | 'me' | 'friend'; name: string }   // ready: who has pressed Start the night and waits for the other. name: the friend, '' = no name given
+export interface LinkView { role: 'host' | 'guest'; ping: number; ready: boolean; others: { no: number; name: string; ready: boolean }[] }   // ready = pressed Start the night and waits for the rest. others = the other players, name '' = not given
 
 export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet
 export type BuildTool = StructKind | 'remove' | 'move' | null;
