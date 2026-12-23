@@ -35,7 +35,7 @@ Soft shapes melt together, so there are no gaps at the joints. All shapes are gi
 
 ## Bones and movement
 
-`personRig({ arm, leg, shoulder, hip, spine, bones })` gives: hips, spine, chest, neck, head, jaw, armL, foreL, handL, armR, foreR, handR, legL, shinL, footL, legR, shinR, footR. Extra bones: `bones: [['gun', 'handR', [0, -0.08, 0]]]`. At most 23 bones. Other bodies: `makeRig([...])`.
+`personRig({ arm, leg, shoulder, hip, spine, bones })` gives: hips, spine, chest, neck, head, jaw, armL, foreL, handL, armR, foreR, handR, legL, shinL, footL, legR, shinR, footR. Extra bones: `bones: [['gun', 'handR', [0, -0.08, 0]]]`. At most 28 bones: what is in the hand is hidden by a bit mask in a float. Other bodies: `makeRig([...])`.
 
 `rig.clip('run', { dur: 0.58, loop: true, pose(t, P) { ... } })`, t from 0 to 1. Angles in radians, all zero = standing straight with arms hanging down.
 

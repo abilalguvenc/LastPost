@@ -15,7 +15,9 @@ const at1 = (keys, x) => { if (x <= keys[0][0]) return keys[0]; for (let i = 1; 
 
 // ---------- the rig ----------
 const GRIP_R = [0.032, -0.091, 0], GRIP_L = [-0.032, -0.091, 0];          // middle of the closed hand, seen from the wrist
-const makePeopleRig = () => personRig({ shoulder: 0.95, bones: [['gun', 'handR', GRIP_R], ['hammer', 'handR', GRIP_R], ['spade', 'handR', GRIP_R], ['sack', 'chest', [-0.02, 0.02, -0.27]]] });
+const makePeopleRig = () => personRig({ shoulder: 0.95, bones: [['gun', 'handR', GRIP_R], ['hammer', 'handR', GRIP_R], ['spade', 'handR', GRIP_R], ['sack', 'chest', [-0.02, 0.02, -0.27]],
+  // the other guns ride on the first one, so every pose fits all of them. Then what is thrown and carried
+  ['shotgun', 'gun', [0, 0, 0]], ['smg', 'gun', [0, 0, 0]], ['pistol', 'gun', [0, 0, 0]], ['molotov', 'handR', GRIP_R], ['clock', 'handR', GRIP_R], ['medkit', 'handR', GRIP_R]] });
 const rig = makePeopleRig(), at = rig.at, UP = 0.285, HY = at.head[1] - 0.012, HEAD = 1.13;
 
 // ---------- sculpting with planes ----------
@@ -244,19 +246,63 @@ function beard(B, G, thick, o = {}) {
 // Each is made around its own bone: the bone sits in the middle of the closed right hand.
 const six = (w, h, x, y, z, c = .3) => [[-.5, c - .5], [c - .5, -.5], [.5 - c, -.5], [.5, c - .5], [.5, .5 - c], [.5 - c, .5], [c - .5, .5], [-.5, .5 - c]].map(q => [x + q[0] * w, y + q[1] * h, z]);
 const RIFLE = { muzzle: [0, .084, .70], fore: [0, .052, .225], hold: [0, .055, .15] };
+// the army rifle: dark furniture, a long barrel with a flash hider, a carrying handle and a curved magazine
 function rifle() {
-  const B = sculpture(), o = { w: 'gun', gear: 'gun' }, wood = { ...o, mat: 'spare' }, iron = { ...o, mat: 'metal' };
-  B.loft([[-.262, .040, .128, -.004], [-.17, .042, .104, .012], [-.085, .038, .066, .034], [-.03, .038, .056, .044], [.02, .048, .062, .048], [.12, .050, .064, .046], [.26, .046, .054, .048], [.375, .042, .046, .054], [.40, .034, .036, .058]].map(([z, w, h, y]) => six(w, h, 0, y, z)), { ...wood, cap1: true, cap0: true });
-  B.brick([0, -.004, -.004], [.034, .092, .044], euler([.30, 0, 0]), { ...wood, top: [1, 1], bevel: .009 });                        // grip
-  B.loft([[-.272, .044, .134, -.004], [-.255, .044, .130, -.004]].map(([z, w, h, y]) => six(w, h, 0, y, z)), { ...o, mat: 'dark', cap0: true });   // butt plate
-  B.loft([[.02, .040, .040, .083], [.15, .040, .040, .083], [.17, .030, .030, .084], [.70, .026, .026, .084]].map(([z, w, h, y]) => six(w, h, 0, y, z)), { ...iron, cap0: true, cap1: true });
-  B.loft([[.655, .036, .036], [.70, .036, .036]].map(([z, w, h]) => six(w, h, 0, .084, z)), { ...iron, cap0: true, cap1: true }); B.brick([0, .113, .665], [.012, .030, .022], I3, iron); B.brick([0, .110, .19], [.026, .020, .030], I3, iron);
-  B.brick([0, -.002, .115], [.032, .066, .072], euler([-.12, 0, 0]), iron);                                                       // magazine
-  B.strap([{ p: [0, .018, .078], n: [0, -1, 0] }, { p: [0, -.022, .060], n: [0, -1, 0] }, { p: [0, -.022, .030], n: [0, -1, 0] }, { p: [0, .010, .012], n: [0, -1, 0] }], .016, .010, { ...iron, back: true });
-  B.loft([[-.018, .084, .035], [-.052, .060, .030], [-.062, .050, .028]].map(([x, y, z]) => [[0, .010], [.010, 0], [0, -.010], [-.010, 0]].map(q => [x, y + q[0], z + q[1]])), iron); B.brick([-.068, .046, .027], [.026, .026, .026], I3, iron);   // bolt handle
-  B.loft([[.285, .050, .056], [.29, .054, .062], [.335, .053, .061], [.34, .048, .054]].map(([z, w, h]) => six(w, h, 0, .050, z)), { ...o, mat: 'bone', tone: .8 });                        // a repair with cloth tape
-  B.strap([[.36, .026], [.25, -.035], [.06, -.075], [-.10, -.075], [-.21, -.045]].map(([z, y], i) => ({ p: [.006, y, z], n: norm([0, -1, [.5, .3, 0, -.2, -.4][i]]) })), .028, .008, { ...o, mat: 'strap', back: true });
-  return { B, bone: 'gun', near: 204, tris: [84, 26, 10] };
+  const B = sculpture(), o = { w: 'gun', gear: 'gun' }, dark = { ...o, mat: 'dark' }, iron = { ...o, mat: 'metal' }, bent = (y, z, a) => B.brick([0, y, z], [.026, .062, .058], euler([a, 0, 0]), { ...iron, bevel: .006 });
+  B.loft([[-.272, .036, .118, .012], [-.16, .036, .080, .030], [-.05, .040, .066, .046], [.10, .042, .070, .050]].map(([z, w, h, y]) => six(w, h, 0, y, z)), { ...dark, cap0: true });
+  B.loft([[.05, .040, .058, .056], [.15, .042, .060, .056], [.16, .050, .056, .062], [.36, .044, .050, .064], [.38, .030, .034, .070]].map(([z, w, h, y]) => six(w, h, 0, y, z)), { ...iron, mat: 'extra', cap1: true });
+  B.brick([0, -.010, -.006], [.032, .096, .040], euler([.30, 0, 0]), { ...dark, top: [1, 1], bevel: .009 });
+  B.loft([[.36, .022, .022], [.70, .020, .020]].map(([z, w, h]) => six(w, h, 0, .076, z)), { ...iron, cap1: true }); B.loft([[.63, .034, .034], [.715, .030, .030]].map(([z, w, h]) => six(w, h, 0, .076, z)), { ...iron, cap0: true, cap1: true });
+  B.brick([0, .114, .585], [.012, .052, .022], I3, iron); B.brick([0, .128, .10], [.016, .014, .130], I3, dark); B.brick([0, .106, .045], [.014, .036, .016], I3, dark); B.brick([0, .106, .155], [.014, .036, .016], I3, dark);
+  bent(-.004, .115, -.10); bent(-.052, .126, -.28); bent(-.094, .146, -.48);
+  B.strap([[.36, .030], [.25, -.030], [.06, -.075], [-.10, -.070], [-.21, -.035]].map(([z, y], i) => ({ p: [.006, y, z], n: norm([0, -1, [.5, .3, 0, -.2, -.4][i]]) })), .028, .008, { ...o, mat: 'strap', back: true });
+  return { B, bone: 'gun', near: 210, tris: [84, 26, 10] };
+}
+// the farmer's pump gun: warm wood, two tubes one over the other, a thick wooden pump
+function shotgun() {
+  const B = sculpture(), o = { w: 'shotgun', gear: 'shotgun' }, wood = { ...o, mat: 'spare' }, iron = { ...o, mat: 'metal' };
+  B.loft([[-.270, .042, .128, -.018], [-.17, .040, .098, .000], [-.085, .038, .066, .024], [-.03, .038, .056, .040], [.055, .040, .054, .052]].map(([z, w, h, y]) => six(w, h, 0, y, z)), { ...wood, cap0: true });
+  B.brick([0, -.008, -.010], [.034, .086, .042], euler([.42, 0, 0]), { ...wood, top: [1, 1], bevel: .009 }); B.loft([[-.286, .044, .132, -.018], [-.264, .044, .130, -.018]].map(([z, w, h, y]) => six(w, h, 0, y, z)), { ...o, mat: 'dark', cap0: true });
+  B.loft([[.045, .042, .066, .058], [.225, .042, .066, .058]].map(([z, w, h, y]) => six(w, h, 0, y, z)), { ...iron, cap0: true, cap1: true });
+  B.loft([[.22, .028, .028], [.68, .028, .028]].map(([z, w, h]) => six(w, h, 0, .076, z)), { ...iron, cap1: true }); B.loft([[.22, .030, .030], [.59, .030, .030]].map(([z, w, h]) => six(w, h, 0, .044, z)), { ...o, mat: 'dark', cap1: true });
+  B.loft([[.17, .046, .046], [.185, .060, .062], [.325, .060, .062], [.34, .046, .046]].map(([z, w, h]) => six(w, h, 0, .046, z)), { ...wood, cap0: true, cap1: true }); B.brick([0, .098, .665], [.010, .014, .014], I3, { ...o, mat: 'bone' });
+  for (let i = 0; i < 4; i++) B.brick([.027, .062, .080 + i * .036], [.018, .046, .020], I3, { ...o, mat: i % 2 ? 'extra' : 'bone', bevel: .004 });   // spare shells on the side
+  return { B, bone: 'shotgun', near: 200, tris: [80, 26, 10] };
+}
+// the militia's submachine gun: a short tube with a jacket, a long straight magazine, a wire stock
+function smg() {
+  const B = sculpture(), o = { w: 'smg', gear: 'smg' }, tube = { ...o, mat: 'extra' }, iron = { ...o, mat: 'metal' };
+  B.loft([[-.15, .030, .030], [-.135, .052, .052], [.19, .052, .052], [.20, .058, .058], [.215, .044, .044], [.42, .044, .044]].map(([z, w, h]) => six(w, h, 0, .070, z)), { ...tube, cap0: true, cap1: true });
+  B.loft([[.41, .022, .022], [.455, .022, .022]].map(([z, w, h]) => six(w, h, 0, .070, z)), { ...iron, cap1: true }); for (const z of [.255, .315, .375]) B.loft([z - .006, z + .006].map(q => six(.054, .054, 0, .070, q)), { ...iron, cap0: true, cap1: true });
+  B.brick([0, -.010, -.006], [.032, .096, .040], euler([.24, 0, 0]), { ...o, mat: 'spare', top: [1, 1], bevel: .009 }); B.brick([0, .030, .055], [.034, .030, .200], I3, tube);
+  B.brick([0, -.070, .148], [.030, .190, .046], euler([-.08, 0, 0]), { ...iron, bevel: .006 }); B.brick([0, .108, -.055], [.024, .024, .028], I3, iron); B.brick([0, .104, .400], [.012, .026, .016], I3, iron);
+  for (const s of [-1, 1]) B.strap([{ p: [s * .026, .046, .03], n: [s, 0, 0] }, { p: [s * .026, .046, -.20], n: [s, 0, 0] }, { p: [s * .024, -.030, -.235], n: [s, 0, 0] }], .010, .010, { ...iron, back: true }); B.brick([0, -.034, -.237], [.060, .012, .012], I3, iron);
+  return { B, bone: 'smg', near: 200, tris: [76, 24, 10] };
+}
+// the policeman's pistol, a bit bigger than a real one so that it can be seen from across the yard
+function pistol() {
+  const B = sculpture(), o = { w: 'pistol', gear: 'pistol' }, iron = { ...o, mat: 'metal' };
+  B.brick([0, .078, .058], [.036, .044, .250], I3, { ...iron, bevel: .006 }); B.brick([0, .048, .060], [.032, .024, .200], I3, { ...o, mat: 'dark' }); B.brick([0, -.006, -.018], [.036, .100, .050], euler([.26, 0, 0]), { ...o, mat: 'spare', top: [1, 1], bevel: .009 });
+  B.strap([{ p: [0, .040, .090], n: [0, -1, 0] }, { p: [0, .010, .078], n: [0, -1, 0] }, { p: [0, .006, .040], n: [0, -1, 0] }, { p: [0, .024, .020], n: [0, -1, 0] }], .014, .008, { ...iron, back: true });
+  B.loft([[.18, .018, .018], [.196, .018, .018]].map(([z, w, h]) => six(w, h, 0, .078, z)), { ...o, mat: 'dark', cap1: true }); B.brick([0, .104, .165], [.008, .012, .012], I3, iron); B.brick([0, .104, -.055], [.022, .012, .012], I3, iron);
+  return { B, bone: 'pistol', near: 96, tris: [40, 16, 8] };
+}
+// carried in the fist: the bone sits in the closed hand, z is the way the thumb points
+function bottle() {
+  const B = sculpture(), o = { w: 'molotov', gear: 'molotov' };
+  B.loft([[-.090, .050], [-.082, .070], [.030, .070], [.066, .034], [.112, .030], [.120, .036]].map(([z, w]) => six(w, w, 0, 0, z)), { ...o, mat: 'extra', cap0: true, cap1: true }); B.loft([[-.050, .074], [.010, .074]].map(([z, w]) => six(w, w, 0, 0, z)), { ...o, mat: 'bone' });
+  B.brick([0, .006, .150], [.030, .026, .070], euler([.2, 0, 0]), { ...o, mat: 'bone', tone: .9 }); return { B, bone: 'molotov', near: 60, tris: [32, 14, 6] };
+}
+function clockBomb() {
+  const B = sculpture(), o = { w: 'clock', gear: 'clock' };
+  for (const x of [-.024, .024]) for (const y of [-.018, .030]) B.loft([-.105, .105].map(z => six(.046, .046, x, y, z)), { ...o, mat: 'spare', cap0: true, cap1: true }); B.brick([0, .006, .0], [.106, .106, .030], I3, { ...o, mat: 'dark' });
+  B.loft([.058, .092].map(y => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i / 8 * TAU) * .050, y, -Math.sin(i / 8 * TAU) * .050])), { ...o, mat: 'metal', cap1: true }); B.brick([0, .094, .0], [.060, .004, .060], I3, { ...o, mat: 'bone' }); for (const s of [-1, 1]) B.brick([s * .030, .078, .058], [.030, .030, .024], I3, { ...o, mat: 'metal' });
+  return { B, bone: 'clock', near: 90, tris: [40, 16, 8] };
+}
+function medkit() {
+  const B = sculpture(), o = { w: 'medkit', gear: 'medkit' };
+  B.brick([0, -.110, .0], [.110, .170, .250], I3, { ...o, mat: 'bone', bevel: .012 }); B.brick([0, -.012, .0], [.024, .022, .110], I3, { ...o, mat: 'dark' }); for (const s of [-1, 1]) { B.brick([s * .056, -.110, 0], [.006, .036, .110], I3, { ...o, mat: 'extra' }); B.brick([s * .056, -.110, 0], [.006, .110, .036], I3, { ...o, mat: 'extra' }); }
+  return { B, bone: 'medkit', near: 60, tris: [30, 14, 6] };
 }
 function hammer() {
   const B = sculpture(), o = { w: 'hammer', gear: 'hammer' };
@@ -281,7 +327,7 @@ function sack() {
   B.brick([.10, -.16, -.170], [.13, .12, .016], frameOf([.25, .05, -1]), { ...o, mat: 'extra', noBack: true });                 // a patch
   return { B, bone: 'sack', near: 84, tris: [56, 24, 10] };
 }
-const GEAR = [rifle(), hammer(), spade(), sack()];
+const GEAR = [rifle(), hammer(), spade(), sack(), shotgun(), smg(), pistol(), bottle(), clockBomb(), medkit()];
 for (const g of GEAR) { const R = rig.bindRot(g.bone), o = at[g.bone]; for (const q of g.B.pieces) q.P = q.P.map(p => add(o, rot(R, p))); }
 
 // ---------- clothes that several people wear ----------
@@ -534,7 +580,7 @@ function hand(P, S, c, f, th, pole) { const y = mul(norm(f), -1), z = norm(sub(t
 function hold(P, name, O, R) { const h = P.where(name === 'sack' ? 'chest' : 'handR'), i = rinv(h.r), d = rig.defs[rig.idx[name]][2], p = sub(rot(i, sub(O, h.t)), d); P[name].m = rmul(i, R); [P[name].px, P[name].py, P[name].pz] = p; }
 // how the rifle hangs in one hand: level, held where it is in balance
 const TRAIL = euler([0.10, 0, 0]), TRAILP = mul(rot(TRAIL, [0, 0.050, 0.215]), -1);
-const trail = P => { P.gun.m = TRAIL; [P.gun.px, P.gun.py, P.gun.pz] = TRAILP; };
+const trail = P => { P.pistol.py = .050; P.pistol.pz = .215;   /* the pistol stays in the fist, the long guns are carried by the middle */ P.gun.m = TRAIL; [P.gun.px, P.gun.py, P.gun.pz] = TRAILP; };
 const body = (P, q) => { [P.hips.px, P.hips.py, P.hips.pz] = q.hips || [0, 0, 0]; for (const [b, k] of [['hips', 'hr'], ['spine', 'sp'], ['chest', 'ch'], ['neck', 'nk'], ['head', 'hd']]) if (q[k]) [P[b].x, P[b].y, P[b].z] = q[k]; };
 const arms = (P, L, R) => { [P.armL.x, P.armL.y, P.armL.z, P.foreL.x] = L; [P.armR.x, P.armR.y, P.armR.z, P.foreR.x] = R; P.handL.x = -0.08; P.handR.x = -0.10; };
 
@@ -579,9 +625,9 @@ clip('carryBox', 1.10, true, 22, (t, P) => { const c = TAUc(t), bob = -Math.cos(
 const GF = norm([.10, -.36, .93]), GT = [0, .93, .36], LF = norm([-.80, .30, .50]), LT = [.60, 0, .80];
 const AIM = { hips: [.005, -.045, .0], hr: [.05, -.52, 0], sp: [.05, -.08, 0], ch: [.06, -.06, .02], hd: [.10, .02, .15], O: [-.084, 1.432, .285], G: [0, 0, 0], L: [.125, .20, .22, 0], R: [-.150, -.175, -.80, 0], free: 0, H: [-.10, 1.40, .20], Hf: [.1, -.36, .93], Ht: [0, .93, .36], slide: 0, eR: [-.95, -.62, -.15], eL: [.30, -1, .05] };
 function gunPose(P, q) {
-  body(P, q); foot(P, 'L', q.L[0], q.L[1], { yaw: q.L[2], pitch: q.L[3] }); foot(P, 'R', q.R[0], q.R[1], { yaw: q.R[2], pitch: q.R[3] });
+  P.pistol.py = P.pistol.pz = 0; body(P, q); foot(P, 'L', q.L[0], q.L[1], { yaw: q.L[2], pitch: q.L[3] }); foot(P, 'R', q.R[0], q.R[1], { yaw: q.R[2], pitch: q.R[3] });
   P.head.world = euler(q.hd); P.neck.x = .22; P.neck.y = -(q.hr[1] + q.sp[1] + q.ch[1]) * .45; const G = euler(q.G), at2 = p => add(q.O, rot(G, p));
-  hand(P, 'L', at2([.002, .036, .215 + q.slide]), rot(G, LF), rot(G, LT), q.eL); hand(P, 'R', mix(q.O, q.H, q.free), mix(rot(G, GF), q.Hf, q.free), mix(rot(G, GT), q.Ht, q.free), q.eR); hold(P, 'gun', q.O, G);
+  if (q.two) hand(P, 'L', at2([.020, -.016, .024]), rot(G, norm([-.80, .05, .60])), rot(G, norm([.10, .85, .50])), q.eL); else hand(P, 'L', at2([.002, .036, .215 + q.slide]), rot(G, LF), rot(G, LT), q.eL); hand(P, 'R', mix(q.O, q.H, q.free), mix(rot(G, GF), q.Hf, q.free), mix(rot(G, GT), q.Ht, q.free), q.eR); hold(P, 'gun', q.O, G);
 }
 const breathe = (q, t, k = 1) => ({ ...q, O: add(q.O, [.0015 * k * TAUs(t), .0035 * k * TAUs(t + .15), 0]), ch: add(q.ch, [.010 * k * TAUs(t), 0, 0]), hd: add(q.hd, [.004 * TAUs(t + .3), 0, 0]) });
 clip('aim', 3, true, 8, (t, P) => gunPose(P, breathe(AIM, t)));
@@ -593,6 +639,15 @@ const LOW = { ...AIM, hr: [.05, -.40, 0], hd: [.34, -.10, .06], O: [-.130, 1.235
 clip('reload', 1.8, false, 24, (t, P) => gunPose(P, keyed(t, [[0, AIM], [.13, { ...LOW }], [.20, far({ H: bolt, Hf: [.45, .1, .9], Ht: [.2, 1, .1] })], [.28, far({ H: add(bolt, [.0, .03, -.10]), Hf: [.45, .2, .9], Ht: [.2, 1, 0], G: [-.36, .30, .20] }), 'out'],
   [.42, far({ H: [-.195, .965, .115], Hf: [.35, -.9, .3], Ht: [.2, .3, 1], hd: [.42, -.35, .06], hr: [.08, -.34, 0] })], [.48, far({ H: [-.195, .945, .125], Hf: [.35, -.9, .3], Ht: [.2, .3, 1], hd: [.42, -.30, .06], hr: [.08, -.34, 0] })], [.62, far({ H: [-.150, 1.395, .300], Hf: [.35, -.55, .75], Ht: [.6, .6, .2] })], [.69, far({ H: [-.145, 1.345, .305], Hf: [.35, -.65, .7], Ht: [.6, .6, .2], O: [-.130, 1.215, .235] }), 'in'],
   [.77, far({ H: add(bolt, [.0, .03, -.09]), Hf: [.45, .2, .9], Ht: [.2, 1, 0] })], [.83, far({ H: add(bolt, [.0, 0, .02]), Hf: [.45, .0, .9], Ht: [.2, 1, 0], G: [-.27, .30, .32] }), 'in'], [.90, { ...LOW, O: [-.115, 1.30, .25], G: [-.15, .15, .15], hd: [.22, -.04, .13] }], [1, AIM]])));
+// the pistol in both hands. The game takes these by itself for everybody who holds one (puppet.ts)
+const PAIM = { ...AIM, two: 1, hr: [.05, -.16, 0], sp: [.05, -.04, 0], ch: [.06, -.02, 0], hd: [.08, .02, .02], O: [-.020, 1.425, .430], L: [.110, .16, .16, 0], R: [-.130, -.120, -.45, 0], eR: [-.75, -1, -.1], eL: [.75, -1, -.1] }, PDOWN = { ...PAIM, hips: [.005, -.055, -.05], hr: [.18, -.16, 0], sp: [.14, -.04, 0], ch: [.14, -.02, 0], hd: [.42, .02, .02], O: [-.020, 1.235, .455], G: [.436, 0, 0] }, PLOW = { ...PAIM, hd: [.30, -.02, .02], O: [-.030, 1.250, .300], G: [-.45, .10, .20] };
+clip('aim_p', 3, true, 8, (t, P) => gunPose(P, breathe(PAIM, t)));
+clip('aimWalk_p', .96, true, 24, (t, P) => { const bob = -Math.cos((t - .06) * 2 * TAU); gunPose(P, { ...PAIM, hips: [.018 * TAUc(t - .30), -.070 + .009 * bob, .02], O: [-.020 + .006 * TAUc(t - .3), 1.400 + .008 * bob, .435] }); legs(P, t, { front: .25, back: .25, part: .62, lift: .05, x: .085, yaw: .12, toe: .40, kick: .5, heel: .16 }); });
+clip('aimDown_p', 3, true, 8, (t, P) => gunPose(P, breathe(PDOWN, t)));
+clip('shoot_p', .18, false, 50, (t, P) => { const k = t <= 0 ? 0 : t < .24 ? t / .24 : Math.max(0, 1 - (t - .24) / .76) ** 1.7; gunPose(P, { ...PAIM, O: add(PAIM.O, [0, .022 * k, -.030 * k]), G: [-.20 * k, 0, 0], ch: add(PAIM.ch, [-.04 * k, 0, 0]) }); });
+clip('reload_p', 1.8, false, 24, (t, P) => gunPose(P, keyed(t, [[0, PAIM], [.18, PLOW], [.55, { ...PLOW, G: [-.55, .16, .34] }], [.80, PLOW], [1, PAIM]])));
+// a bottle, a bomb or a bag held up in front
+clip('holdUp', 3, true, 8, (t, P) => { stand(P, t); hand(P, 'R', [-.200, 1.235 + .004 * TAUs(t), .330], [.30, .10, .95], [.05, 1, .10], [-.6, -1, -.4]); });
 const BACK = { ...AIM, hips: [-.02, -.075, -.07], hr: [.02, -.80, 0], sp: [.02, -.18, 0], ch: [.0, -.16, 0], hd: [.08, .0, .05], O: [-.235, 1.235, .070], G: [-1.05, .35, 0], L: [.12, .20, .22, 0], R: [-.15, -.20, -.80, 0], eR: [-1, -.3, -.6], eL: [.4, -1, .2] };
 const HIT = { ...AIM, hips: [.02, -.085, .10], hr: [.16, .22, 0], sp: [.10, .16, 0], ch: [.10, .18, 0], hd: [.10, .05, .0], O: [-.060, 1.335, .455], G: [-2.05, .22, 0], L: [.12, .20, .22, 0], R: [-.15, -.16, -.55, .45], eR: [-1, -.1, 0], eL: [.7, -.8, .2] };
 clip('melee', .5, false, 30, (t, P) => gunPose(P, keyed(t, [[0, AIM], [.30, BACK, 'out'], [.52, HIT, 'in'], [.62, { ...HIT, O: add(HIT.O, [.01, .02, .02]) }], [1, AIM]])));

@@ -59,7 +59,7 @@ function build(s, kind, spot = null) {
 const takeDown = (s, q) => { E.giveBack(s, E.refund(q), 1); s.structs = s.structs.filter(b => b !== q); };
 const fall = (s, q) => { s.structs = s.structs.filter(b => b !== q); s.lost = [{ ...q, hp: 0 }, ...(s.lost ?? [])]; };   // as the night does it: the newest first
 const withBase = (seed, diff = 'normal') => { const s = E.newGame(seed, diff); s.structs = startingBase(() => s.nextId++); return s; };
-const quiet = s => { E.setScouts(s, { auto: false, limit: 2, want: 'need' }); for (const k of ['molotov', 'clock', 'medkit']) E.setKeep(s, k, 0); s.queue = []; return s; };   // nobody goes out, nothing is refilled
+const quiet = s => { E.setScouts(s, { auto: false, limit: 2, want: 'need' }); s.queue = []; return s; };   // nobody goes out, nothing is refilled
 
 // ---- Promise 1: who does what ----
 // Whoever has the trade comes first, others only help when no one with the trade is free, and without work everybody rests.
@@ -91,7 +91,7 @@ function whoDoesWhat() {
   }
   assert(helped > 300 && alone > 300);
   // Alone with every work to do, the carpenter, the mechanic and the farmer each take their own
-  { const s = quiet(withBase(3)); s.people.length = 3; s.stock.food = 9; ['farmer', 'mechanic', 'carpenter'].forEach((k, i) => { Object.assign(s.people[i], { role: k, task: 'auto' }); }); s.structs.find(b => b.kind === 'gate').hp = 100; E.craft(s, 'molotov'); E.planWork(s); assert.deepEqual(s.people.map(p => p.job), ['farm', 'craft', 'repair']); }
+  { const s = quiet(withBase(3)); s.people.length = 3; s.stock.food = 9; ['farmer', 'mechanic', 'carpenter'].forEach((k, i) => { Object.assign(s.people[i], { role: k, task: 'auto' }); }); s.structs.find(b => b.kind === 'gate').hp = 100; s.queue.push({ recipe: 'molotov', work: 1 }); E.planWork(s); assert.deepEqual(s.people.map(p => p.job), ['farm', 'craft', 'repair']); }
   // A day in the life: they work, they finish, they rest. Nobody is stuck in a job
   for (let i = 0; i < 60; i++) {
     const s = quiet(withBase(i)); for (const b of s.structs.filter(q => q.kind === 'wall').slice(0, 12)) b.hp = 180; const seen = new Set(); let done = false;
@@ -237,11 +237,11 @@ function anyStep() {
 
 // ---- Promise 7: games saved by older versions ----
 function oldSaves() {
-  const live = (text, what) => { const s = E.load(text); assert(s, what + ' does not load'); check(s); assert(s.scouts && s.keep && s.gate === false, what + ' has no plans'); const team = s.people.filter(p => p.task === 'scout').length; assert(s.people.length < 2 || team >= 1 && team <= 4, what + ' has no scout team'); assert.equal(E.save(E.load(E.save(s))), E.save(s)); if (!s.structs.length) s.structs = startingBase(() => s.nextId++); for (let d = 0; d < 3; d++) { if (s.phase === 'day') { events(E.tickDay(s, 12)); events(E.endDay(s)); } E.startDay(s, night(s, { kills: 50, guardKills: 50 })); check(s); s.stock.food += 10; } return s; };
+  const live = (text, what) => { const s = E.load(text); assert(s, what + ' does not load'); check(s); assert(s.scouts && s.gate === false, what + ' has no plans'); const team = s.people.filter(p => p.task === 'scout').length; assert(s.people.length < 2 || team >= 1 && team <= 4, what + ' has no scout team'); assert.equal(E.save(E.load(E.save(s))), E.save(s)); if (!s.structs.length) s.structs = startingBase(() => s.nextId++); for (let d = 0; d < 3; d++) { if (s.phase === 'day') { events(E.tickDay(s, 12)); events(E.endDay(s)); } E.startDay(s, night(s, { kills: 50, guardKills: 50 })); check(s); s.stock.food += 10; } return s; };
   const real = JSON.parse(readFileSync(new URL('./lab/oldsave.json', import.meta.url), 'utf8')); assert(real.length >= 2);
-  real.forEach((o, i) => { assert(!o.arm && !o.scouts && !o.keep && !o.lost, 'this is not an old save'); live(JSON.stringify(o), 'real old save ' + i); });
+  real.forEach((o, i) => { assert(!o.arm && !o.scouts && !o.lost, 'this is not an old save'); live(JSON.stringify(o), 'real old save ' + i); });
   const s = busyDay(4); s.gate = false; E.tickDay(s, 3.3); const text = E.save(s);
-  const cuts = { arm: o => delete o.arm, keep: o => delete o.keep, scouts: o => { delete o.scouts; for (const p of o.people) delete p.task; }, lost: o => delete o.lost, gate: o => delete o.gate, task: o => { for (const p of [...o.people, ...o.visitors]) if (p.task !== 'scout') delete p.task; }, eco: o => delete o.eco, 'eco.care': o => delete o.eco.care, 'eco.told': o => delete o.eco.told, 'eco.open': o => { o.eco.open = true; }, lvl: o => { for (const b of [...o.structs, ...(o.lost ?? [])]) b.lvl = 9; } };
+  const cuts = { arm: o => delete o.arm, keep: o => { o.keep = { molotov: 2, clock: 1, medkit: 1 }; }, scouts: o => { delete o.scouts; for (const p of o.people) delete p.task; }, lost: o => delete o.lost, gate: o => delete o.gate, task: o => { for (const p of [...o.people, ...o.visitors]) if (p.task !== 'scout') delete p.task; }, eco: o => delete o.eco, 'eco.care': o => delete o.eco.care, 'eco.told': o => delete o.eco.told, 'eco.open': o => { o.eco.open = true; }, lvl: o => { for (const b of [...o.structs, ...(o.lost ?? [])]) b.lvl = 9; } };
   for (const [k, f] of Object.entries(cuts)) { const o = JSON.parse(text); f(o); live(JSON.stringify(o), 'a save without ' + k); }
   { const o = JSON.parse(text); for (const f of Object.values(cuts)) if (o.eco || !/eco/.test(String(f))) f(o); live(JSON.stringify(o), 'a save without anything new'); }
   { const o = JSON.parse(text); while (o.people.length < 7) o.people.push({ ...o.people[0], id: 900 + o.people.length, name: 'Test ' + o.people.length, job: 'rest' }); for (const p of o.people) p.task = 'scout'; const g = E.load(JSON.stringify(o)); assert.equal(g.people.filter(p => p.task === 'scout').length, 4); }
@@ -291,7 +291,7 @@ function oddCalls() {
   no(E.craft(s, 'arms2')); assert(s.people.some(p => p.job === 'craft'), 'work on the bench and nobody goes there');
   for (const x of [0, -1, NaN, undefined]) assert.deepEqual(E.tickDay(s, x), []);
   E.tickDay(s, 1e-12); E.tickDay(s, 1e9); assert.equal(s.hour, 19); check(s);
-  assert(s.molotov > 2 && s.weapons.includes('smg'));
+  assert(s.weapons.includes('smg'));
   no(E.sendTrip(s, 'store', [a]));
   E.endDay(s); assert.deepEqual(E.endDay(s), []); assert.deepEqual(E.tickDay(s, 1), []);
   no(E.sendTrip(s, 'timber', [a])); no(E.setTask(s, a, 'rest')); no(E.improve(s, s.structs[0].id));
@@ -332,7 +332,7 @@ function oddCalls() {
   // A new night starts in the morning: teams that left still use the afternoon
   s = quiet(E.newGame(4, 'normal')); E.sendTrip(s, 'garage', [1, 2]); assert(E.endDay(s).some(e => e.kind === 'back')); assert.equal(s.hour, 19);
   // Bad saves
-  const good = E.save(s), may = ['town', 'eco', 'arm', 'keep', 'scouts', 'lost', 'gate'];   // these can be put right
+  const good = E.save(s), may = ['town', 'eco', 'arm', 'scouts', 'lost', 'gate'];   // these can be put right
   for (const text of ['', '{', 'null', '[]', '5', '"x"', '{}', '{"version":1}', good.slice(0, -5), good.replace('"version":1', '"version":2')]) assert.equal(E.load(text), null);
   for (const key of Object.keys(JSON.parse(good))) for (const bad of [undefined, null, -1, 'x', [null], { a: 1 }]) {
     const o = JSON.parse(good); o[key] = bad; const l = E.load(JSON.stringify(o));
@@ -345,9 +345,10 @@ function oddCalls() {
   { const o = JSON.parse(good); o.nextId = 2; o.people[0].hp = 0; const l = E.load(JSON.stringify(o)); assert(l && l.people.every(p => p.id < l.nextId && p.hp >= 1)); }
   for (const x of [undefined, null, 5, {}, '['.repeat(1e5), '{"__proto__":1}']) assert.equal(E.load(x), null);
   // Plans full of nonsense are straightened out, not believed
-  { const g = E.newGame(3, 'normal'); E.setScouts(g, { auto: 1, limit: 77, want: 'gold' }); assert.deepEqual(g.scouts, { auto: true, limit: 5, want: 'need' }); E.setScouts(g, {}); assert.deepEqual(g.scouts, { auto: false, limit: 1, want: 'need' }); E.setArm(g, { auto: 0, want: { shell: -3, light: 2.7, heavy: 'x' } }); assert.deepEqual(g.arm, { auto: false, want: { shell: 0, light: 2, heavy: 0 } }); E.setArm(g, {}); E.setKeep(g, 'molotov', 400); assert.equal(g.keep.molotov, 9); E.setKeep(g, 'gold', 4); assert(!('gold' in g.keep)); }
+  { const g = E.newGame(3, 'normal'); E.setScouts(g, { auto: 1, limit: 77, want: 'gold' }); assert.deepEqual(g.scouts, { auto: true, limit: 5, want: 'need' }); E.setScouts(g, {}); assert.deepEqual(g.scouts, { auto: false, limit: 1, want: 'need' }); E.setArm(g, { auto: 0, want: { shell: -3, light: 2.7, heavy: 'x' } }); assert.deepEqual(g.arm, { auto: false, want: { shell: 0, light: 2, heavy: 0 } }); E.setArm(g, {}); }
   // Taken off the bench on purpose: it does not come back by itself, and cancelling never raises a wish
-  { const g = E.newGame(3, 'normal'); g.stock.chem = 60; g.molotov = 0; E.tickDay(g, 0.5); assert.equal(g.queue.filter(k => k.recipe === 'molotov').length, 2); E.cancelCraft(g, 0); assert.equal(g.keep.molotov, 1); E.tickDay(g, 0.25); assert.equal(g.queue.filter(k => k.recipe === 'molotov').length, 1); g.molotov = 8; E.craft(g, 'molotov'); E.cancelCraft(g, g.queue.length - 1); assert.equal(g.keep.molotov, 1); }
+  // bombs and bandages come for nothing, more with better buildings and more players, and only until the shelf is full
+  { const g = E.newGame(3, 'normal'); assert.deepEqual(E.gifts(g), { molotov: 0, clock: 0, medkit: 1 }); assert(E.canCraft(g, 'molotov') && E.canCraft(g, 'clock') && E.canCraft(g, 'medkit')); const put = (kind, lvl) => g.structs.push({ id: g.nextId++, kind, x: 100, y: 100, rot: 0, hp: 100, lvl }); put('armoury', 1); put('clinic', 2); assert.deepEqual(E.gifts(g), { molotov: 2, clock: 1, medkit: 3 }); g.mates = [{ no: 1, id: 2, name: '' }, { no: 2, id: 3, name: '' }]; assert.deepEqual(E.gifts(g), { molotov: 4, clock: 3, medkit: 5 }); g.mates = []; g.molotov = 7; g.clock = 20; const stock = { ...g.stock }, kits = g.medkit; assert.deepEqual(E.gifts(g), { molotov: 1, clock: 0, medkit: 3 }); E.endDay(g); assert.deepEqual([g.molotov, g.clock, g.medkit], [8, 20, kits + 3]); assert(g.stock.chem >= stock.chem); }
   // The town keeps its number while the dice roll on, also in games from before it had one
   { const a = E.newGame(77, 'normal'), n = a.town; for (let i = 0; i < 30; i++) E.tickDay(a, 0.5); assert.equal(a.town, n); assert.notEqual(a.seed, n); const b = E.load(E.save(a)); assert.equal(b.town, n); const c = JSON.parse(E.save(a)); delete c.town; assert.equal(E.load(JSON.stringify(c)).town, a.seed); }
   // Two players: each one counts their own, and whoever dies gets somebody else than the other
@@ -403,7 +404,7 @@ function fuzz(games) {
         case 10: { const l = E.load(before); assert(l, 'own save refused'); assert.equal(E.save(l), before); s = l; break; }
         case 11: if (r() < 0.25) { if (s.phase === 'day') events(E.endDay(s)); if (r() < 0.7) { const rep = E.startDay(s, roughNight(s, r, 1)); for (const l of rep.lines) assert(sentence(l), l); } } else for (const p of s.people) if (r() < 0.1) p.hp = 1 + n(p.maxHp); break;
         case 12: E.setScouts(s, { auto: r() < 0.8, limit: 1 + n(5), want: any(['need', ...RES]) }); E.setArm(s, { auto: r() < 0.5, want: { shell: n(9), light: n(9), heavy: n(9) } }); s.gate = r() < 0.5; break;
-        case 13: E.setKeep(s, any(['molotov', 'clock', 'medkit']), n(6)); if (s.lost?.length && r() < 0.2) E.forget(s, any(s.lost).id); break;
+        case 13: if (s.lost?.length && r() < 0.2) E.forget(s, any(s.lost).id); break;
       }
       check(s); why(E.scoutsWhy(s));
       if (s.phase === 'day' && s.people.length > 1) for (const place of PLACE_ORDER) { const f = E.forecast(s, place, [s.people[0].id]); if (typeof f !== 'string') assert(f.lost >= 0 && f.lost <= f.hurt && f.hurt < 1 && f.back > s.hour && f.back <= 21); }

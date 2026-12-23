@@ -1,8 +1,8 @@
 // Every screen of the game. HTML and SVG built in code, CSS at the end of the icons. Prefix: ui.
 // By day: printed civil-defence forms. By night: bare BONE marks. See STYLE.md.
-import type { Actions, AmmoId, ArmPlan, ArmView, Cost, DayInfo, Difficulty, DirectorMode, DirectorView, GameState, Hud, JobId, KeepId, LinkView, MorningReport, NightResult, Person, PlaceId, RecipeId, ResId, ScoutPlan, Settings, Stock, Struct, StructKind, TaskId, TogetherView, TownView, TripForecast, Ui, UpgradeId } from './types.ts';
+import type { Actions, AmmoId, ArmPlan, ArmView, Cost, DayInfo, Difficulty, DirectorMode, DirectorView, GameState, Hud, Gifts, JobId, LinkView, MorningReport, NightResult, Person, PlaceId, RecipeId, ResId, ScoutPlan, Settings, Stock, Struct, StructKind, TaskId, TogetherView, TownView, TripForecast, Ui, UpgradeId } from './types.ts';
 import { BUILD_ORDER, DAY_END, DAY_START, HURT_LIMIT, LAST_NIGHT, LEVELS, PLACES, PLACE_ORDER, RECIPES, RECIPE_ORDER, RES_NAMES, ROLES, START, STRUCTS, TRAITS, WEAPONS } from './data.ts';
-import { armView, ecoArmPlan, ecoKeepPlan, ecoScoutPlan, improveCost, refund, scoutsNext, workLeft } from './economy.ts';
+import { armView, ecoArmPlan, ecoScoutPlan, improveCost, refund, scoutsNext, workLeft } from './economy.ts';
 
 // ---------------------------------------------------------------- icons
 // Solid pictograms on a 24 px grid. "s:" = drawn as a line. Weapons are 48 x 18.
@@ -143,18 +143,17 @@ const uiMany = (n: number, one: string, many: string): string => n + ' ' + (n ==
 const uiRES: ResId[] = ['wood', 'scrap', 'food', 'chem', 'parts'];
 const uiAMMO: AmmoId[] = ['shell', 'light', 'heavy'];
 const uiROUNDS: Record<AmmoId, string> = { shell: 'shells', light: 'light', heavy: 'heavy' };
-const uiKEEP: KeepId[] = ['molotov', 'clock', 'medkit'];
 const uiJobs: Record<JobId, string> = { rest: 'Resting', farm: 'In the garden', craft: 'Crafting', repair: 'Repairing', trip: 'Out' };
 // the six orders. text = what they do with it, in one line
 const uiTasks: { id: TaskId; icon: string; name: string; text: string }[] = [{ id: 'auto', icon: 'auto', name: 'By itself', text: 'Finds work alone and rests when there is none.' }, { id: 'rest', icon: 'rest', name: 'Rest', text: 'Rests all day, whatever there is to do.' }, { id: 'farm', icon: 'farm', name: 'Garden', text: 'Only the garden. Rests when it is done for today.' }, { id: 'craft', icon: 'craft', name: 'Craft', text: 'Only the bench. Rests when nothing is on it.' }, { id: 'repair', icon: 'repair', name: 'Repair', text: 'Only repairs. Rests when everything is whole.' }, { id: 'scout', icon: 'trip', name: 'Scouts', text: 'Goes out with the scout team, helps at home in between.' }];
 // what a building does, for its card. Only where the text of the build tile speaks of the first level
-const uiDoes: Partial<Record<StructKind, string>> = { armoury: 'Makes free ammunition every evening.', shop: 'The bench works faster in here. Guns and upgrades can only be made in a workshop.', bunk: 'More beds, so more people can stay.', clinic: 'Everybody heals faster.', gen: 'Power for floodlights and sentry guns. Protect it.' };
+const uiDoes: Partial<Record<StructKind, string>> = { armoury: 'Makes free ammunition and bombs every evening.', shop: 'The bench works faster in here. Guns and upgrades can only be made in a workshop.', bunk: 'More beds, so more people can stay.', clinic: 'Everybody heals faster, and first-aid kits are packed every evening.', gen: 'Power for floodlights and sentry guns. Protect it.' };
 const uiGO = 8;   // the hour at which the scout team leaves, ECO_GO in economy.ts
 const uiMood = (m: number): string => m < 20 ? 'About to leave' : m < 40 ? 'Low' : m < 65 ? 'Steady' : m < 85 ? 'Good' : 'High';
 const uiDanger = ['', 'Quiet', 'Careful', 'Risky', 'Dangerous', 'A gamble'];
 // Shown under Controls. The game has to use the same keys.
 export const uiControls: { night: [string, string][]; day: [string, string][] } = {
-  night: [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, pull yourself up'], ['Left mouse', 'Shoot, throw, use'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['V', 'Shove them back'], ['E', 'Hold: repair, help somebody up. Tap: climb the roof or a tower'], ['1 to 4', 'Guns. Q takes the last one'], ['5  6  7', 'Petrol bomb, clock bomb, first aid'], ['C', 'Call your guards to the side you look at'], ['F', 'Torch'], ['F3', 'Look into the head of the director'], ['Esc', 'Menu. Alone it stops the game']],
+  night: [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, pull yourself up'], ['Left mouse', 'Shoot, throw, use'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['X', 'Shove them back'], ['E', 'Hold: repair, help somebody up. Tap: climb the roof or a tower'], ['1 to 4', 'Guns. Q takes the last one'], ['5  6  7', 'Petrol bomb, clock bomb, first aid'], ['C', 'Tap: your guards cover the side you look at. Hold: more orders'], ['F', 'Torch'], ['F3', 'Look into the head of the director'], ['Esc', 'Menu. Alone it stops the game']],
   day: [['W A S D', 'Move over the post'], ['Wheel', 'Closer, further, up to the whole town'], ['M', 'Town from above and back'], ['Q  E', 'Turn the view'], ['Left mouse', 'Build, drag for a row of walls. Click a building to change, move or improve it'], ['R', 'Turn the piece'], ['Right mouse', 'Let go of the piece. Hold it to move the view'], ['Space', 'Stop the clock'], ['1  3', 'Slow, fast'], ['Esc', 'Menu. Alone it stops the game']],
 };
 
@@ -306,6 +305,8 @@ const uiCss = `
 .ui-nco{display:flex;align-items:center;gap:10u;font-size:17u;margin-bottom:8u}.ui-nco .ui-ic{width:23u;height:23u;margin:0 5u}.ui-nco .ui-nbar{width:118u;height:7u}.ui-nco.ui-low{color:var(--red)}.ui-nopow{display:flex;align-items:center;gap:15u;color:var(--red);font-size:19u;font-weight:700;margin-left:5u}.ui-nopow .ui-ic{width:23u;height:23u}
 .ui-guards{display:flex;flex-direction:column;gap:3u;margin-bottom:10u}.ui-gd{display:grid;grid-template-columns:17u 92u 60u auto;gap:9u;align-items:center;font-size:16u;height:22u;padding-left:5u;width:max-content}.ui-gd>.ui-ic{width:13u;height:13u}.ui-gd .ui-nbar{height:5u}.ui-gd>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-stretch:80%}.ui-gd.ui-weak .ui-nbar i{background:var(--red)}
 .ui-gd.ui-low{background:var(--red);height:30u;font-size:19u;font-weight:700;padding-right:12u;-webkit-text-stroke:0;color:#fff4dc;margin:3u 0;animation:ui-ring .8s infinite}.ui-gd.ui-low .ui-ic{stroke:none}.ui-gd.ui-dead{opacity:.6;text-decoration:line-through}.ui-gd.ui-dead .ui-ic,.ui-gd.ui-dead .ui-nbar{visibility:hidden}.ui-gd em:empty{display:none}
+.ui-wheel{position:absolute;left:50%;top:50%;font-size:19u}.ui-wheel>b{position:absolute;transform:translate(-50%,-50%);font-size:23u;white-space:nowrap}.ui-whi{position:absolute;display:flex;align-items:center;gap:9u;white-space:nowrap;padding:9u 15u;background:rgba(21,24,26,.82);color:var(--bone)}.ui-whi .ui-ic{width:23u;height:23u}.ui-whi.ui-sel{background:var(--amber);color:var(--ink)}
+.ui-gift{display:flex;align-items:center;gap:10u;padding:5u 0}.ui-gift .ui-ic{width:22u;height:22u}.ui-gift small{margin-left:auto}
 .ui-nright{position:absolute;right:34u;bottom:28u;display:flex;flex-direction:column;align-items:flex-end;gap:11u}.ui-wpn{display:flex;align-items:flex-end;gap:22u;font-size:17u}.ui-wpn>div:first-child{display:flex;flex-direction:column;align-items:flex-end;gap:5u}.ui-wpn .ui-gun{width:118u;height:44u}.ui-mags{display:flex;align-items:baseline;gap:9u;min-width:130u;justify-content:flex-end}.ui-resv{font-size:24u;font-stretch:80%}.ui-low{color:var(--red)}
 .ui-rl2{width:252u;height:7u!important}.ui-slots,.ui-thrs{display:flex;gap:16u;align-items:center}.ui-slot,.ui-thr{display:flex;align-items:center;gap:5u;padding-bottom:4u;border-bottom:3u solid transparent}.ui-slot .ui-ic{width:46u;height:18u}.ui-slot small,.ui-thr small{font-size:14u}.ui-slot:not(.ui-sel){opacity:.72}.ui-slot.ui-sel,.ui-thr.ui-sel{border-color:var(--amber);color:var(--amber)}.ui-slot.ui-low{color:var(--red)}.ui-thr .ui-ic{width:23u;height:23u}.ui-thr b{font-size:21u}.ui-thr.ui-none{opacity:.45}
 .ui-nclk{display:flex;align-items:center;gap:18u;font-size:21u}.ui-nclk .ui-sunl{width:150u;background:rgba(232,220,192,.45)}.ui-nclk .ui-sundone{background:var(--bone)}.ui-nclk .ui-sunm{width:20u;height:20u;margin:-10u}.ui-nclk>.ui-ic{width:23u;height:23u}.ui-nkil{display:flex;gap:7u;align-items:center;font-size:19u}
@@ -522,7 +523,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   type Tab = 'build' | 'craft' | 'town' | ''; let S: GameState | null = null, I: DayInfo | null = null, openId = 0, tab: Tab = 'build', wasDay = 0;
   // what was just asked for counts until the answer is there: on the friend's computer that takes a moment, and two quick clicks must count twice
   const hope = <T,>(): { ask(v: T): T; now(v: T): T } => { let want: T | null = null, till = 0; return { ask: v => { want = v; till = performance.now() + 1200; return v; }, now: v => { if (want !== null && (performance.now() > till || JSON.stringify(v) === JSON.stringify(want))) want = null; return want ?? v; } }; };
-  const armH = hope<ArmPlan>(), keepH = hope<Record<KeepId, number>>(), scoutH = hope<ScoutPlan>(), gateH = hope<boolean>();
+  const armH = hope<ArmPlan>(), scoutH = hope<ScoutPlan>(), gateH = hope<boolean>();
   // a box to tick, and minus and plus around a number
   const tick = (text: string, click: () => void): HTMLButtonElement => { const b = uiBtn('tick', () => { act.sound('click'); click(); refresh(); }, uiEl('span.tbox', uiIcon('check')), uiEl('span', text)); b.setAttribute('role', 'checkbox'); return b; }, upTick = (b: HTMLElement, on: boolean): void => { uiCl(b, 'sel', on); if (uiNew(b, 'ac', on)) b.setAttribute('aria-checked', String(on)); };
   const stepRow = (icon: string, name: string, step: (d: -1 | 1) => void, ...more: UiKid[]): { e: HTMLElement; n: HTMLElement; box: HTMLElement; less: HTMLButtonElement; plus: HTMLButtonElement } => {
@@ -591,7 +592,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const upBuildText = (): void => {
     const t = I ? I.tool : null, n = I ? I.hand : 0, k = n ? null : peek || (t && t !== 'remove' && t !== 'move' ? t : null), d = k ? STRUCTS[k] : null, them = n > 1 ? 'them' : 'it';
     uiTx(bT, d ? d.name : n ? uiMany(n, 'piece', 'pieces') + ' in your hand' : t === 'move' ? 'Move' : t === 'remove' ? 'Remove' : 'Pick something to build');
-    uiTx(bX, d ? d.text + (d.power < 0 ? ' Needs ' + -d.power + ' power.' : '') + (d.line ? ' Drag to place a row.' : '') + (t === k ? ' The right button lets go.' : '') : n ? 'Click where ' + (n > 1 ? 'they' : 'it') + ' should stand. R turns ' + them + ', the right button puts ' + them + ' back.' : t === 'move' ? 'Click a piece or drag around several. R turns them.' : t === 'remove' ? 'Click a piece to take it down. Everything it cost comes back.' : 'Then click where it should stand. A click on a building opens its card.');
+    uiTx(bX, d ? d.text + (d.power < 0 ? ' Needs ' + -d.power + ' power.' : '') + (d.line ? ' Drag to place a row.' : '') + (t === k ? ' The right button lets go.' : '') : n ? 'Click where ' + (n > 1 ? 'they' : 'it') + ' should stand. R turns ' + them + ', the right button puts ' + them + ' back.' : t === 'move' ? 'Click a piece or drag around several. R turns them.' : t === 'remove' ? 'Click a piece, or drag a frame around many. Everything they cost comes back.' : 'Then click where it should stand. A click on a building opens its card.');
   };
   // what the night broke and what is not up again yet
   const lostT = uiEl('span'), lostX = uiBtn('x', () => { act.sound('paper'); for (const q of [...(S && S.lost || [])]) act.forget(q.id); refresh(); }, uiIcon('remove')), lostE = uiEl('div.lost', uiIcon('repair'), lostT, lostX); lostX.title = 'Do not put them up again'; lostX.setAttribute('aria-label', lostX.title);
@@ -622,7 +623,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     if (b.kind === 'farm') { const h = workLeft({ ...s, structs: [b] }).farm, w = s.people.filter(p => p.job === 'farm'), many = s.structs.filter(q => q.kind === 'farm' && q.hp > 0).length > 1; return [h < 0.01 ? 'Done for today.' : (w.length ? nameList(w) + (w.length > 1 ? ' work' : ' works') + (many ? ' in the gardens. ' : ' here. ') : 'Nobody works here right now. ') + uiMany(Math.ceil(h - 0.01), 'hour', 'hours') + ' left to do today.', false]; }
     if (b.kind === 'shop') { const q = s.queue[0]; return [q ? 'On the bench: ' + low1(RECIPES[q.recipe].name) + ', ' + workH(q.work) + ' left' + (s.queue.length > 1 ? ', ' + (s.queue.length - 1) + ' more waiting' : '') + '.' : 'Nothing is on the bench.', false]; }
     if (b.kind === 'bunk' || b.kind === 'hq') return [s.people.length + ' people, ' + uiMany(i.beds, 'bed', 'beds') + ' at the post.', s.people.length > i.beds];
-    if (b.kind === 'clinic') { const n = s.people.filter(p => p.hp < p.maxHp).length; return [n ? uiMany(n, 'person is', 'people are') + ' not well yet.' : 'Everybody is well.', false]; }
+    if (b.kind === 'clinic') { const n = s.people.filter(p => p.hp < p.maxHp).length; return [(n ? uiMany(n, 'person is', 'people are') + ' not well yet.' : 'Everybody is well.') + ' First-aid kits: ' + giftT(s, i, 'medkit') + '.', false]; }
     if (b.kind === 'gen') return [i.powerUsed > i.powerMade ? i.powerUsed + ' power is needed, only ' + i.powerMade + ' is there.' : i.powerUsed + ' of ' + i.powerMade + ' power is used.', i.powerUsed > i.powerMade];
     if (b.kind === 'turret' || b.kind === 'lamp') { let left = i.powerMade, got = false; for (const k of ['turret', 'lamp'] as const) for (const q of s.structs) if (q.kind === k && q.hp > 0 && left >= -STRUCTS[k].power) { left += STRUCTS[k].power; got = got || q === b; } return ['Uses ' + -STRUCTS[b.kind].power + ' power' + (got ? ' and gets it.' : '. There is not enough for it.'), !got]; }   // the night hands it out in this order
     return ['', false];
@@ -633,7 +634,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     uiUse(cdIc, b.kind); uiTx(cdN, d.name); uiTx(cdX, uiDoes[b.kind] || d.text); uiSt(cdHpB, 'width', Math.round(b.hp / d.hp * 100) + '%'); uiTx(cdHp, Math.ceil(b.hp) + ' / ' + d.hp); uiCl(cardP, 'hurt', b.hp < d.hp * 0.4);
     uiSh(cdLvR, !!lv); uiSh(cdGain, !!lv && b.kind !== 'armoury');   // there the list below says it
      if (lv) { cdLv.forEach((e, j) => uiCl(e, 'on1', j < l)); uiTx(cdLvT, l + ' of 3'); uiTx(cdGain, lv.gain[l - 1]); }
-    uiTx(cdNote, note); uiSh(cdNote, !!note); uiCl(cdNote, 'bad', bad); uiSh(cdGate, b.kind === 'gate'); upTick(cdGate, gateNow(s)); uiSh(armP, b.kind === 'armoury'); if (b.kind === 'armoury') upArm(s);
+    uiTx(cdNote, note); uiSh(cdNote, !!note); uiCl(cdNote, 'bad', bad); uiSh(cdGate, b.kind === 'gate'); upTick(cdGate, gateNow(s)); uiSh(armP, b.kind === 'armoury'); if (b.kind === 'armoury') { upArm(s); uiTx(armG, 'Free as well. Petrol bombs: ' + giftT(s, i, 'molotov') + '. Clock bombs: ' + giftT(s, i, 'clock') + '.'); }
     uiSh(cdUp, !!up); if (up && lv) { if (uiNew(cdCost, 'k', b.kind + l)) cdCost.replaceChildren(...mkCost(up).children); const ok = upCost(cdCost, up, s.stock); uiTx(cdUpT, lv.gain[l as 1 | 2]); uiOff(cdUpB, !ok); uiTx(cdWhy, ok ? '' : 'Needs ' + short(up, s.stock) + '.'); }
     uiSh(cdDo, b.kind !== 'hq'); uiSh(cdGive, b.kind !== 'hq'); if (uiNew(cdBack, 'k', b.kind + l)) cdBack.replaceChildren(...lootKids(refund(b)));   // the station itself stays where it is
   };
@@ -646,18 +647,19 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     const b = uiBtn('row', () => { const s = S; if (!s) return; try_(act.craft(k), cE, 'paper'); refresh(); }, uiIcon(k), uiEl('span.rn', uiEl('span', d.name), uiEl('small', d.text)), c, own, why);
     b.title = d.text + '. ' + d.work + ' hours of work for one person.'; return { k, d, b, c, own, why };
   });
-  // the bench fills these up by itself
-  const keepR = uiKEEP.map(k => { const d = RECIPES[k], c = mkCost(d.cost), st = uiEl('small'), r = stepRow(k, d.name, x => { const s = S; if (!s) return; const now = keepH.now(s.keep ?? ecoKeepPlan()), n = Math.max(0, Math.min(9, now[k] + x)); keepH.ask({ ...now, [k]: n }); act.keep(k, n); }, st, c); r.e.title = d.text + '. ' + uiMany(d.work, 'hour', 'hours') + ' of work for one person.'; return { k, d, c, st, r }; });
+  // bombs and bandages come by themselves, for nothing
+  const giftRows = (['molotov', 'clock', 'medkit'] as const).map(k => { const st = uiEl('small'); return { k, st, e: uiEl('div.gift', uiIcon(k), uiEl('span', RECIPES[k].name), st) }; }), giftT = (s: GameState, i: DayInfo, k: keyof Gifts): string => Math.floor(s[k]) + ' in store' + (i.arm.gifts[k] ? ', +' + i.arm.gifts[k] + ' tonight' : ', the shelf is full');
+  const armG = uiEl('p.note'); armP.append(armG);
   // ammunition is not crafted: the way to the armoury
   const amT = uiEl('b'), amX = uiEl('small'), amB = uiBtn('lnk', () => { const q = S && S.structs.find(b => b.kind === 'armoury' && b.hp > 0); act.sound('paper'); if (q) act.pick(q.id); else setTab('build'); refresh(); }, uiIcon('armoury'), uiEl('span', amT, amX), uiIcon('play'));
-  const craftP = uiEl('div.pane', uiEl('div.qbox', uiEl('h4', 'On the bench'), qBox, qNote), cE, amB, uiEl('div.grp', uiEl('h4', 'Always in store'), ...keepR.map(x => x.r.e)), uiEl('div.grp', uiEl('h4', 'Guns and gear'), gNote, ...crafts.map(x => x.b)));
+  const craftP = uiEl('div.pane', uiEl('div.qbox', uiEl('h4', 'On the bench'), qBox, qNote), cE, amB, uiEl('div.grp', uiEl('h4', 'Free every evening'), ...giftRows.map(x => x.e)), uiEl('div.grp', uiEl('h4', 'Guns and gear'), gNote, ...crafts.map(x => x.b)));
   const upCraft = (s: GameState, i: DayInfo): void => {
-    const shop = s.structs.some(x => x.kind === 'shop' && x.hp > 0), makers = s.people.filter(p => p.job === 'craft' && !tripOf(s, p.id)).length, keep = keepH.now(s.keep ?? ecoKeepPlan());
+    const shop = s.structs.some(x => x.kind === 'shop' && x.hp > 0), makers = s.people.filter(p => p.job === 'craft' && !tripOf(s, p.id)).length;
     // one line per place in the queue, so that a click on "cancel" always means that place
     uiList(qBox, s.queue.slice(0, 5), q => s.queue.indexOf(q) + q.recipe, q => { const f = uiEl('i'), l = uiEl('small'), n = s.queue.indexOf(q), e = uiEl('div.q', uiIcon(q.recipe), uiEl('span', RECIPES[q.recipe].name), l, uiBtn('x', () => { act.sound('paper'); act.cancelCraft(n); refresh(); }, uiIcon('remove')), uiEl('span.bar', f)); (e.children[3] as HTMLElement).title = 'Cancel, everything comes back'; uiRefs.set(e, { f, l }); return e; }, (e, q) => { const r = uiR(e), w = RECIPES[q.recipe].work; uiSt(r.f, 'width', Math.round((1 - q.work / w) * 100) + '%'); const wait = RECIPES[q.recipe].needsShop && !shop; uiTx(r.l, wait ? 'Needs a workshop' : workH(q.work)); uiCl(r.l, 'bad', wait); });
     uiTx(qNote, !s.queue.length ? 'Nothing right now.' : (s.queue.length > 5 ? s.queue.length - 5 + ' more waiting. ' : '') + (!makers ? 'Nobody is free for it right now.' : uiMany(makers, 'person is', 'people are') + ' crafting' + (shop ? ' in the workshop.' : '.')));
     const arms = s.structs.some(b => b.kind === 'armoury' && b.hp > 0), night = rounds(i.arm); uiTx(amT, !arms ? 'No armoury' : night ? 'Tonight ' + night : 'No ammunition tonight'); uiTx(amX, arms ? 'The armoury makes ammunition by itself.' : 'Build one. It makes ammunition by itself.');
-    for (const x of keepR) { const n = Math.floor(s[x.k]), want = keep[x.k], on = s.queue.filter(q => q.recipe === x.k).length, ok = upCost(x.c, x.d.cost, s.stock), few = n + on < want && !ok; uiTx(x.r.n, want); uiOff(x.r.less, want < 1); uiOff(x.r.plus, want > 8); uiTx(x.st, 'In store ' + n + (n < want ? ' of ' + want : '') + (on ? ', ' + on + ' on the bench' : few ? ', no material' : '')); uiCl(x.st, 'bad', few); }
+    for (const x of giftRows) uiTx(x.st, arms || x.k === 'medkit' ? giftT(s, i, x.k) : Math.floor(s[x.k]) + ' in store, no armoury');
     uiSh(gNote, !shop); for (const x of crafts) {
       const done = have(s, x.k), busy = s.queue.some(q => q.recipe === x.k), ok = upCost(x.c, x.d.cost, s.stock), noShop = x.d.needsShop && !shop, before = !!x.d.needs && !have(s, x.d.needs);
       uiSh(x.b, !(x.k === 'arms2' && !have(s, 'arms1')) && !(x.k === 'arms3' && !have(s, 'arms2')) && !(x.k === 'arms1' && s.arms > 1) && !(x.k === 'arms2' && s.arms > 2));
@@ -841,18 +843,21 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     const c = Math.cos(a), x = Math.round(Math.sin(a) * W * (c < 0 ? 0.4 - 0.18 * Math.min(1, c * -2) : 0.4)), y = Math.round(-c * H * 0.33 - H * 0.03), d = Math.round(a * 57.3);
     if (uiNew(m.e, 'xy', x * 10000 + y)) m.e.style.transform = 'translate(' + x + 'px,' + y + 'px)'; if (uiNew(m.ar, 'd', d)) m.ar.style.transform = 'rotate(' + d + 'deg)' + (kind === 'call' ? '' : ' translateY(calc(var(--u) * ' + (c < -0.2 ? -52 : -36) + '))');
   };
+  // hold C: what the others should do
+  const whW = ['Cover this side', 'Go there', 'Follow me', 'Repair', 'Back to the posts'], whI = whW.map((text, i) => { const a = i / whW.length * 6.2832, e = uiEl('div.whi', uiIcon(['aim', 'arrow', 'person', 'carpenter', 'hq'][i]), uiEl('span', text)); e.style.transform = 'translate(-50%,-50%) translate(calc(var(--u) * ' + Math.round(Math.sin(a) * 215) + '),calc(var(--u) * ' + Math.round(-Math.cos(a) * 150) + '))'; return e; }), whO = uiEl('b'), wheelE = uiEl('div.wheel', whO, ...whI); uiSh(wheelE, false); nightL.append(wheelE);
   let downMax = 1, hordeT = 0;
   const hud = (h: Hud): void => {
     const px = Math.round(h.spread + 4), hpF = h.hp / Math.max(1, h.maxHp), low = hpF < 0.35, down = h.down !== null, gun = h.holding === 'gun', out = !!h.watching;
-    tags.forEach((t, i) => t.up(h.friends[i])); uiSh(outE, out); if (out) uiTx(outE, 'You are out until sunrise. You are watching ' + h.watching + '.'); uiSh(cross, !out); uiSh(hpX, !out); uiCl(right, 'out', out);
+    tags.forEach((t, i) => t.up(h.friends[i])); uiSh(outE, out); if (out) uiTx(outE, 'You are out until sunrise. You are watching ' + h.watching + '.'); uiSh(cross, !out && h.aim < 0.5 && !h.wheel); uiSh(hpX, !out); uiCl(right, 'out', out);
     if (uiNew(cross, 'px', px)) { ticks[0].style.transform = 'translate(-50%,-100%) translateY(' + -px + 'px)'; ticks[1].style.transform = 'translate(-50%,0) translateY(' + px + 'px)'; ticks[2].style.transform = 'translate(-100%,-50%) translateX(' + -px + 'px)'; ticks[3].style.transform = 'translate(0,-50%) translateX(' + px + 'px)'; }
+    uiSh(wheelE, !!h.wheel); if (h.wheel) { const pick = h.wheel.pick; uiTx(whO, h.wheel.one || 'Everybody'); whI.forEach((e, i) => uiCl(e, 'sel', i === pick)); }
     uiCl(cross, 'only', !gun || h.reload !== null);
     uiTx(hpN, Math.max(0, Math.ceil(h.hp))); uiSt(hpB, 'transform', 'scaleX(' + Math.max(0, Math.min(1, Math.round(hpF * 100) / 100)) + ')'); uiCl(hpX, 'low', low); uiSt(shards, 'opacity', down || out ? '0' : low ? (Math.round((1 - hpF / 0.35) * 8 + 3) / 10).toFixed(1) : '0');
     uiTx(coN, Math.max(0, Math.ceil(h.core * 100)) + '%'); uiSt(coB, 'transform', 'scaleX(' + Math.max(0, Math.min(1, Math.round(h.core * 100) / 100)) + ')'); uiCl(coX, 'low', h.core < 0.35); uiSh(noP, !h.power);
     let c = 0;
     for (let i = 0; i < guardE.length; i++) {
       const g = guardE[i], d = h.guards[i]; if (!d) { uiSh(g.e, false); continue; }
-      uiSh(g.e, true); { const f = h.friends.find(q => q.id === d.id); uiTx(g.n, f ? f.name : d.name); } uiSt(g.b, 'transform', 'scaleX(' + Math.max(0, Math.min(1, Math.round(d.hp) / 100)) + ')'); uiTx(g.st, d.state === 'down' ? 'Down' : d.state === 'pinned' ? 'Pinned' : d.state === 'dead' ? 'Dead' : '');
+      uiSh(g.e, true); { const f = h.friends.find(q => q.id === d.id); uiTx(g.n, f ? f.name : d.name); } uiSt(g.b, 'transform', 'scaleX(' + Math.max(0, Math.min(1, Math.round(d.hp) / 100)) + ')'); uiTx(g.st, d.state === 'down' ? 'Down' : d.state === 'pinned' ? 'Pinned' : d.state === 'dead' ? 'Dead' : d.order === 'go' ? 'Holds a place' : d.order === 'follow' ? 'Follows' : d.order === 'mend' ? 'Repairs' : '');
       const bad = d.state === 'down' || d.state === 'pinned', mate = h.friends.find(f => f.id === d.id), his = !!mate || d.name === h.watching; uiCl(g.e, 'mate', his); uiCl(g.e, 'low', bad); uiCl(g.e, 'dead', d.state === 'dead'); uiCl(g.e, 'weak', d.state === 'ok' && d.hp < HURT_LIMIT);
       if (d.state !== 'dead') { const a = Math.round(d.angle * 14.3) * 4; if (uiNew(g.a, 'd', a)) g.a.style.transform = 'rotate(' + a + 'deg)'; }
       if (bad && c < calls.length && !(his && mate && mate.on)) setMark(calls[c++], d.angle, d.state === 'down' ? 'medic' : 'warn', 'call', d.name + (d.state === 'down' ? ' is down' : ' is pinned'));

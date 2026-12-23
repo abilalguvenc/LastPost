@@ -1,7 +1,7 @@
 // The rules of the day: people, food, crafting, trips, strangers, saving. Plain functions on GameState, no drawing.
 // Everything random goes through s.seed, so a loaded game goes on exactly as it would have.
-import type { AmmoId, ArmPlan, ArmView, Cost, DayEvent, Difficulty, GameState, JobId, KeepId, LogLine, MorningReport, NightResult, Person, PlaceId, RecipeId, ResId, RoleId, ScoutPlan, Struct, StructKind, TaskId, TraitId, Trip, TripForecast, UpgradeId, WeaponId } from './types.ts';
-import { ARM_CRATE, BASE_BEDS, BUILD_ORDER, DAY_END, DAY_START, FARM_WORKERS, HURT_LIMIT, LEVELS, NAMES, PLACES, PLACE_ORDER, RECIPES, RES_NAMES, ROLES, START, STRUCTS, TRAITS, UPGRADES, WEAPONS, levelGain } from './data.ts';
+import type { Gifts, AmmoId, ArmPlan, ArmView, Cost, DayEvent, Difficulty, GameState, JobId, LogLine, MorningReport, NightResult, Person, PlaceId, RecipeId, ResId, RoleId, ScoutPlan, Struct, StructKind, TaskId, TraitId, Trip, TripForecast, UpgradeId, WeaponId } from './types.ts';
+import { ARM_CRATE, FREE_BOMBS, BASE_BEDS, BUILD_ORDER, DAY_END, DAY_START, FARM_WORKERS, HURT_LIMIT, LEVELS, NAMES, PLACES, PLACE_ORDER, RECIPES, RES_NAMES, ROLES, START, STRUCTS, TRAITS, UPGRADES, WEAPONS, levelGain } from './data.ts';
 
 // ---- Numbers of the day ----
 const ECO_FARM_RATE = 0.5;            // food per person and hour in a garden
@@ -33,7 +33,6 @@ const ECO_WORK = ['repair', 'craft', 'farm'] as const;     // in this order: wal
 const ECO_HUNGRY = ['farm', 'repair', 'craft'] as const;   // unless there is hardly anything left to eat
 const ECO_TRADE = { repair: 'carpenter', craft: 'mechanic', farm: 'farmer' } as const;
 const ECO_UP: StructKind[] = ['wall', 'steel', 'gate', 'gen', 'armoury', 'turret', 'tower', 'lamp', 'spikes', 'wire', 'drum'];   // what fell goes up again in this order, everything else after it
-const ECO_KEEP: KeepId[] = ['molotov', 'clock', 'medkit'];
 const ECO_TEAM = 4, ECO_GO = 8;        // most people in the scout team, hour at which it leaves
 const ECO_AMMO_TASTE: Record<AmmoId, number> = { shell: 1, light: 1.6, heavy: 1.3 };   // how fast the guns eat, for sharing out the crates
 const ECO_GOODS: Record<ResId, number> = { wood: 1, scrap: 1, food: 0.8, chem: 2, parts: 3 };   // what one piece is worth on the way home
@@ -104,7 +103,6 @@ const ecoFirstTeam = (s: GameState): void => {
 };
 // what runs by itself when nobody has said anything yet
 export const ecoArmPlan = (): ArmPlan => ({ auto: true, want: { shell: 2, light: 1, heavy: 1 } });
-export const ecoKeepPlan = (): Record<KeepId, number> => ({ molotov: 2, clock: 1, medkit: 1 });
 export const ecoScoutPlan = (): ScoutPlan => ({ auto: true, limit: 2, want: 'need' });
 /** Is this one of the persons the players control? */
 const played = (s: GameState, id: number): boolean => id === s.you || !!s.mates?.some(m => m.id === id);
@@ -151,7 +149,7 @@ export function newGame(seed: number, difficulty: Difficulty): GameState {
     weapons: ['pistol', 'shotgun'], upgrades: [], arms: 0, people: [], you: 1, fallen: [], trips: [],
     places: Object.fromEntries(PLACE_ORDER.map(p => [p, 1])) as Record<PlaceId, number>,
     visitors: [], queue: [], structs: [], nextId: 1000, log: [], total: { kills: 0, found: 0, built: 0 },
-    arm: ecoArmPlan(), keep: ecoKeepPlan(), scouts: ecoScoutPlan(), lost: [], gate: false,
+    arm: ecoArmPlan(), scouts: ecoScoutPlan(), lost: [], gate: false,
   };
   const roles = ecoShuffle(s, ['soldier', 'farmer', 'mechanic', 'carpenter', 'scout', 'medic'] as RoleId[]);
   const traits = ecoShuffle(s, (Object.keys(TRAITS) as TraitId[]).filter(t => t !== 'hungry'));
@@ -296,7 +294,12 @@ export function armView(s: GameState): ArmView {
   const guns = ECO_AMMO.filter(a => s.weapons.some(w => WEAPONS[w].ammo === a)), full = (a: AmmoId): number => (s.ammo[a] / ARM_CRATE[a] + split[a]) / ECO_AMMO_TASTE[a];
   while (left > 0 && guns.length) { split[guns.reduce((a, b) => full(b) < full(a) ? b : a)]++; left--; }
   for (const a of ECO_AMMO) rounds[a] = split[a] * ARM_CRATE[a];
-  return { crates, split, rounds };
+  return { crates, split, rounds, gifts: gifts(s) };
+}
+/** What comes for nothing every evening: bombs out of the armoury, first-aid kits out of the clinic (one also without). More with every level and for every player, until the shelf is full. */
+export function gifts(s: GameState): Gifts {
+  const more = s.mates?.length ?? 0, room = (have: number): number => Math.max(0, 8 + 3 * more - have), sum = (kind: StructKind, n: readonly number[]): number => { const l = s.structs.filter(b => b.kind === kind && b.hp > 0); return l.length ? l.reduce((m, b) => m + n[(b.lvl ?? 1) - 1], more) : 0; };
+  return { molotov: Math.min(room(s.molotov), sum('armoury', FREE_BOMBS.molotov)), clock: Math.min(room(s.clock), sum('armoury', FREE_BOMBS.clock)), medkit: Math.min(room(s.medkit), sum('clinic', FREE_BOMBS.medkit) || 1 + more) };
 }
 export function setArm(s: GameState, plan: ArmPlan): void { const n = (a: AmmoId): number => ecoClamp(Math.floor(Number(plan?.want?.[a])) || 0, 0, 99); s.arm = { auto: !!plan?.auto, want: { shell: n('shell'), light: n('light'), heavy: n('heavy') } }; }
 export function improveCost(b: Struct): Cost | null { const l = b.lvl ?? 1, up = LEVELS[b.kind]; return up && l < 3 ? up.cost[l - 1] : null; }
@@ -320,6 +323,8 @@ const ecoFill = (s: GameState, ev: DayEvent[]): void => {
   const v = armView(s), what = ecoLootText({}, v.rounds);
   if (!v.crates) ev.push({ kind: 'bad', text: 'No armoury, so no new ammunition.' });
   else if (what) { for (const a of ECO_AMMO) s.ammo[a] += v.rounds[a]; ev.push({ kind: 'crafted', text: 'The armoury filled ' + v.crates + ' crates: ' + what + '.' }); }
+  const g = v.gifts, n = (k: number, one: string, more: string): string[] => k ? [k + ' ' + (k > 1 ? more : one)] : [], bombs = [...n(g.molotov, 'petrol bomb', 'petrol bombs'), ...n(g.clock, 'clock bomb', 'clock bombs')], kits = n(g.medkit, 'first-aid kit', 'first-aid kits'); s.molotov += g.molotov; s.clock += g.clock; s.medkit += g.medkit;
+  if (bombs.length) ev.push({ kind: 'crafted', text: 'The armoury also made ' + bombs.join(' and ') + '.' }); if (kits.length) ev.push({ kind: 'crafted', text: (built(s, 'clinic') ? 'The clinic packed ' : 'Somebody packed ') + kits[0] + '.' });
 };
 
 // ---- Trips ----
@@ -501,7 +506,7 @@ const ecoComeBack = (s: GameState, t: Trip, ev: DayEvent[]): void => {
 export function canCraft(s: GameState, recipe: RecipeId): string | null {
   const r = RECIPES[recipe];
   if (!ecoKey(recipe, RECIPES)) return 'Nobody knows how to make that.';
-  if (r.group === 'ammo') return 'The armoury makes that.';
+  if (r.group === 'ammo' || recipe === 'molotov' || recipe === 'clock') return 'The armoury makes that.'; if (recipe === 'medkit') return 'The clinic makes that.';
   if (r.once && ecoOwns(s, recipe)) return 'You already have this.';
   if (r.once && s.queue.some(q => q.recipe === recipe)) return 'Already on the bench.';
   if (r.needsShop && !built(s, 'shop')) return 'Needs a workshop.';
@@ -519,18 +524,11 @@ export function craft(s: GameState, recipe: RecipeId): string | null {
   planWork(s);
   return null;
 }
-export function setKeep(s: GameState, k: KeepId, n: number): void { if (ECO_KEEP.includes(k)) s.keep = { ...(s.keep ?? ecoKeepPlan()), [k]: ecoClamp(Math.floor(Number(n)) || 0, 0, 9) }; }
-const ecoRefill = (s: GameState): void => {   // always this many in store
-  const keep = s.keep ?? ecoKeepPlan();
-  for (const k of ECO_KEEP) if (s[k] + s.queue.filter(q => q.recipe === k).length < keep[k] && !canCraft(s, k)) craft(s, k);
-};
 export function cancelCraft(s: GameState, index: number): void {
   const q = s.queue[index];
   if (!q) return;
   s.queue.splice(index, 1);
   giveBack(s, RECIPES[q.recipe].cost, 1);
-  const k = q.recipe as KeepId;
-  if (ECO_KEEP.includes(k)) setKeep(s, k, Math.min((s.keep ?? ecoKeepPlan())[k], s[k] + s.queue.filter(o => o.recipe === k).length));   // taken off the bench on purpose: it must not come back by itself
   planWork(s);
 }
 const ecoFinish = (s: GameState, id: RecipeId): void => {
@@ -647,7 +645,7 @@ const ecoLook = (s: GameState, ev: DayEvent[], from: number): void => {
     }
     if (came) { came.kind = 'good'; came.text = came.text.replace(' is at the gate.', ' came to the gate.').replace(/\.$/, ' and is one of us now.'); } else ev.push({ kind: 'good', text: v.name + ' is one of us now.', people: [v.id] });
   }
-  ecoRefill(s); ecoScoutsGo(s, ev, from); planWork(s);
+  ecoScoutsGo(s, ev, from); planWork(s);
   const left = workLeft(s), was = x.open;
   x.open = s.lost?.length ? 2 : left.repair > ECO_EPS ? 1 : 0;
   if (x.open === 2 && !ecoUp(s)) ecoOnce(s, ev, 'short', 'bad', ecoShort(s));
@@ -824,7 +822,7 @@ export function load(text: string): GameState | null {
     // What runs by itself. Saves from before that get the usual orders, and their scouts become the scout team. arm stays open: begin() then gives them an armoury.
     if (!ecoObj(s.scouts)) { g.scouts = ecoScoutPlan(); if (!ecoScouts(g).length) ecoFirstTeam(g); } else setScouts(g, g.scouts!);
     for (const p of ecoScouts(g).slice(ECO_TEAM)) p.task = 'auto';
-    if (!ecoObj(s.keep)) g.keep = ecoKeepPlan(); else for (const k of ECO_KEEP) setKeep(g, k, (s.keep as EcoAny)[k] as number);
+    delete (g as unknown as EcoAny).keep;   // from the time when bombs were made on the bench
     if (ecoObj(s.arm) && ecoObj(s.arm.want)) setArm(g, g.arm!); else delete g.arm;
     delete (g as unknown as EcoAny).jobs;
     const x = s.eco, map = (m: unknown): boolean => ecoObj(m) && Object.values(m).every(v => ecoNum(v, 0, 1));

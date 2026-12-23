@@ -13,7 +13,7 @@ export type UpgradeId = 'mags' | 'barrel' | 'stock' | 'vest';
 export type PlaceId = 'store' | 'timber' | 'garage' | 'hillfarm' | 'chemist' | 'police' | 'school' | 'hospital' | 'army';
 export type StructKind = 'hq' | 'wall' | 'steel' | 'gate' | 'spikes' | 'wire' | 'drum' | 'tower' | 'turret' | 'lamp' | 'gen' | 'farm' | 'bunk' | 'shop' | 'clinic' | 'mast' | 'armoury';
 export type RecipeId = AmmoId | 'molotov' | 'clock' | 'medkit' | 'smg' | 'rifle' | UpgradeId | 'arms1' | 'arms2' | 'arms3';
-export type KeepId = 'molotov' | 'clock' | 'medkit';                                   // things the bench makes by itself when fewer than wanted are in store
+export type Gifts = Record<'molotov' | 'clock' | 'medkit', number>;                    // what is made for nothing every evening
 export interface ArmPlan { auto: boolean; want: Record<AmmoId, number> }               // want = crates a night of every kind. auto = the armoury shares them out by the guns there are
 export interface ScoutPlan { auto: boolean; limit: 1 | 2 | 3 | 4 | 5; want: ResId | 'need' }   // auto = the team goes out by itself, never to a place more dangerous than limit. want = what they look for, need = what is short
 export type InfectedKind = 'common' | 'crier' | 'vaulter' | 'gasser' | 'wrecker';
@@ -43,7 +43,7 @@ export interface GameState {
   weapons: WeaponId[]; upgrades: UpgradeId[]; arms: 0 | 1 | 2 | 3;   // arms = how well the guards are armed
   people: Person[]; you: number;                                    // you = id of the person the player controls at night
   mates?: { no: number; id: number; name: string }[];               // the other players: number (0 = the host), the person they control at night, how they call themselves. Empty or missing = playing alone. On every computer you is the one in front of the screen
-  arm?: ArmPlan; keep?: Record<KeepId, number>; scouts?: ScoutPlan; // what runs by itself. Missing in old saves, load() and begin() fill them in
+  arm?: ArmPlan; scouts?: ScoutPlan; // what runs by itself. Missing in old saves, load() and begin() fill them in
   lost?: Struct[];                                                  // what the night broke. It goes up again by itself when somebody is free and there is material. hp does not count
   gate?: boolean;                                                   // true = strangers are let in by themselves as long as a bed is free
   fallen: { name: string; day: number; how: string }[];
@@ -77,6 +77,8 @@ export interface DirectorView {
 }
 
 export interface Hud {
+  aim: number;                                 // 1 = looking over the sights: no crosshair then
+  wheel: { pick: number; one: string | null } | null;   // the wheel of orders is open: which one is chosen (-1 = none yet, see WHEEL in night.ts), one = only for this person
   clock: string; nightLeft: number;            // nightLeft from 1 to 0
   hp: number; maxHp: number; down: number | null; revive: number | null;   // seconds left while down, revive from 0 to 1
   weapon: WeaponId; mag: number; magSize: number; reserve: number | null; reload: number | null;   // reserve null = endless
@@ -84,7 +86,7 @@ export interface Hud {
   molotov: number; clockBomb: number; medkit: number; holding: 'gun' | 'molotov' | 'clock' | 'medkit';
   spread: number;                              // crosshair opening in pixels
   prompt: string | null; promptFill: number;   // "E  Rebuild, 2 wood", 0 to 1 while holding the key
-  guards: { id: number; name: string; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead'; angle: number }[];   // angle relative to where you look, radians, 0 = ahead
+  guards: { id: number; name: string; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead'; angle: number; order: 'go' | 'follow' | 'mend' | null }[];   // angle relative to where you look, radians, 0 = ahead
   core: number; power: boolean; alive: number; kills: number;
   marks: { angle: number; kind: 'breach' | 'horde' | 'special' | 'stranger' | 'core' }[];
   friends: { id: number; no: number; name: string; x: number; y: number; on: boolean; far: number; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead' }[];   // the other players: place of the name tag on the screen (0 to 1 from the left and from the top), on = in the picture, far = metres away, hp from 0 to 1
@@ -112,7 +114,6 @@ export interface Actions {
   task(person: number, task: TaskId): string | null;
   trip(place: PlaceId, people: number[]): string | null; forecast(place: PlaceId, people: number[]): TripForecast | string;
   craft(r: RecipeId): string | null; cancelCraft(index: number): void;
-  keep(k: KeepId, n: number): void;            // always have n of these in store
   arm(plan: ArmPlan): void;                    // what the armoury makes every evening
   improve(id: number): string | null;          // the next level of a building, see LEVELS
   forget(id: number): void;                    // do not put this fallen piece up again
@@ -135,7 +136,7 @@ export interface Actions {
   unlink(): void;                              // stop: ends the connection or gives up trying
   closeTogether(): void;                       // put the sheet away, the connection stays
 }
-export interface ArmView { crates: number; split: Record<AmmoId, number>; rounds: Record<AmmoId, number> }   // tonight: how many crates, how they are shared out, how many rounds that makes
+export interface ArmView { crates: number; split: Record<AmmoId, number>; rounds: Record<AmmoId, number>; gifts: Gifts }   // tonight: how many crates, how they are shared out, how many rounds that makes
 // The town from above. All places on the screen from 0 to 1, from the left and from the top. on = in the picture
 export interface TownView { home: { x: number; y: number; on: boolean }; places: { id: PlaceId; x: number; y: number; on: boolean }[]; teams: { id: number; x: number; y: number; on: boolean; people: number }[] }
 export interface DayInfo { town: boolean; pick: number; hand: number; arm: ArmView;   // town = the camera is high over the town. pick = id of the chosen building, 0 = none. hand = how many buildings are in the hand

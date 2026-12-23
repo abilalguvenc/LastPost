@@ -10,17 +10,31 @@
 - [x] **The infected in the picture jump** from one pose to the next.
 - [x] **Show my own game.** If there is a saved game: my base in the picture, and Continue first.
 
+### Day
+- [ ] **Keys for most of the buttons**, shown on the button.
+- [ ] **Automatic scouting on and off** with one clear switch.
+- [x] **The night waits.** The clock stops before dark until I start the night, so there is time for the last touches.
+
 ### Buildings
 - [x] **Buildings can be entered.**
+- [x] **The armoury makes petrol bombs and clock bombs, for free.**
+- [x] **The clinic makes bandages by itself, for free.**
+- [x] **Take down many pieces at once** instead of one click each.
 
 ### Together
-- [ ] **Voice chat** between the players, with a key to mute.
+- [ ] **Voice chat** between the players: hold V to talk (can be changed in the settings).
+- [ ] **Tab shows all players**, and everybody can set how loud they hear each of them, or mute them.
 - [x] **Up to four players** instead of two.
 - [x] **Everybody has their own ammunition and bombs.** Right now they are shared.
 - [x] **My name.** The first start asks for it, the others see it.
 
 ### Night
 - [x] **Repairs cost no material.**
+- [x] **No crosshair while aiming** with the right mouse button.
+- [x] **Running starts and stops softly.** The hands no longer snap.
+- [x] **See the weapons of other players.**
+- [x] **Guards use the same guns as players** and switch between them.
+- [x] **Orders for the guards.**
 - [x] **The infected run in one line.** They should come as a crowd.
 
 ### Project

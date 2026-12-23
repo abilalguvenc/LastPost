@@ -26,13 +26,13 @@ Post 7 is a petrol station in a small northern town, some time in the early 1980
 
 <img src="docs/day.jpg" width="100%" alt="Post 7 on day 8, seen from above, with walls, towers, a garden and the armoury">
 
-The day runs from 7:00 to 19:00. You see the post from above and can stop the clock whenever you like.
+The day runs from 7:00 to 19:00. You see the post from above and can stop the clock whenever you like. It never gets dark before you say so.
 
 - **Build.** Sixteen things, from a barricade to a sentry gun. Walls, gates, spikes, barbed wire, fuel drums, watchtowers, floodlights, a generator, gardens, bunkhouses, a workshop, an armoury, a clinic, a radio mast.
-- **Change your mind.** Pick up a building, a row of walls or everything around the station, and put it down somewhere else. Taking a piece down gives everything back. The buildings can be improved twice.
-- **Ammunition makes itself.** The armoury fills up every evening, for nothing. Click it to choose what it makes.
+- **Change your mind.** Pick up a building, a row of walls or everything around the station, and put it down somewhere else. Taking pieces down gives everything back, one by one or a whole frame at once. The buildings can be improved twice.
+- **Ammunition makes itself.** The armoury fills up every evening, for nothing, and makes bombs as well. The clinic packs first-aid kits.
 - **They find their own work.** Repairs, the garden, the bench. Whoever is best at it goes first, and when nothing is left to do they rest. You can still tell anybody what to do.
-- **Craft.** Petrol bombs, clock bombs, first-aid kits, a submachine gun, an army rifle, better guns for the guards.
+- **Craft.** A submachine gun, an army rifle, better guns for the guards.
 - **Search the town.** Nine places, from the corner shop to the army roadblock. The scouts go by themselves, as far as you allow it. You see the odds before anybody leaves.
 - **Let people in.** Strangers come to the gate. Soldier, farmer, mechanic, carpenter, scout, medic. Everybody needs a bed and everybody eats.
 - **Look after them.** They get hurt and they lose heart. Whoever falls is gone.
@@ -66,7 +66,7 @@ Then it gets dark, and you stand on the wall yourself. A night takes four to fiv
 - **Pistol, shotgun, submachine gun, rifle.** Petrol bombs burn the street. A clock bomb rings and they all run to it.
 - **They climb.** A wall holds them until they pile up and come over each other's backs.
 - **Aim matters.** Heads come off. Take a leg and it crawls on.
-- **Your people fight next to you.** Call them to the side you look at. Help them up when they go down.
+- **Your people fight next to you.** They carry the same guns as you and take the one that fits. Send them somewhere, let them follow you or repair the wall. Help them up when they go down.
 - **If you die, you go on as somebody else.** As long as somebody is left.
 
 <img src="docs/horde.gif" width="100%" alt="Hundreds of infected run at the wall in the light of the post">
@@ -143,11 +143,11 @@ There is nothing to install and no account. The game saves itself. It needs no i
 | **Left mouse** | Shoot, throw, use |
 | **Right mouse** | Aim |
 | **R** | Reload |
-| **V** | Shove them back |
+| **X** | Shove them back |
 | **E** | Hold: repair, help somebody up. Tap: climb the roof or a tower |
 | **1 to 4** | Guns. Q takes the last one |
 | **5  6  7** | Petrol bomb, clock bomb, first aid |
-| **C** | Call your guards to the side you look at |
+| **C** | Tap: your guards cover the side you look at. Hold: more orders |
 | **F** | Torch |
 | **F3** | Look into the head of the director |
 | **Esc** | Menu. Alone it stops the game |

@@ -22,22 +22,23 @@ export const STRUCTS: Record<StructKind, StructDef> = {
   farm: { name: 'Garden', text: 'Grows food if somebody looks after it for a few hours a day.', w: 4, d: 3, h: 0, hp: 120, cost: { wood: 8 }, solid: false, power: 0, line: false, group: 'base' },
   bunk: { name: 'Bunkhouse', text: 'Beds for four more people.', w: 5, d: 4, h: 3, hp: 700, cost: { wood: 20, scrap: 6 }, solid: true, power: 0, line: false, group: 'base' },
   shop: { name: 'Workshop', text: 'Crafting goes twice as fast. Needed for guns and upgrades.', w: 5, d: 4, h: 3, hp: 700, cost: { wood: 14, scrap: 12 }, solid: true, power: 0, line: false, group: 'base' },
-  armoury: { name: 'Armoury', text: 'Fills crates with ammunition every evening, by itself and for nothing. Click it to choose which.', w: 3, d: 3, h: 2.6, hp: 600, cost: { wood: 10, scrap: 10 }, solid: true, power: 0, line: false, group: 'base' },
-  clinic: { name: 'Clinic', text: 'Wounded people heal three times as fast.', w: 4, d: 4, h: 3, hp: 600, cost: { wood: 12, scrap: 6, chem: 6 }, solid: true, power: 0, line: false, group: 'base' },
+  armoury: { name: 'Armoury', text: 'Makes ammunition, petrol bombs and clock bombs every evening, by itself and for nothing. Click it to choose the ammunition.', w: 3, d: 3, h: 2.6, hp: 600, cost: { wood: 10, scrap: 10 }, solid: true, power: 0, line: false, group: 'base' },
+  clinic: { name: 'Clinic', text: 'Wounded people heal three times as fast. Packs first-aid kits every evening, for nothing.', w: 4, d: 4, h: 3, hp: 600, cost: { wood: 12, scrap: 6, chem: 6 }, solid: true, power: 0, line: false, group: 'base' },
   mast: { name: 'Radio mast', text: 'More strangers hear you and come to the gate. At night it tells you early where a horde comes from.', w: 2, d: 2, h: 9, hp: 260, cost: { scrap: 12, parts: 3 }, solid: true, power: 0, line: false, group: 'base' },
 };
 export const BUILD_ORDER: StructKind[] = ['wall', 'steel', 'gate', 'spikes', 'wire', 'drum', 'tower', 'turret', 'lamp', 'gen', 'farm', 'bunk', 'shop', 'armoury', 'clinic', 'mast'];
 export const BASE_BEDS = 5, BUNK_BEDS = 4, FARM_WORKERS = 2;
 // The armoury: rounds in one crate
+export const FREE_BOMBS = { molotov: [2, 3, 4], clock: [1, 1, 2], medkit: [2, 3, 4] } as const;   // every evening, by level of the armoury and of the clinic
 export const ARM_CRATE: Record<AmmoId, number> = { shell: 18, light: 100, heavy: 45 };
 // Buildings that can be improved twice. cost = price of level 2 and of level 3, n = what every level gives, gain = the same in words
 export interface LevelDef { cost: [Cost, Cost]; n: [number, number, number]; gain: [string, string, string] }
 export const LEVELS: Partial<Record<StructKind, LevelDef>> = {
-  armoury: { cost: [{ scrap: 12, chem: 8 }, { scrap: 20, chem: 14, parts: 4 }], n: [6, 9, 13], gain: ['6 crates every evening', '9 crates every evening', '13 crates every evening'] },
+  armoury: { cost: [{ scrap: 12, chem: 8 }, { scrap: 20, chem: 14, parts: 4 }], n: [6, 9, 13], gain: ['6 crates and 3 bombs every evening', '9 crates and 4 bombs every evening', '13 crates and 6 bombs every evening'] },
   farm: { cost: [{ wood: 10, chem: 4 }, { wood: 16, chem: 8 }], n: [1, 1.5, 2], gain: ['About 3 food a day', 'About 5 food a day', 'About 6 food a day'] },
   bunk: { cost: [{ wood: 12, scrap: 4 }, { wood: 18, scrap: 8 }], n: [BUNK_BEDS, 6, 8], gain: ['4 beds', '6 beds', '8 beds'] },
   shop: { cost: [{ scrap: 14, parts: 4 }, { scrap: 22, parts: 8 }], n: [2, 3, 4], gain: ['Crafting twice as fast', 'Crafting three times as fast', 'Crafting four times as fast'] },
-  clinic: { cost: [{ wood: 8, chem: 6 }, { wood: 14, chem: 10 }], n: [3, 4.5, 6], gain: ['Heals three times as fast', 'Heals four and a half times as fast', 'Heals six times as fast'] },
+  clinic: { cost: [{ wood: 8, chem: 6 }, { wood: 14, chem: 10 }], n: [3, 4.5, 6], gain: ['Heals three times as fast, 2 first-aid kits every evening', 'Heals four and a half times as fast, 3 first-aid kits every evening', 'Heals six times as fast, 4 first-aid kits every evening'] },
   gen: { cost: [{ scrap: 10, parts: 3 }, { scrap: 18, parts: 6 }], n: [6, 9, 13], gain: ['Power 6', 'Power 9', 'Power 13'] },
   turret: { cost: [{ scrap: 12, parts: 4 }, { scrap: 20, parts: 8 }], n: [8, 11, 15], gain: ['8 shots a second', '11 shots a second', '15 shots a second'] },
 };
@@ -67,11 +68,11 @@ export const RECIPES: Record<RecipeId, RecipeDef> = {
   barrel: { name: 'Better barrels', text: '20% more damage', cost: { scrap: 14, parts: 6 }, work: 6, gives: 1, once: true, needsShop: true, group: 'gun' },
   stock: { name: 'Wooden stocks', text: 'A third less kick', cost: { wood: 6, scrap: 6 }, work: 4, gives: 1, once: true, needsShop: true, group: 'gun' },
   vest: { name: 'Leather jacket', text: '40 more health for you', cost: { scrap: 8, chem: 3 }, work: 4, gives: 1, once: true, needsShop: true, group: 'gun' },
-  arms1: { name: 'Hunting rifles for the guards', text: 'Guards do 50% more damage', cost: { scrap: 14, parts: 3 }, work: 5, gives: 1, once: true, needsShop: true, group: 'gun' },
-  arms2: { name: 'Carbines for the guards', text: 'Guards shoot twice as fast', cost: { scrap: 22, parts: 6 }, work: 7, gives: 1, once: true, needsShop: true, needs: 'arms1', group: 'gun' },
-  arms3: { name: 'Machine guns for the guards', text: 'Guards shoot through the first body', cost: { scrap: 34, parts: 12 }, work: 9, gives: 1, once: true, needsShop: true, needs: 'arms2', group: 'gun' },
+  arms1: { name: 'Reworked guns for the guards', text: 'Guards do 50% more damage', cost: { scrap: 14, parts: 3 }, work: 5, gives: 1, once: true, needsShop: true, group: 'gun' },
+  arms2: { name: 'Fast actions for the guards', text: 'Guards shoot twice as fast', cost: { scrap: 22, parts: 6 }, work: 7, gives: 1, once: true, needsShop: true, needs: 'arms1', group: 'gun' },
+  arms3: { name: 'Hard rounds for the guards', text: 'Guards shoot through the first body', cost: { scrap: 34, parts: 12 }, work: 9, gives: 1, once: true, needsShop: true, needs: 'arms2', group: 'gun' },
 };
-export const RECIPE_ORDER: RecipeId[] = ['molotov', 'clock', 'medkit', 'smg', 'rifle', 'mags', 'barrel', 'stock', 'vest', 'arms1', 'arms2', 'arms3'];
+export const RECIPE_ORDER: RecipeId[] = ['smg', 'rifle', 'mags', 'barrel', 'stock', 'vest', 'arms1', 'arms2', 'arms3'];
 export const UPGRADES: UpgradeId[] = ['mags', 'barrel', 'stock', 'vest'];
 
 export interface PlaceDef { name: string; text: string; danger: 1 | 2 | 3 | 4 | 5; hours: number; loot: Cost; ammo: Partial<Record<AmmoId, number>>; stranger: number; x: number; y: number }

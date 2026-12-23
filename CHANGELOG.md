@@ -14,12 +14,21 @@ New:
 - **Up to four players.** The host invites one friend after another, also into a running day. If somebody leaves, the others play on.
 - **Everybody carries their own ammunition, bombs and bandages.** What lies in store is shared out at dusk, what is left comes back in the morning.
 - **Repairs cost nothing**, at night too. Only what has fallen and goes up again costs its price.
+- **Everybody's weapon can be seen.** Pistol, shotgun, submachine gun and rifle, and the bomb or bandage somebody is holding.
+- **Guards use your guns** and take the one that fits: the shotgun up close, the rifle for what is far or big.
+- **Orders.** Tap C and the guards cover the side you look at. Hold C for more: go there, follow me, repair, back to the posts. Look at one guard and the order is only for them.
+- **The night waits for you.** The clock stops just before dark until you start the night.
+- **Bombs and bandages are free.** The armoury makes petrol bombs and clock bombs every evening, the clinic first-aid kits. More with every level.
+- **Take down many pieces at once.** Pick Remove and drag a frame.
 - **An icon** in the browser tab.
 - **A licence.** Read it, learn from it, play. Do not publish it or earn money with it.
 
 Repaired:
 
 - **The infected come as a horde**, not one behind the other. They use the whole width of a street, take corners wide, go round both sides of a house and stay together.
+- No crosshair while you look over the sights.
+- The gun goes softly into running and back.
+- Shoving is on X now, V will be for talking.
 - The infected on the start screen no longer jump from one pose to the next.
 
 ## 0.2.0, 23 December 2026
