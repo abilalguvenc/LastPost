@@ -6,6 +6,9 @@
 # 220 MB of original recordings, only needed to make the sounds again. game/audio/CREDITS.md says where each one comes from
 /game/audio/raw/
 
+# The website, built by GitHub with: node game/site.mjs site
+/site/
+
 # Left behind by tools
 node_modules/
 *.log

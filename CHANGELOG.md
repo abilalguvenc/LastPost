@@ -4,6 +4,13 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.4.1, 23 December 2026
+
+New:
+
+- **A picture with every link.** Share the address of the game in a chat and it shows a picture, the name and what the game is.
+- **A page while the game loads** on the website: what it is, what you need, and the trailer. Search engines can read it.
+
 ## 0.4.0, 23 December 2026
 
 New:

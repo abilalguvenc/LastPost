@@ -43,6 +43,7 @@
 
 ### Project
 - [x] **The trailer on YouTube** is linked in the README.
+- [x] **A link preview** for the website, and words that search engines can read.
 - [x] **A licence.** Everybody may read it, nobody may publish it or earn money with it.
 
 ## Small faults
