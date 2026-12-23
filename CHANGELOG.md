@@ -20,6 +20,8 @@ New:
 - **The night waits for you.** The clock stops just before dark until you start the night.
 - **Bombs and bandages are free.** The armoury makes petrol bombs and clock bombs every evening, the clinic first-aid kits. More with every level.
 - **Take down many pieces at once.** Pick Remove and drag a frame.
+- **Talk to your friends.** Hold V, up to four players hear each other. The key and the loudness are in the settings. The browser asks once whether the game may use the microphone.
+- **All players while Tab is held:** who plays whom, who talks, and for each of them louder, quieter or mute. Only you hear the difference.
 - **Keys for almost every button by day.** The key stands on the button: B, C and M for build, craft and town, 1 to 9 for what lies open, G to move, X to take down, U to improve, P for the next person, Enter to start the night. The whole list is under Controls.
 - **Automatic scouting has a switch**, On or Off, also with O.
 - **An icon** in the browser tab.

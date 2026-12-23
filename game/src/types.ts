@@ -104,7 +104,8 @@ export interface TogetherView {
 }
 export interface LinkView { role: 'host' | 'guest'; ping: number; ready: boolean; others: { no: number; name: string; ready: boolean }[] }   // ready = pressed Start the night and waits for the rest. others = the other players, name '' = not given
 
-export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet
+export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are
+export interface PlayerRow { no: number; name: string; plays: string; me: boolean; talking: boolean; loud: number; mute: boolean; ready: boolean }   // one line of the list of players. loud: 0.2 to 2
 export type BuildTool = StructKind | 'remove' | 'move' | null;
 
 // The game gives these to the screens. Each returns null when it worked, or the reason in plain words.
@@ -134,6 +135,7 @@ export interface Actions {
   answer(invitation: string): void;            // friend: the pasted invitation, step 'join'
   connect(answer: string): void;               // host: the pasted answer, step 'invite'
   unlink(): void;                              // stop: ends the connection or gives up trying
+  hear(no: number, loud: number, mute: boolean): void;   // how I hear this player
   closeTogether(): void;                       // put the sheet away, the connection stays
 }
 export interface ArmView { crates: number; split: Record<AmmoId, number>; rounds: Record<AmmoId, number>; gifts: Gifts }   // tonight: how many crates, how they are shared out, how many rounds that makes
@@ -156,6 +158,9 @@ export interface Ui {
   director(d: DirectorView | null): void;               // F3 view
   fade(to: 'black' | 'clear', ms: number): Promise<void>;
   together(v: TogetherView | null): void;               // the sheet "Play together", over the menu or the pause menu. null = put it away. Called again whenever something changes: must not wipe what somebody is typing
+  players(l: PlayerRow[] | null): void;                 // the list of all players, while Tab is held. null = away
+  point(x: number, y: number, click: boolean): void;    // at night the mouse belongs to the game: a pointer of our own over that list, in pixels
+  voices(names: string[]): void;                        // who talks right now
   link(l: LinkView | null): void;                       // small sign on the day and night screen: a friend is connected. null = playing alone
 }
 

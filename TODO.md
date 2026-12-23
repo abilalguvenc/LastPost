@@ -22,8 +22,8 @@
 - [x] **Take down many pieces at once** instead of one click each.
 
 ### Together
-- [ ] **Voice chat** between the players: hold V to talk (can be changed in the settings).
-- [ ] **Tab shows all players**, and everybody can set how loud they hear each of them, or mute them.
+- [x] **Voice chat** between the players: hold V to talk (can be changed in the settings).
+- [x] **Tab shows all players**, and everybody can set how loud they hear each of them, or mute them.
 - [x] **Up to four players** instead of two.
 - [x] **Everybody has their own ammunition and bombs.** Right now they are shared.
 - [x] **My name.** The first start asks for it, the others see it.

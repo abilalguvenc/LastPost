@@ -149,6 +149,8 @@ There is nothing to install and no account. The game saves itself. It needs no i
 | **5  6  7** | Petrol bomb, clock bomb, first aid |
 | **C** | Tap: your guards cover the side you look at. Hold: more orders |
 | **F** | Torch |
+| **V** | Hold to talk to your friends. The key can be changed in the settings |
+| **Tab** | Hold: all players, how loud you hear each of them |
 | **F3** | Look into the head of the director |
 | **Esc** | Menu. Alone it stops the game |
 
