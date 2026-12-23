@@ -159,7 +159,8 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **5  6  7** | Petrol bomb, clock bomb, first aid |
 | **C** | The wheel of orders for your guards: cover a place, keep position, follow, repair, back to the posts. Left mouse gives the order. Look at one guard first and it is only for them |
 | **F** | Torch |
-| **V** | Hold to talk to your friends. The key can be changed in the settings |
+| **V** | Hold to talk to your friends. The key can be changed in the settings, and the microphone can be tested there |
+| **T** | Write to your friends. Enter sends it |
 | **Tab** | Hold: all players, how loud you hear each of them |
 | **F3** | Look into the head of the director |
 | **Esc** | Opens the menu and closes it. Alone it stops the game |

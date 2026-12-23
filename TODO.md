@@ -25,6 +25,8 @@
 
 ### Together
 - [x] **Voice chat** between the players: hold V to talk (can be changed in the settings).
+- [x] **Text chat**: press T to write.
+- [ ] **The microphone did not work.** Repaired what could be found, with a test in the settings. Still to try with a real microphone and a friend.
 - [x] **Tab shows all players**, and everybody can set how loud they hear each of them, or mute them.
 - [x] **Up to four players** instead of two.
 - [x] **Everybody has their own ammunition and bombs.** Right now they are shared.

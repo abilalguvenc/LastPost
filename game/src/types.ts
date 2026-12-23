@@ -105,7 +105,7 @@ export interface TogetherView {
 }
 export interface LinkView { role: 'host' | 'guest'; ping: number; ready: boolean; others: { no: number; name: string; ready: boolean }[] }   // ready = pressed Start the night and waits for the rest. others = the other players, name '' = not given
 
-export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are
+export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number; mic: string }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are, mic: the chosen microphone, '' = the usual one
 export interface PlayerRow { no: number; name: string; plays: string; me: boolean; talking: boolean; loud: number; mute: boolean; ready: boolean }   // one line of the list of players. loud: 0.2 to 2
 export type BuildTool = StructKind | 'remove' | 'move' | null;
 
@@ -137,6 +137,8 @@ export interface Actions {
   connect(answer: string): void;               // host: the pasted answer, step 'invite'
   unlink(): void;                              // stop: ends the connection or gives up trying
   hear(no: number, loud: number, mute: boolean): void;   // how I hear this player
+  chat(text: string): void;                    // write to everybody
+  micTest(on: boolean): Promise<string | { id: string; name: string }[]>; micPick(id: string): Promise<string | { id: string; name: string }[]>; micLevel(): number;   // the microphone in the settings. A text says what is wrong
   closeTogether(): void;                       // put the sheet away, the connection stays
 }
 export interface ArmView { crates: number; split: Record<AmmoId, number>; rounds: Record<AmmoId, number>; gifts: Gifts }   // tonight: how many crates, how they are shared out, how many rounds that makes
@@ -146,6 +148,7 @@ export interface DayInfo { town: boolean; pick: number; hand: number; arm: ArmVi
   speed: 0 | 1 | 3; tool: BuildTool; beds: number; powerMade: number; powerUsed: number; eatPerDay: number; hint: string | null; holes: number; shut: boolean; wait?: boolean }   // holes = gaps in the outer wall, shut = no way through a gate to the street, wait = evening, the clock has stopped until the player starts the night
 
 export interface Ui {
+  chat: { add(who: string, text: string, kind: 'me' | 'friend' | 'info' | 'bad'): void; open(on: boolean): void; readonly typing: boolean };   // what the players write. who '' = a note from the game itself
   menu(): void;
   day(s: GameState, i: DayInfo): void;                  // called about 8 times a second and after every action
   town(v: TownView | null): void;                       // every picture while the town is seen from above, has to be very cheap. null = the camera is down at the post

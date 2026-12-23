@@ -4,6 +4,18 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.4.2, 23 December 2026
+
+New:
+
+- **Write to your friends.** T opens a line, Enter sends it. Works in the menu, by day and at night.
+- **A microphone test in the settings.** Choose the microphone and watch the bar move, also without a friend on the line.
+
+Repaired:
+
+- The first word at night no longer fights with the browser's question about the microphone.
+- If the microphone does not work, the game now says why: blocked by the browser, blocked by Windows, not found, in use, or silent.
+
 ## 0.4.1, 23 December 2026
 
 New:
