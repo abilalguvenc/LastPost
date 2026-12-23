@@ -4,6 +4,12 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.4.3, 23 December 2026
+
+New:
+
+- **The credits begin with who made the game**: created and directed by Bilal Güvenç.
+
 ## 0.4.2, 23 December 2026
 
 New:
