@@ -41,7 +41,7 @@ The whole town lies around you. Press **M** to see it from above.
 
 <img src="docs/town.jpg" width="100%" alt="The town from above, with Post 7 in the middle, nine places to search and a team on its way">
 
-<img src="docs/menus.jpg" width="100%" alt="The card of a building, the things to craft, a person with their orders and a stranger at the gate">
+<img src="docs/menus.jpg" width="100%" alt="The build menu, the armoury, the scout team with a trip to the hospital, a stranger at the gate and a person's card">
 
 <table>
   <tr>
@@ -60,7 +60,7 @@ The whole town lies around you. Press **M** to see it from above.
 
 Then it gets dark, and you stand on the wall yourself. A night takes four to five and a half minutes.
 
-<img src="docs/night.jpg" width="100%" alt="The first infected run at the wall, the team in a row at the bottom">
+<img src="docs/night.jpg" width="100%" alt="The infected break through, seen over the barrel of a gun">
 
 - **About 160 infected on the first night, more than 1,200 on the last.** Hundreds of them at the same time.
 - **Pistol, shotgun, submachine gun, rifle.** Petrol bombs burn the street. A clock bomb rings and they all run to it.
@@ -109,7 +109,7 @@ No two nights are the same. A director watches how hard you are pushed: your wou
 
 Press **F3** to see what it thinks. In the morning you get the whole curve on paper.
 
-<p align="center"><img src="docs/report.jpg" width="75%" alt="The morning report of night 8 with the team, stores and the pressure curve"></p>
+<p align="center"><img src="docs/report.jpg" width="75%" alt="The morning report of night 6 with losses, stores and the pressure curve"></p>
 
 ## With friends
 

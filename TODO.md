@@ -3,7 +3,7 @@
 ## Wanted changes
 
 ### Look
-- [x] **A new UI.** The present one looks generic. Show a few simple, completely new designs first, then build the chosen one.
+- [x] **A new UI.** The present one looks generic. Show a few simple, completely new designs first, then build the chosen one. Tried, the first look was better and stays.
 - [x] **An icon for the game**, also in the browser tab.
 
 ### Start screen
@@ -54,7 +54,6 @@
 - [x] Sending the co-op codes through a real chat program. (tested with whatsapp and worked)
 - [ ] Co-op in Edge. Firefox, Mac and Linux at all.
 - [ ] Voices over the internet, with real microphones. Tested so far with four browsers on one computer.
-- [ ] The trailer, the poster and some README pictures still show the old look.
 - [ ] How it sounds. Loudness was set by measurement, nobody has listened to the mix yet.
 - [ ] Whether the difficulty is fun. It was set with a robot that plays whole games.
 - [ ] The new day (armoury, automatic work, scouts, moving, town map) with people instead of robots.
