@@ -4,7 +4,7 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 The second digit changes when something new comes in, the third when something is repaired. 1.0.0 is the release.
 
-## Next
+## 0.3.0, 23 December 2026
 
 New:
 
