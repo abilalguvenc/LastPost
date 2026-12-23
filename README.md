@@ -59,11 +59,11 @@ The whole town lies around you. Press **M** to see it from above.
 
 ## By night
 
-<img src="docs/evening.jpg" width="100%" alt="Two people at the fire in the last light">
+<img src="docs/evening.jpg" width="100%" alt="Four people at the fire in the last light">
 
 Then it gets dark, and you stand on the wall yourself. A night takes four to five and a half minutes.
 
-<img src="docs/night.jpg" width="100%" alt="The infected break through, seen over the barrel of a gun">
+<img src="docs/night.jpg" width="100%" alt="The infected break through the wall beside the gate, seen from the station roof">
 
 - **About 160 infected on the first night, more than 1,200 on the last.** Hundreds of them at the same time.
 - **Pistol, shotgun, submachine gun, rifle.** Petrol bombs burn the street. A clock bomb rings and they all run to it.
