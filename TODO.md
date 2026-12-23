@@ -8,6 +8,8 @@
 
 ### Start screen
 - [x] **The infected in the picture jump** from one pose to the next.
+- [x] **Esc closes the pause menu.**
+- [x] **The keys on a picture of a keyboard**, with tabs for combat and day.
 - [x] **Show my own game.** If there is a saved game: my base in the picture, and Continue first.
 
 ### Day
@@ -35,6 +37,7 @@
 - [x] **See the weapons of other players.**
 - [x] **Guards use the same guns as players** and switch between them.
 - [x] **Orders for the guards.**
+- [x] **Strangers who come at night help and take cover.** I decide in the morning.
 - [x] **The infected run in one line.** They should come as a crowd.
 
 ### Project

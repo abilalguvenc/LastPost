@@ -4,6 +4,19 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 The second digit changes when something new comes in, the third when something is repaired. 1.0.0 is the release.
 
+## Next
+
+New:
+
+- **Strangers help at night.** Whoever makes it into the post takes a gun and a place behind the wall. In the morning you decide who stays.
+- **The keys on a picture of a keyboard**, under Controls, one page for combat and one for the day. Point at a key to read more.
+- **Esc closes the menu** as well.
+
+Repaired:
+
+- Strangers no longer sit in the air at night.
+- The menu no longer jumps under the mouse when you change the page.
+
 ## 0.3.0, 23 December 2026
 
 New:

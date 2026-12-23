@@ -8,7 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="https://lastpost.bilalguvenc.com"><b>Play it now</b></a> &nbsp;·&nbsp;
+  <a href="https://lastpost.bilalguvenc.com"><img src="docs/play.jpg" width="100%" alt="Play it now. In your browser. Free. Nothing to install."></a>
+</p>
+
+<p align="center">
   <a href="https://youtu.be/xlL6oHApxj4">Trailer on YouTube, 30 seconds</a> &nbsp;·&nbsp;
   <a href="#with-friends">With friends</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
@@ -67,6 +70,7 @@ Then it gets dark, and you stand on the wall yourself. A night takes four to fiv
 - **They climb.** A wall holds them until they pile up and come over each other's backs.
 - **Aim matters.** Heads come off. Take a leg and it crawls on.
 - **Your people fight next to you.** They carry the same guns as you and take the one that fits. Send them somewhere, let them follow you or repair the wall. Help them up when they go down.
+- **Strangers run for the post at night.** Whoever makes it in takes a gun and helps. In the morning you decide who stays.
 - **If you die, you go on as somebody else.** As long as somebody is left.
 
 <img src="docs/horde.gif" width="100%" alt="Hundreds of infected run at the wall in the light of the post">
@@ -126,6 +130,8 @@ The two PCs talk to each other directly. To find the way, the browser asks a pub
 
 ## Start
 
+**[Play it in your browser](https://lastpost.bilalguvenc.com)**, best with Chrome or Edge. Or without internet:
+
 1. Download **LastPost.zip** from the [latest release](../../releases/latest) and unpack it.
 2. Double-click **PLAY.cmd**. The game opens in its own window. If Windows does not want to start it, open **play.html** with Chrome or Edge.
 
@@ -133,7 +139,11 @@ There is nothing to install and no account. The game saves itself. It needs no i
 
 ## Controls
 
+The same picture is in the game, under **Controls**. Point at a key there and it tells you more.
+
 **Night**
+
+<img src="docs/keys-combat.png" width="100%" alt="The keys at night on a keyboard and a mouse">
 
 | Key | What it does |
 |---|---|
@@ -152,9 +162,11 @@ There is nothing to install and no account. The game saves itself. It needs no i
 | **V** | Hold to talk to your friends. The key can be changed in the settings |
 | **Tab** | Hold: all players, how loud you hear each of them |
 | **F3** | Look into the head of the director |
-| **Esc** | Menu. Alone it stops the game |
+| **Esc** | Opens the menu and closes it. Alone it stops the game |
 
 **Day**
+
+<img src="docs/keys-day.png" width="100%" alt="The keys by day on a keyboard and a mouse">
 
 | Key | What it does |
 |---|---|
@@ -175,7 +187,7 @@ There is nothing to install and no account. The game saves itself. It needs no i
 | **O** | Automatic scouting on or off |
 | **Y  N** | Let a stranger in, send them away |
 | **Enter** | Start the night |
-| **Esc** | Menu. Alone it stops the game |
+| **Esc** | Opens the menu and closes it. Alone it stops the game |
 
 ## Build it yourself
 
