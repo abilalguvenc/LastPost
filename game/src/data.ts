@@ -34,11 +34,11 @@ export const ARM_CRATE: Record<AmmoId, number> = { shell: 18, light: 100, heavy:
 // Buildings that can be improved twice. cost = price of level 2 and of level 3, n = what every level gives, gain = the same in words
 export interface LevelDef { cost: [Cost, Cost]; n: [number, number, number]; gain: [string, string, string] }
 export const LEVELS: Partial<Record<StructKind, LevelDef>> = {
-  armoury: { cost: [{ scrap: 12, chem: 8 }, { scrap: 20, chem: 14, parts: 4 }], n: [6, 9, 13], gain: ['6 crates and 3 bombs every evening', '9 crates and 4 bombs every evening', '13 crates and 6 bombs every evening'] },
+  armoury: { cost: [{ scrap: 12, chem: 8 }, { scrap: 20, chem: 14, parts: 4 }], n: [6, 9, 13], gain: ['6 crates, 3 bombs', '9 crates, 4 bombs', '13 crates, 6 bombs'] },
   farm: { cost: [{ wood: 10, chem: 4 }, { wood: 16, chem: 8 }], n: [1, 1.5, 2], gain: ['About 3 food a day', 'About 5 food a day', 'About 6 food a day'] },
   bunk: { cost: [{ wood: 12, scrap: 4 }, { wood: 18, scrap: 8 }], n: [BUNK_BEDS, 6, 8], gain: ['4 beds', '6 beds', '8 beds'] },
   shop: { cost: [{ scrap: 14, parts: 4 }, { scrap: 22, parts: 8 }], n: [2, 3, 4], gain: ['Crafting twice as fast', 'Crafting three times as fast', 'Crafting four times as fast'] },
-  clinic: { cost: [{ wood: 8, chem: 6 }, { wood: 14, chem: 10 }], n: [3, 4.5, 6], gain: ['Heals three times as fast, 2 first-aid kits every evening', 'Heals four and a half times as fast, 3 first-aid kits every evening', 'Heals six times as fast, 4 first-aid kits every evening'] },
+  clinic: { cost: [{ wood: 8, chem: 6 }, { wood: 14, chem: 10 }], n: [3, 4.5, 6], gain: ['Heals 3 times as fast, 2 kits', 'Heals 4.5 times as fast, 3 kits', 'Heals 6 times as fast, 4 kits'] },
   gen: { cost: [{ scrap: 10, parts: 3 }, { scrap: 18, parts: 6 }], n: [6, 9, 13], gain: ['Power 6', 'Power 9', 'Power 13'] },
   turret: { cost: [{ scrap: 12, parts: 4 }, { scrap: 20, parts: 8 }], n: [8, 11, 15], gain: ['8 shots a second', '11 shots a second', '15 shots a second'] },
 };

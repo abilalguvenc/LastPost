@@ -11,8 +11,8 @@
 - [x] **Show my own game.** If there is a saved game: my base in the picture, and Continue first.
 
 ### Day
-- [ ] **Keys for most of the buttons**, shown on the button.
-- [ ] **Automatic scouting on and off** with one clear switch.
+- [x] **Keys for most of the buttons**, shown on the button.
+- [x] **Automatic scouting on and off** with one clear switch.
 - [x] **The night waits.** The clock stops before dark until I start the night, so there is time for the last touches.
 
 ### Buildings

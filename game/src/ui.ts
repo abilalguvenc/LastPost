@@ -154,7 +154,7 @@ const uiDanger = ['', 'Quiet', 'Careful', 'Risky', 'Dangerous', 'A gamble'];
 // Shown under Controls. The game has to use the same keys.
 export const uiControls: { night: [string, string][]; day: [string, string][] } = {
   night: [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, pull yourself up'], ['Left mouse', 'Shoot, throw, use'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['X', 'Shove them back'], ['E', 'Hold: repair, help somebody up. Tap: climb the roof or a tower'], ['1 to 4', 'Guns. Q takes the last one'], ['5  6  7', 'Petrol bomb, clock bomb, first aid'], ['C', 'Tap: your guards cover the side you look at. Hold: more orders'], ['F', 'Torch'], ['F3', 'Look into the head of the director'], ['Esc', 'Menu. Alone it stops the game']],
-  day: [['W A S D', 'Move over the post'], ['Wheel', 'Closer, further, up to the whole town'], ['M', 'Town from above and back'], ['Q  E', 'Turn the view'], ['Left mouse', 'Build, drag for a row of walls. Click a building to change, move or improve it'], ['R', 'Turn the piece'], ['Right mouse', 'Let go of the piece. Hold it to move the view'], ['Space', 'Stop the clock'], ['1  3', 'Slow, fast'], ['Esc', 'Menu. Alone it stops the game']],
+  day: [['W A S D', 'Move over the post'], ['Wheel', 'Closer, further, up to the whole town'], ['M', 'Town from above and back'], ['Q  E', 'Turn the view'], ['Left mouse', 'Build, drag for a row of walls. Click a building to change, move or improve it'], ['R', 'Turn the piece'], ['Right mouse', 'Let go of the piece. Hold it to move the view'], ['Space', 'Stop the clock'], ['F', 'Three times as fast and back'], ['B  C  M', 'Build, craft, town'], ['1 to 9', 'What lies open: pieces, orders, things to craft, places. B again changes to the other pieces'], ['G  X', 'Move, take down'], ['U', 'Improve the chosen building'], ['P', 'The next person'], ['O', 'Automatic scouting on or off'], ['Y  N', 'Let a stranger in, send them away'], ['Enter', 'Start the night'], ['Esc', 'Menu. Alone it stops the game']],
 };
 
 // ---------------------------------------------------------------- the poster picture: fog, the post, the crowd
@@ -197,6 +197,8 @@ const uiCss = `
 .ui-root h4{font-size:16u;line-height:1.2;border-bottom:2u solid var(--ink);padding-bottom:3u;margin-bottom:7u}
 .ui-root small{font-size:14u}
 .ui-root em{font-style:normal}
+.ui-root kbd.ui-key{font-size:12u;padding:1u 4u;border-width:1.300u;margin-left:auto;opacity:.72;align-self:center}.ui-root .ui-tab .ui-key,.ui-root .ui-rem .ui-key{margin-left:2u}.ui-root .ui-tile .ui-num{position:absolute;left:5u;top:5u;margin:0}.ui-root .ui-job .ui-num{position:absolute;left:4u;top:4u;margin:0}.ui-job,.ui-plab{position:relative}.ui-root .ui-plab .ui-num{position:absolute;left:2u;top:2u;margin:0;color:var(--bone);font-size:11u;padding:0 3u}.ui-root .ui-opt .ui-key{margin-left:6u}.ui-hitk{filter:brightness(1.25)}
+.ui-root .ui-start .ui-key{position:absolute;right:9u;bottom:7u;font-size:13u}
 .ui-root kbd{font:700 15u/1 Bahnschrift,sans-serif;font-stretch:75%;display:inline-block;border:2u solid currentColor;padding:3u 6u;white-space:pre}
 .ui-strip,.ui-people .ui-phd,.ui-card,.ui-pbody,.ui-tab,.ui-full,.ui-visit,.ui-radio,.ui-sheet,.ui-poster,.ui-form{background:var(--bone) var(--grain)}
 .ui-root ::-webkit-scrollbar{width:9u}.ui-root ::-webkit-scrollbar-track{background:var(--bone2)}.ui-root ::-webkit-scrollbar-thumb{background:var(--ink);border:2u solid var(--bone2)}
@@ -520,7 +522,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
 
   // ------------------------------------------------ 2. day
   const dayL = layer('day');
-  type Tab = 'build' | 'craft' | 'town' | ''; let S: GameState | null = null, I: DayInfo | null = null, openId = 0, tab: Tab = 'build', wasDay = 0;
+  type Tab = 'build' | 'craft' | 'town' | ''; let S: GameState | null = null, I: DayInfo | null = null, openId = 0, tab: Tab = 'build', wasDay = 0, reportB: HTMLElement | null = null;
   // what was just asked for counts until the answer is there: on the friend's computer that takes a moment, and two quick clicks must count twice
   const hope = <T,>(): { ask(v: T): T; now(v: T): T } => { let want: T | null = null, till = 0; return { ask: v => { want = v; till = performance.now() + 1200; return v; }, now: v => { if (want !== null && (performance.now() > till || JSON.stringify(v) === JSON.stringify(want))) want = null; return want ?? v; } }; };
   const armH = hope<ArmPlan>(), scoutH = hope<ScoutPlan>(), gateH = hope<boolean>();
@@ -600,7 +602,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     const l = s.lost || [], need: Cost = {}; uiSh(lostE, l.length > 0); if (!l.length) return; for (const q of l) for (const k of uiRES) { const c = STRUCTS[q.kind].cost[k]; if (c) need[k] = (need[k] || 0) + c; }
     const few = short(need, s.stock), one = l.length === 1; uiTx(lostT, uiMany(l.length, 'fallen piece', 'fallen pieces') + (few ? (one ? ' waits for ' : ' wait for ') + few + '.' : one ? ' goes up again by itself.' : ' go up again by themselves.')); uiCl(lostE, 'bad', !!few);
   };
-  const group = (t: string, ...kids: HTMLElement[]): HTMLElement => uiEl('div.grp', uiEl('h4', t), uiEl('div.tiles', ...kids));
+  const group = (t: string, ...kids: HTMLElement[]): HTMLElement => uiEl('div.grp', uiEl('h4', t), uiEl('div.tiles', ...kids));   // B changes which of the two the numbers belong to
   const buildP = uiEl('div.pane', lostE, uiEl('div.rems', moveB, remB, turnB), group('Defence', ...builds.filter(x => x.d.group === 'defence').map(x => x.b)), group('Base', ...builds.filter(x => x.d.group === 'base').map(x => x.b)), uiEl('div.about', bT, bX, bE));
   // the card of a building that was clicked, it takes the place of the tiles
   const cdIc = uiIcon('hq'), cdN = uiEl('h2'), cdX = uiEl('p'), cdHpB = uiEl('i'), cdHp = uiEl('b'), cdLv = [1, 2, 3].map(() => uiEl('i')), cdLvT = uiEl('b'), cdLvR = uiEl('div.frow', uiEl('span', 'Level'), uiEl('span.lvl', ...cdLv), cdLvT), cdGain = uiEl('p.gain'), cdNote = uiEl('p'), cdE = uiEl('p.err');
@@ -671,9 +673,10 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   let place: PlaceId | null = null, fcKey = '', own = false, adding = false; const picked = new Set<number>();   // own = the player chose who goes, until then it is the scout team
   const planNow = (s: GameState): ScoutPlan => scoutH.now(s.scouts ?? ecoScoutPlan()), planTo = (x: Partial<ScoutPlan>): void => { if (S) act.scouts(scoutH.ask({ ...planNow(S), ...x })); };
   const canGo = (s: GameState, p: Person): boolean => p.hp >= HURT_LIMIT && !tripOf(s, p.id), chipIcon = (s: GameState, p: Person): string => tripOf(s, p.id) ? 'trip' : p.hp < HURT_LIMIT ? 'bed' : p.role;
-  const scM = uiEl('div.chips'), scA = uiEl('div.chips'), scE = uiEl('p.err'), scI = uiIcon('trip'), scW = uiEl('span'), scAuto = tick('Go by themselves', () => { if (S) planTo({ auto: !planNow(S).auto }); });
+  const scM = uiEl('div.chips'), scA = uiEl('div.chips'), scE = uiEl('p.err'), scI = uiIcon('trip'), scW = uiEl('span');
   const optB = (what: string | SVGSVGElement, title: string, x: Partial<ScoutPlan>): HTMLButtonElement => { const b = uiBtn('opt', () => { act.sound('click'); planTo(x); refresh(); }, what); b.title = title; return b; };
   const optRow = (name: string, cls: string, btns: HTMLButtonElement[]): { e: HTMLElement; w: HTMLElement; btns: HTMLButtonElement[] } => { const w = uiEl('small'); return { w, btns, e: uiEl('div.scr', uiEl('span.srt', uiEl('b', name), w), uiEl('div.opts' + cls, ...btns)) }; };
+  const scSw = optRow('Automatic scouting', '.sw', [optB('On', 'They go out by themselves', { auto: true }), optB('Off', 'They go only when you send them', { auto: false })]);
   const limR = optRow('Not further than', '.lims', ([1, 2, 3, 4, 5] as ScoutPlan['limit'][]).map(n => optB(String(n), uiDanger[n], { limit: n })));
   const looks: ScoutPlan['want'][] = ['need', ...uiRES], lookR = optRow('Look for', '.looks', looks.map(r => optB(uiIcon(r === 'need' ? 'auto' : r), r === 'need' ? 'What is short' : RES_NAMES[r], { want: r })));
   const addB = uiBtn('chip.padd', () => { act.sound('click'); adding = !adding; refresh(); }, uiIcon('plus'), uiEl('span', 'Add'));
@@ -689,7 +692,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     const next = scoutsNext({ ...s, scouts: plan }); if (next) return ['trip', 'Next: ' + PLACES[next].name + (s.hour < uiGO ? ', at ' + uiHour(uiGO) + '.' : ', any moment now.')];
     return ['hq', open.length && open.every(k => Math.max(s.hour, uiGO) + PLACES[k].hours > DAY_END) ? 'At home. Too late for today.' : 'At home. Nothing worth the walk' + (plan.limit < 5 ? ', let them go further.' : '.')];
   };
-  const scP = uiEl('div.pane2', uiEl('h4', 'Scout team'), scM, scA, scE, uiEl('div.where', scI, scW), scAuto, limR.e, lookR.e);
+  const scP = uiEl('div.pane2', uiEl('h4', 'Scout team'), scSw.e, scM, scA, scE, uiEl('div.where', scI, scW), limR.e, lookR.e);
   // the place that was clicked
   const tE = uiEl('p.err'), tIc = uiIcon('hq'), tN = uiEl('h2'), tX = uiEl('p'), tLB = uiEl('i'), tLv = uiEl('b'), tPi = [1, 2, 3, 4, 5].map(() => uiEl('i')), tD = uiEl('b'), tH = uiEl('b'), tL = uiEl('div.costs'), chips = uiEl('div.chips'), fcs = uiEl('div.fc'), sendT = uiEl('span');
   const sendB = uiBtn('slab.wide.send', () => { if (!place || twice()) return; if (try_(act.trip(place, [...picked]), tE, 'stamp')) { picked.clear(); own = false; } refresh(); }, uiIcon('trip'), sendT), sendX = uiEl('div.sendb', sendB);
@@ -704,7 +707,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     const plan = planNow(s), team = inTeam(s), others = s.people.filter(p => p.task !== 'scout'), full = team.length >= 4 || !others.length, [ic, text] = scoutLine(s, plan, team); if (full) adding = false;
     uiList<Person | null>(scM, full ? team : [...team, null], p => p ? p.id : 0, p => p ? teamChip(p, false) : addB, (e, p) => { if (p) upChip(s, e, p); else uiCl(e, 'sel', adding); });
     uiSh(scA, adding); if (adding) uiList(scA, others, p => p.id, p => teamChip(p, true), (e, p) => upChip(s, e, p));
-    uiUse(scI, ic); uiTx(scW, text); upTick(scAuto, plan.auto); uiTx(limR.w, uiDanger[plan.limit]); limR.btns.forEach((b, i) => uiCl(b, 'sel', i < plan.limit)); uiTx(lookR.w, plan.want === 'need' ? 'What is short' : RES_NAMES[plan.want]); lookR.btns.forEach((b, i) => uiCl(b, 'sel', looks[i] === plan.want));
+    uiUse(scI, ic); uiTx(scW, text); scSw.btns.forEach((b, i) => uiCl(b, 'sel', plan.auto === !i)); uiTx(scSw.w, plan.auto ? 'They go by themselves' : 'They wait for your word'); uiSh(limR.e, plan.auto); uiSh(lookR.e, plan.auto); uiTx(limR.w, uiDanger[plan.limit]); limR.btns.forEach((b, i) => uiCl(b, 'sel', i < plan.limit)); uiTx(lookR.w, plan.want === 'need' ? 'What is short' : RES_NAMES[plan.want]); lookR.btns.forEach((b, i) => uiCl(b, 'sel', looks[i] === plan.want));
     for (const p of pins) { const left = s.places[p.k] ?? 1, t = s.trips.find(x => x.place === p.k); uiCl(p.p.e, 'sel', p.k === place); uiSt(p.left, 'width', Math.round(left * 100) + '%'); uiCl(p.p.e, 'empty', left < 0.08); uiSh(p.tag, !!t); if (t) uiTx(p.tagN, t.people.length); }
     const d = place ? PLACES[place] : null, out = s.trips.find(t => t.place === place); uiSh(tNone, !d); uiSh(tInfo, !!d); uiSh(sendX, !!d && !out); if (!d || !place) return;
     const left = s.places[place] ?? 1, part = (o: object): Record<string, number> => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * left]));
@@ -767,7 +770,8 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   // strangers
   const vN = uiEl('b'), vR = uiEl('p'), vT = uiEl('p'), vH = uiEl('p'), vI = uiIcon('none'), vC = uiEl('small'), vE = uiEl('p.err'), vB = uiEl('span.vbeds'), vAll = gateTick();
   const answer = (yes: boolean): void => { const v = S && S.visitors[0]; if (!v || twice()) return; try_(act.visitor(v.id, yes), vE, 'stamp'); refresh(); };
-  const visit = panel(uiEl('section.visit', uiEl('span.role', vI), uiEl('div.vtx', uiEl('div.vh', uiEl('h4', 'A stranger at the gate'), vC), uiEl('div', vN, vH), vR, vT, vE, vAll), uiEl('div.vbt', vB, slab('', 'gate', 'Let in', () => answer(true)), slab('.ghost', null, 'Send away', () => answer(false)))));
+  const vYes = [slab('', 'gate', 'Let in', () => answer(true)), slab('.ghost', null, 'Send away', () => answer(false))];
+  const visit = panel(uiEl('section.visit', uiEl('span.role', vI), uiEl('div.vtx', uiEl('div.vh', uiEl('h4', 'A stranger at the gate'), vC), uiEl('div', vN, vH), vR, vT, vE, vAll), uiEl('div.vbt', vB, ...vYes)));
   const upVisit = (s: GameState, i: DayInfo): void => {
     const v = s.visitors[0]; uiSh(visit, !!v); if (!v) { if (uiNew(visit, 'id', 0)) cardNew = true; return; }
     if (uiNew(visit, 'id', v.id)) { cardNew = true; uiTx(vE, ''); visit.animate([{ transform: 'translate(-50%,-30px)' }, { transform: 'translate(-50%,0)' }], { duration: 160, easing: 'ease-out' }); }
@@ -785,6 +789,29 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   };
   let nGo = 0;   // for two players the button is a switch: the second half of a double click must not take it back
   const nW = uiEl('em.nwarn'), nA = uiEl('em.nammo'), nL = uiEl('em.nleft2'), nI = uiIcon('moon'), nT = uiEl('span'), nM = uiEl('em.togrd', 'Your friend is ready and waits for you'), nB = uiBtn('start', () => { const n = performance.now(); if (n < nGo) return; nGo = n + 500; act.sound('stamp'); act.startNight(); }, nI, nT, nM, nW, nA, nL), nBox = panel(uiEl('section.nbox', nB)), hint = uiEl('div.hint');
+  // ---- keys. A small badge on the button says which one. The key presses the button, so both always do the same
+  const hot: { code: string; b: HTMLElement; run?: () => void }[] = [], badge = (b: HTMLElement, t: string): HTMLElement => { const k = uiEl('kbd.key', t); b.append(k); return k; };
+  const key = (code: string, b: HTMLElement, t = code.replace(/^Key|^Digit/, '')): HTMLElement => { hot.push({ code, b }); return badge(b, t); };
+  const keyRun = (code: string, run: () => void): void => { hot.push({ code, b: dayL, run }); };
+  key('KeyG', moveB); key('KeyX', remB); key('KeyG', cdDo.children[0] as HTMLElement); key('KeyX', cdDo.children[1] as HTMLElement); key('KeyU', cdUpB); key('KeyG', sendB); key('KeyL', radio.lastChild as HTMLElement); key('KeyB', tabs[0].b); key('KeyC', tabs[1].b); badge(tabs[2].b, 'M'); key('KeyO', scSw.btns[0]);
+  key('KeyY', vYes[0]); key('KeyN', vYes[1]); key('Enter', nB, 'Enter'); speeds.forEach(x => { x.b.title += x.v === 0 ? ' (Space)' : ' (F)'; });
+  keyRun('KeyF', () => { act.sound('click'); act.speed(I && I.speed === 1 ? 3 : 1); }); keyRun('KeyP', () => { const l = S ? S.people : [], n = l.findIndex(p => p.id === openId) + 1; act.sound('paper'); if (tab === 'town') setTab(before); openId = n < l.length ? l[n].id : 0; refresh(); });
+  keyRun('KeyO', () => { if (!S) return; const on = !planNow(S).auto; act.sound('click'); planTo({ auto: on }); said.push({ text: on ? 'The scouts go out by themselves again.' : 'The scouts stay at home until you send them.', kind: 'info', till: performance.now() + 5000 }); refresh(); });
+  // 1 to 9 pick what lies open: the orders of a person, the pieces of one group, things to craft, places in the town
+  let digitB: HTMLElement[] = [], part = 0; const groups = ['defence', 'base'].map(g => builds.filter(x => x.d.group === g).map(x => x.b as HTMLElement)), nums = new Map<HTMLElement, HTMLElement>();
+  const upDigits = (): void => {
+    const l = openId ? fJobs.map(x => x.b as HTMLElement) : tab === 'build' ? (I && picked1(S!, I) ? [] : groups[part]) : tab === 'craft' ? crafts.filter(x => !(x.b as HTMLButtonElement).disabled && x.b.style.display !== 'none').map(x => x.b as HTMLElement) : tab === 'town' ? pins.map(p => p.p.lab as HTMLElement) : [];
+    if (l.length === digitB.length && l.every((b, i) => b === digitB[i])) return; for (const b of digitB) uiSh(nums.get(b)!, false); digitB = l.slice(0, 9); digitB.forEach((b, i) => { let k = nums.get(b); if (!k) { k = badge(b, ''); k.classList.add('ui-num'); nums.set(b, k); } uiTx(k, String(i + 1)); uiSh(k, true); });
+  };
+  let sureT = 0; window.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || togOn || (shown !== 'day' && shown !== 'report') || pauL.style.display !== 'none' || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName || '')) return; const code = e.code.replace('Numpad', e.code === 'NumpadEnter' ? '' : 'Digit');
+    if (shown === 'report') { if (code === 'Enter' && reportB) { e.preventDefault(); reportB.click(); } return; } if (!S || !I) return;
+    const hit = (b: HTMLElement): void => { e.preventDefault(); b.click(); b.classList.add('ui-hitk'); setTimeout(() => b.classList.remove('ui-hitk'), 130); };
+    if (/^Digit[1-9]$/.test(code)) { const b = digitB[Number(code.slice(5)) - 1]; if (b) hit(b); return; }
+    if (code === 'KeyB' && tab === 'build' && !picked1(S, I) && !openId) { part = 1 - part; act.sound('click'); refresh(); return; } if (code === 'KeyB' && openId) openId = 0;
+    if (code === 'Enter' && !L) { const now = performance.now(); if (now > sureT) { sureT = now + 3000; act.sound('click'); refresh(); setTimeout(refresh, 3050); e.preventDefault(); return; } sureT = 0; }   // alone nobody else has to agree: ask once more
+    for (let i = hot.length - 1; i >= 0; i--) { const h = hot[i]; if (h.code !== code) continue; if (h.run) { e.preventDefault(); h.run(); return; } if (h.b.offsetParent !== null && !(h.b as HTMLButtonElement).disabled) { hit(h.b); return; } }
+  });
   dayL.append(pinL, strip, people, full, side, visit, radio, nBox); radio.append(hint);
   const upDay = (s: GameState, i: DayInfo): void => {
     // a building was clicked, in the world or here: its card opens. The town is opened and left from outside too
@@ -799,7 +826,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     if (card) upCard(s, i, card); else if (tab === 'build') { upLost(s); for (const b of builds) { uiCl(b.b, 'sel', i.tool === b.k); uiCl(b.b, 'poor', !upCost(b.c, b.d.cost, s.stock) && i.tool !== b.k); } uiCl(moveB, 'sel', i.tool === 'move' || i.hand > 0); uiCl(remB, 'sel', i.tool === 'remove'); uiOff(turnB, !i.hand && (!i.tool || i.tool === 'remove' || i.tool === 'move')); upBuildText(); } else if (tab === 'craft') upCraft(s, i); else if (tab === 'town') upTown(s);
     upVisit(s, i); upRadio(s);
     const w: string[] = []; if (i.holes) w.push(uiMany(i.holes, 'gap', 'gaps') + ' in the wall.'); if (i.shut) w.push('The gate is blocked.'); if (out) w.push(uiMany(out, 'person', 'people') + (w.length ? ' still out.' : ' still out, back by dark.')); uiTx(nW, w.join(' ')); const rest = Math.floor(DAY_END - s.hour + 0.001), me = !!L && L.ready, waits = L && !me ? L.others.filter(o => o.ready).map(o => o.name) : [], mate = waits.length > 0, slow = L ? L.others.filter(o => !o.ready).map(o => o.name) : [];
-    uiTx(nT, me ? 'You are ready' : 'Start the night'); uiUse(nI, me ? 'check' : 'moon'); uiCl(nB, 'sel', me); if (uiNew(nB, 'tt', me)) nB.title = me ? 'Press again to take it back' : ''; uiSh(nM, mate); if (mate) uiTx(nM, uiNames(waits) + (waits.length > 1 ? ' are ready' : ' is ready') + (slow.length ? '' : waits.length > 1 ? ' and wait for you' : ' and waits for you')); uiSh(nW, w.length > 0 && !me); const arms = s.structs.some(b => b.kind === 'armoury' && b.hp > 0), night = rounds(i.arm); uiTx(nA, !arms ? 'No armoury, no new ammunition' : 'Tonight ' + (night || 'no new ammunition')); uiSh(nA, !me); uiCl(dayL, 'togtall', mate && w.length > 0); uiCl(dayL, 'tall', w.length > 2 && !me); uiSh(nL, me || (!mate && !w.length && rest > 0)); uiTx(nL, me ? 'Waiting for ' + uiNames(slow).replace(/^Your/, 'your') : uiMany(rest, 'hour', 'hours') + ' of light left');
+    upDigits(); uiTx(nT, me ? 'You are ready' : performance.now() < sureT ? 'Enter again to start' : 'Start the night'); uiUse(nI, me ? 'check' : 'moon'); uiCl(nB, 'sel', me); if (uiNew(nB, 'tt', me)) nB.title = me ? 'Press again to take it back' : ''; uiSh(nM, mate); if (mate) uiTx(nM, uiNames(waits) + (waits.length > 1 ? ' are ready' : ' is ready') + (slow.length ? '' : waits.length > 1 ? ' and wait for you' : ' and waits for you')); uiSh(nW, w.length > 0 && !me); const arms = s.structs.some(b => b.kind === 'armoury' && b.hp > 0), night = rounds(i.arm); uiTx(nA, !arms ? 'No armoury, no new ammunition' : 'Tonight ' + (night || 'no new ammunition')); uiSh(nA, !me); uiCl(dayL, 'togtall', mate && w.length > 0); uiCl(dayL, 'tall', w.length > 2 && !me); uiSh(nL, me || (!mate && !w.length && rest > 0)); uiTx(nL, me ? 'Waiting for ' + uiNames(slow).replace(/^Your/, 'your') : uiMany(rest, 'hour', 'hours') + ' of light left');
     uiSh(hint, !!i.hint); if (i.hint) uiTx(hint, i.hint);
   };
   const refresh = (): void => { if (S && I && shown === 'day') upDay(S, I); };
@@ -926,7 +953,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
       uiEl('div', uiEl('h4', 'The night'), row('Infected stopped', n.kills), row('By you', n.yourKills), ...(n.mates || []).map(m => row('By ' + (m.name || 'your friend'), m.kills)), row('By the guards', n.guardKills), n.kills > n.yourKills + n.guardKills + uiSum(n.mates) ? row('By fire and traps', n.kills - n.yourKills - n.guardKills - uiSum(n.mates)) : null, row('Most at once', n.peak), row('Your aim', n.shots ? uiPct(aim) : 'No shots'), row('Hits to the head', n.headshots), row('Walls lost', n.wallsLost, n.wallsLost ? '.bad' : '')),
       uiEl('div', dead.length || r.left.length ? null : list('Fell', [uiEl('p', 'Nobody.')]), list('Fell', dead.map(d => uiEl('p', uiEl('b', d.name), ', ' + low1(d.how))), '.bad'), list('Left during the night', r.left.map(x => uiEl('p', uiEl('b', x)))), list('At sunrise', s.people.length ? [uiEl('div.roll', ...s.people.map(p => row(p.name, Math.round(p.hp), p.hp < HURT_LIMIT ? '.bad' : '')))] : []), list('Waiting for your answer', s.visitors.map(p => uiEl('p', uiEl('b', p.name), ', ' + ROLES[p.role].name.toLowerCase()))), null),
       uiEl('div', uiEl('h4', 'Stores'), uiEl('small', 'Picked up in the street'), uiEl('div.costs.col', ...lootKids(r.salvage)), row(r.hungry ? 'Eaten, too little' : 'Eaten', Math.round(r.ate), r.hungry ? '.bad' : ''), ...said2.map(l => uiEl('p', l)))),
-      chart(n), uiEl('footer', uiEl('small', n.night >= LAST_NIGHT ? '' : uiMany(LAST_NIGHT - n.night, 'night', 'nights') + ' to go.'), slab('', 'sun', 'Start day ' + s.day, () => { act.sound('paper'); act.closeReport(); }))));
+      chart(n), uiEl('footer', uiEl('small', n.night >= LAST_NIGHT ? '' : uiMany(LAST_NIGHT - n.night, 'night', 'nights') + ' to go.'), reportB = slab('', 'sun', 'Start day ' + s.day, () => { act.sound('paper'); act.closeReport(); }))));
     repL.replaceChildren(paper); show('report'); paper.animate([{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' }); land(stamp, 420);
   };
   // ------------------------------------------------ 5. end, pause, F3

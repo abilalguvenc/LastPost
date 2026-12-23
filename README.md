@@ -164,7 +164,15 @@ There is nothing to install and no account. The game saves itself. It needs no i
 | **R** | Turn the piece |
 | **Right mouse** | Let go of the piece. Hold it to move the view |
 | **Space** | Stop the clock |
-| **1  3** | Slow, fast |
+| **F** | Three times as fast and back |
+| **B  C** | Build, craft |
+| **1 to 9** | What lies open: pieces, orders, things to craft, places. B again changes to the other pieces |
+| **G  X** | Move, take down |
+| **U** | Improve the chosen building |
+| **P** | The next person |
+| **O** | Automatic scouting on or off |
+| **Y  N** | Let a stranger in, send them away |
+| **Enter** | Start the night |
 | **Esc** | Menu. Alone it stops the game |
 
 ## Build it yourself

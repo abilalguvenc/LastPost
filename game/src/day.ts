@@ -197,7 +197,7 @@ export function createDay(D: DayDeps) {
 
   // ---------- mouse and keys ----------
   const act = (dt: number, i: DayInput): void => {
-    const P = i.pressed; if (P.has('KeyM')) town(!info.town); if (P.has('Escape') || (i.rightNow && (hand || info.tool))) back(); if (P.has('KeyR')) turn(); if (P.has('Space')) speed(info.speed ? 0 : 1); if (P.has('Digit1')) speed(1); if (P.has('Digit3') || P.has('Digit2')) speed(3);
+    const P = i.pressed; if (P.has('KeyM')) town(!info.town); if (P.has('Escape') || (i.rightNow && (hand || info.tool))) back(); if (P.has('KeyR')) turn(); if (P.has('Space')) speed(info.speed ? 0 : 1);
     camera(dt, i); const d = R.ray(i.x, i.y), e = eyeAt(), flying = sky.k > 0 && sky.k < 1; if (d[1] < -0.02) { const t = -e[1] / d[1]; hoverX = e[0] + d[0] * t; hoverZ = e[2] + d[2] * t; }
     const point = i.over && !info.town && !flying && !hand && (!info.tool || info.tool === 'move' || info.tool === 'remove') ? pointAt(e, d) : null; hot = point && (info.tool === 'remove' || (point.kind !== 'hq' && !(info.tool === 'move' && fallen(point.id)))) ? point : null;
     // a press that moves pulls the ground along (or draws the frame of the move tool), a press that does not is a click
@@ -234,7 +234,7 @@ export function createDay(D: DayDeps) {
     if (info.shut && s.hour < DAY_END) return 'Nobody can get in or out: the gate is blocked or missing.'; if (waits()) return 'It is getting dark. The clock waits for you: finish the post, then press Start the night.'; if (s.day > 2 || s.hour >= DAY_END) return null; const fell = !!s.lost && s.lost.length > 0, theirs = 'Your people put up again what fell, as far as the material lasts.', mine = holePlaces.some(([x, z]) => !(s.lost || []).some(q => { const [a1, b1] = w.middle(q); return Math.hypot(a1 - x, b1 - z) < 3.2; }));
     if (info.holes && !mine && todo.length && raising) return theirs; if (info.holes) return info.tool === 'wall' ? 'Hold the left button and drag along the wall, through a red ring. ' + (info.holes === 1 ? 'One gap left.' : info.holes + ' gaps left.') : 'The wall has gaps, marked with red rings. Pick Barricade on the right.';
     if (s.day > 1) return fell && raising ? theirs : !movedOnce && s.hour < 11 ? 'Pick Move to put walls and buildings somewhere else. It costs nothing.' : null;
-    if (!sawArm && s.structs.some(q => q.kind === 'armoury' && q.hp > 0)) return 'Your people find work by themselves. Click the armoury: it makes ammunition every evening.'; return 'Ready? Press Start the night. Or let the day run, 3 makes it faster. M shows the town.';
+    if (!sawArm && s.structs.some(q => q.kind === 'armoury' && q.hp > 0)) return 'Your people find work by themselves. Click the armoury: it makes ammunition every evening.'; return 'Ready? Press Start the night. Or let the day run, F makes it faster. M shows the town.';
   };
   // the night never comes by itself: the clock stops shortly before it, and there is all the time in the world to build
   const waits = (): boolean => s.hour >= DAY_END - DAY_WAIT - 1e-6; let waited = waits();

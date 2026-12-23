@@ -20,6 +20,8 @@ New:
 - **The night waits for you.** The clock stops just before dark until you start the night.
 - **Bombs and bandages are free.** The armoury makes petrol bombs and clock bombs every evening, the clinic first-aid kits. More with every level.
 - **Take down many pieces at once.** Pick Remove and drag a frame.
+- **Keys for almost every button by day.** The key stands on the button: B, C and M for build, craft and town, 1 to 9 for what lies open, G to move, X to take down, U to improve, P for the next person, Enter to start the night. The whole list is under Controls.
+- **Automatic scouting has a switch**, On or Off, also with O.
 - **An icon** in the browser tab.
 - **A licence.** Read it, learn from it, play. Do not publish it or earn money with it.
 
