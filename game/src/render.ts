@@ -8,7 +8,7 @@ export interface CharModel { pivotRow: number; height: number; bones: string[]; 
 export interface PropModel { size: V3; lods: RawMesh[]; meta: Record<string, any> }
 export interface ModelPack { anim: { data: Float32Array; w: number; h: number }; pal: { data: Uint8Array; w: number; h: number }; chars: Record<string, CharModel>; props: Record<string, PropModel> }
 export interface Cam { eye: V3; at: V3; fov: number; near: number; far: number }
-export interface Env { sunDir: V3; sunCol: V3; ambHigh: V3; ambLow: V3; rim: V3; fog: V3; skyTop: V3; glow: V3; glowDir: V3; fogDensity: number; fogFall: number; bands: number; stars: number; discDir: V3; disc: number; discCol: V3; wet: number; exposure: number; ink: number; inkFar: number; bloom: number; lift: V3; vignette: number }
+export interface Env { sunDir: V3; sunCol: V3; ambHigh: V3; ambLow: V3; rim: V3; fog: V3; skyTop: V3; glow: V3; glowDir: V3; fogDensity: number; fogFall: number; bands: number; edge?: number; bold?: number; stars: number; discDir: V3; disc: number; discCol: V3; wet: number; exposure: number; ink: number; inkFar: number; bloom: number; lift: V3; vignette: number }
 export interface Quality { scale: number; msaa: number; shadow: number; shadowRadius: number; torchShadow: boolean; lod: number; bloom: boolean; particles: number }
 export const QUALITY: Record<'low' | 'medium' | 'high', Quality> = {
   low: { scale: 0.62, msaa: 0, shadow: 1024, shadowRadius: 34, torchShadow: false, lod: 0.55, bloom: true, particles: 0.5 },
@@ -127,36 +127,38 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
   const load = (pack: ModelPack): void => {
     animTex = texture(2, pack.anim.w, pack.anim.h, gl.RGBA32F, gl.RGBA, gl.FLOAT, pack.anim.data, gl.NEAREST); palTex = texture(3, pack.pal.w, pack.pal.h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pack.pal.data, gl.NEAREST);
     for (const [name, m] of Object.entries(pack.chars)) { const g = m.lods.map(toMesh); const far = g[Math.min(2, g.length - 1)], mid = g[Math.min(1, g.length - 1)]; charId[name] = chars.length; chars.push({ m, lods: g.map(x => bin(x, true)), sunBin: bin(far, true), torchBin: bin(mid, true), r: m.height * 0.75 }); }
-    for (const [name, m] of Object.entries(pack.props)) { const g = m.lods.map(toMesh); propId[name] = props.length; props.push({ m, lods: g.map(x => bin(x, false)), sunBin: bin(g[g.length - 1], false), torchBin: bin(g[g.length - 1], false), r: Math.hypot(m.size[0], m.size[1], m.size[2]) * 0.55 + 0.2, h: m.size[1] }); }
+    for (const [name, m] of Object.entries(pack.props)) addProp(name, m);
   };
+  const addProp = (name: string, m: PropModel): void => { const g = m.lods.map(toMesh); propId[name] = props.length; props.push({ m, lods: g.map(x => bin(x, false)), sunBin: bin(g[g.length - 1], false), torchBin: bin(g[g.length - 1], false), r: Math.hypot(m.size[0], m.size[1], m.size[2]) * 0.55 + 0.2, h: m.size[1] }); };
 
   // one picture
   const stats = { draws: 0, tris: 0, figures: 0 };
-  let cam: Cam = { eye: [0, 2, 0], at: [0, 2, 1], fov: 1, near: 0.1, far: 400 }, env!: Env, time = 0, fx = 0, fy = 0, fz = 0, rx = 0, rz = 0, ux = 0, uy = 0, uz = 0, tx = 1, ty = 1, vp: M4 = new Float32Array(16), view: M4 = new Float32Array(16), sunM: M4 = new Float32Array(16), torchM: M4 = new Float32Array(16), sunR = 40, sunC: V3 = [0, 0, 0], ry = 0;
+  let cam: Cam = { eye: [0, 2, 0], at: [0, 2, 1], fov: 1, near: 0.1, far: 400 }, env!: Env, time = 0, fx = 0, fy = 0, fz = 0, rx = 0, rz = 0, ux = 0, uy = 0, uz = 0, tx = 1, ty = 1, kx = 1, ky = 1, vp: M4 = new Float32Array(16), view: M4 = new Float32Array(16), sunM: M4 = new Float32Array(16), torchM: M4 = new Float32Array(16), sunR = 40, sunC: V3 = [0, 0, 0], ry = 0;
   const T = { pos: [0, 0, 0] as V3, dir: [0, 0, 1] as V3, on: 0, col: [1, 1, 1] as V3 };
-  const lights: number[][] = []; const guns: { id: number; m: M4; tint: [number, number, number, number] }[] = []; const beams: { p: V3; d: V3; len: number; half: number; c: V3 }[] = []; let gunFov = 0.9; const grid = [0, 0, 0, 0]; const fxNow = { hurt: 0, grey: 0, black: 0 };
-  const begin = (c: Cam, e: Env, t: number, focus: V3): void => {
+  const lights: number[][] = []; const guns: { id: number; m: M4; tint: [number, number, number, number] }[] = []; const beams: { p: V3; d: V3; len: number; half: number; c: V3 }[] = []; let gunFov = 0.9; const grid = [0, 0, 0, 0], area = [0, 0, 0, 0, 1]; const fxNow = { hurt: 0, grey: 0, black: 0 };
+  // wide = how far from the focus things throw shadows, if that is more than the quality gives. Only the view over the whole town needs it
+  const begin = (c: Cam, e: Env, t: number, focus: V3, wide = 0): void => {
     cam = c; env = e; time = t; for (const x of chars) { for (const b of x.lods) b.count = 0; x.sunBin.count = 0; x.torchBin.count = 0; } for (const x of props) { for (const b of x.lods) b.count = 0; x.sunBin.count = 0; x.torchBin.count = 0; }
-    partN = 0; lights.length = 0; guns.length = 0; beams.length = 0; grid[0] = 0; T.on = 0; stats.draws = stats.tris = stats.figures = 0;
-    const f = vNorm(vSub(c.at, c.eye)), r = vNorm(vCross(f, [0, 1, 0])), u = vCross(r, f); [fx, fy, fz] = f; [rx, ry, rz] = r; [ux, uy, uz] = u; ty = Math.tan(c.fov / 2); tx = ty * (rw || 16) / (rh || 9);
+    partN = 0; lights.length = 0; guns.length = 0; beams.length = 0; grid[0] = 0; area[0] = area[2] = 0; area[4] = 1; T.on = 0; stats.draws = stats.tris = stats.figures = 0;
+    const f = vNorm(vSub(c.at, c.eye)), r = vNorm(vCross(f, [0, 1, 0])), u = vCross(r, f); [fx, fy, fz] = f; [rx, ry, rz] = r; [ux, uy, uz] = u; ty = Math.tan(c.fov / 2); tx = ty * (rw || 16) / (rh || 9); kx = Math.hypot(1, tx); ky = Math.hypot(1, ty);
     view = mLook(c.eye, c.at); vp = mMul(mPersp(c.fov, (rw || 16) / (rh || 9), c.near, c.far), view);
-    sunR = q.shadowRadius * (e.disc > 1 ? 1 : 1); const texel = sunR * 2 / q.shadow; const sd = e.sunDir, sv = mLook(vAdd(focus, vMul(sd, 90)), focus);
+    sunR = Math.max(q.shadowRadius, wide); const texel = sunR * 2 / q.shadow, back = Math.max(90, sunR * 1.5); const sd = e.sunDir, sv = mLook(vAdd(focus, vMul(sd, back)), focus);
     // keep the shadow map still on the ground while the camera moves
     const cx = Math.round((sv[0] * focus[0] + sv[4] * focus[1] + sv[8] * focus[2]) / texel) * texel, cy = Math.round((sv[1] * focus[0] + sv[5] * focus[1] + sv[9] * focus[2]) / texel) * texel;
-    sv[12] = -cx; sv[13] = -cy; sv[14] = -(sv[2] * focus[0] + sv[6] * focus[1] + sv[10] * focus[2]) - 90; sunM = mMul(mOrtho(sunR, 1, 190), sv); sunC = focus;
+    sv[12] = -cx; sv[13] = -cy; sv[14] = -(sv[2] * focus[0] + sv[6] * focus[1] + sv[10] * focus[2]) - back; sunM = mMul(mOrtho(sunR, 1, back * 2 + 10), sv); sunC = focus;
   };
-  const setTorch = (pos: V3, dir: V3, on: number, col: V3): void => { T.pos = pos; T.dir = vNorm(dir); T.on = on; T.col = col; if (on > 0.01) torchM = mMul(mPersp(1.12, 1, 0.25, 60), mLook(pos, vAdd(pos, T.dir))); };
-  const seen = (x: number, y: number, z: number, r: number): number => { const dx = x - cam.eye[0], dy = y - cam.eye[1], dz = z - cam.eye[2], d = dx * fx + dy * fy + dz * fz; if (d < -r || d > cam.far + r) return -1; if (Math.abs(dx * rx + dz * rz) > d * tx + r * 1.5 || Math.abs(dx * ux + dy * uy + dz * uz) > d * ty + r * 1.5) return -1; return Math.max(d, 0.1); };
+  const setTorch = (pos: V3, dir: V3, on: number, col: V3): void => { T.pos = pos; T.dir = vNorm(dir); T.on = on; T.col = col; if (on > 0.01) torchM = mMul(mPersp(1.26, 1, 0.25, 60), mLook(pos, vAdd(pos, T.dir))); };
+  const seen = (x: number, y: number, z: number, r: number): number => { const dx = x - cam.eye[0], dy = y - cam.eye[1], dz = z - cam.eye[2], d = dx * fx + dy * fy + dz * fz; if (d < -r || d > cam.far + r) return -1; if (Math.abs(dx * rx + dz * rz) > d * tx + r * kx || Math.abs(dx * ux + dy * uy + dz * uz) > d * ty + r * ky) return -1; return Math.max(d, 0.1); };
   const inSun = (x: number, z: number, r: number, h: number): boolean => { const dx = x - sunC[0], dz = z - sunC[2], k = sunR + r + h * 1.2; return dx * dx + dz * dz < k * k; };
   const inTorch = (x: number, z: number, r: number): boolean => { const dx = x - T.pos[0], dz = z - T.pos[2], d = dx * T.dir[0] + dz * T.dir[2]; return d > -r && d < 34 && Math.abs(dx * T.dir[2] - dz * T.dir[0]) < d * 0.72 + r; };
   const put16 = (b: Bin, a0: number, a1: number, a2: number, a3: number, b0: number, b1: number, b2: number, b3: number, c0: number, c1: number, c2: number, c3: number, d0: number, d1: number, d2: number, d3: number): void => { const k = slot(b), d = b.data; d[k] = a0; d[k + 1] = a1; d[k + 2] = a2; d[k + 3] = a3; d[k + 4] = b0; d[k + 5] = b1; d[k + 6] = b2; d[k + 7] = b3; d[k + 8] = c0; d[k + 9] = c1; d[k + 10] = c2; d[k + 11] = c3; d[k + 12] = d0; d[k + 13] = d1; d[k + 14] = d2; d[k + 15] = d3; };
   const put12 = (b: Bin, a0: number, a1: number, a2: number, a3: number, b0: number, b1: number, b2: number, b3: number, c0: number, c1: number, c2: number, c3: number): void => { const k = slot(b), d = b.data; d[k] = a0; d[k + 1] = a1; d[k + 2] = a2; d[k + 3] = a3; d[k + 4] = b0; d[k + 5] = b1; d[k + 6] = b2; d[k + 7] = b3; d[k + 8] = c0; d[k + 9] = c1; d[k + 10] = c2; d[k + 11] = c3; };
   // sin and cos of the heading: forward = (sin, cos). look = absolute palette row
-  const char = (id: number, x: number, y: number, z: number, s: number, sin: number, cos: number, lx: number, lz: number, rowA: number, rowB: number, blend: number, look: number, hide: number, flash: number, burn: number, fade: number, shadow = true): void => {
-    const c = chars[id], r = c.r * s, d = seen(x, y + r * 0.7, z, r);
+  const char = (id: number, x: number, y: number, z: number, s: number, sin: number, cos: number, lx: number, lz: number, rowA: number, rowB: number, blend: number, look: number, hide: number, flash: number, burn: number, fade: number, shadow = true, ox = 0, oz = 0): void => {   // ox, oz = how far the body itself is from x, z. A fall can carry it four metres away
+    const c = chars[id], r = c.r * s * 1.65, bx = x + ox, bz = z + oz, d = seen(bx, y + c.r * s * 0.7, bz, r);
     if (d >= 0) { const size = c.m.height * s / (d * ty) * q.lod, n = c.lods.length; const l = size > 0.26 ? 0 : size > 0.10 ? 1 : size > 0.040 ? 2 : 3; put16(c.lods[l < n ? l : n - 1], x, y, z, s, sin, cos, lx, lz, rowA, rowB, blend, look, hide, flash, burn, fade); stats.figures++; }
-    if (shadow && inSun(x, z, r, c.m.height)) put16(c.sunBin, x, y, z, s, sin, cos, lx, lz, rowA, rowB, blend, look, hide, 0, 0, 1);
-    if (T.on > 0.01 && q.torchShadow && inTorch(x, z, r)) put16(c.torchBin, x, y, z, s, sin, cos, lx, lz, rowA, rowB, blend, look, hide, 0, 0, 1);
+    if (shadow && inSun(bx, bz, r, c.m.height)) put16(c.sunBin, x, y, z, s, sin, cos, lx, lz, rowA, rowB, blend, look, hide, 0, 0, 1);
+    if (T.on > 0.01 && q.torchShadow && inTorch(bx, bz, r)) put16(c.torchBin, x, y, z, s, sin, cos, lx, lz, rowA, rowB, blend, look, hide, 0, 0, 1);
   };
   const prop = (id: number, x: number, y: number, z: number, sin: number, cos: number, s = 1, fade = 1, ghost = 0, r0 = 1, g0 = 1, b0 = 1, glow = 1): void => {
     const c = props[id], r = c.r * s, d = seen(x, y + c.h * s * 0.5, z, r);
@@ -175,7 +177,7 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
   const lit = (g: Prog): void => {
     const u = g.u; gl.useProgram(g.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1f(u.uTime, time);
     gl.uniform3fv(u.uSunDir, env.sunDir); gl.uniform3fv(u.uSunCol, env.sunCol); gl.uniform3fv(u.uAmbHigh, env.ambHigh); gl.uniform3fv(u.uAmbLow, env.ambLow); gl.uniform3fv(u.uRim, env.rim);
-    gl.uniform3fv(u.uFogCol, env.fog); gl.uniform3fv(u.uSkyTop, env.skyTop); gl.uniform3fv(u.uGlowCol, env.glow); gl.uniform3fv(u.uGlowDir, env.glowDir); gl.uniform4f(u.uFogP, env.fogDensity, env.fogFall, env.bands, 0);
+    gl.uniform3fv(u.uFogCol, env.fog); gl.uniform3fv(u.uSkyTop, env.skyTop); gl.uniform3fv(u.uGlowCol, env.glow); gl.uniform3fv(u.uGlowDir, env.glowDir); gl.uniform4f(u.uFogP, env.fogDensity, env.fogFall, env.bands, env.edge || 0);
     gl.uniformMatrix4fv(u.uSunMat, false, sunM); gl.uniform1i(u.uSunMap, 0); gl.uniform1f(u.uSunTexel, 1 / q.shadow);
     gl.uniformMatrix4fv(u.uTorchMat, false, torchM); gl.uniform1i(u.uTorchMap, 1); gl.uniform4f(u.uTorchPos, T.pos[0], T.pos[1], T.pos[2], T.on); gl.uniform3fv(u.uTorchDir, T.dir); gl.uniform3fv(u.uTorchCol, T.col);
     gl.uniform1i(u.uLightN, lightN); gl.uniform4fv(u.uLPos, lp); gl.uniform4fv(u.uLCol, lc); gl.uniform4fv(u.uLDir, ld); gl.uniform1i(u.uAnim, 2); gl.uniform1i(u.uPal, 3);
@@ -205,7 +207,7 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
     }
     lit(P.prop); for (const x of props) for (const b of x.lods) drawBin(b);
     lit(P.char); for (const x of chars) { let used = false; for (const b of x.lods) if (b.count) used = true; if (!used) continue; gl.uniform1i(P.char.u.uPivotRow, x.m.pivotRow); x.lods.forEach((b, i) => { if (!b.count) return; gl.uniform1f(P.char.u.uFar, i > 1 ? 1 : 0); drawBin(b); }); }
-    lit(P.ground); gl.uniform1i(P.ground.u.uGround, 4); gl.uniform1i(P.ground.u.uBlood, 5); gl.uniform4f(P.ground.u.uMapP, 0, 0, 1 / MAP, 1 / MAP); gl.uniform4fv(P.ground.u.uGrid, grid); gl.uniform1f(P.ground.u.uWet, env.wet); gl.uniform3f(P.ground.u.uCentre, cam.eye[0], 0, cam.eye[2]); gl.disable(gl.CULL_FACE); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    lit(P.ground); gl.uniform1i(P.ground.u.uGround, 4); gl.uniform1i(P.ground.u.uBlood, 5); gl.uniform4f(P.ground.u.uMapP, 0, 0, 1 / MAP, 1 / MAP); gl.uniform4fv(P.ground.u.uGrid, grid); gl.uniform4f(P.ground.u.uArea, area[0], area[1], area[2], area[3]); gl.uniform1f(P.ground.u.uArea2, area[4]); gl.uniform1f(P.ground.u.uWet, env.wet); gl.uniform3f(P.ground.u.uCentre, cam.eye[0], Math.max(420, cam.far), cam.eye[2]); gl.disable(gl.CULL_FACE); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLES, 0, 6);
     lit(P.sky); gl.uniformMatrix4fv(P.sky.u.uInvVP, false, mInv(vp)); gl.uniform1f(P.sky.u.uStars, env.stars); gl.uniform4f(P.sky.u.uDisc, env.discDir[0], env.discDir[1], env.discDir[2], env.disc); gl.uniform3fv(P.sky.u.uDiscCol, env.discCol); gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.depthMask(false); gl.enable(gl.BLEND);
     if (beams.length) { gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.beam.p); gl.uniformMatrix4fv(P.beam.u.uVP, false, vp); gl.uniform3fv(P.beam.u.uEye, cam.eye); gl.uniform1f(P.beam.u.uTime, time); gl.bindVertexArray(coneVao); for (const b of beams) { const a: V3 = Math.abs(b.d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], x = vNorm(vCross(a, b.d)), y = vCross(b.d, x); gl.uniformMatrix4fv(P.beam.u.uModel, false, new Float32Array([x[0] * b.half, x[1] * b.half, x[2] * b.half, 0, y[0] * b.half, y[1] * b.half, y[2] * b.half, 0, b.d[0] * b.len, b.d[1] * b.len, b.d[2] * b.len, 0, b.p[0], b.p[1], b.p[2], 1])); gl.uniform3fv(P.beam.u.uBeamCol, b.c); gl.uniform3fv(P.beam.u.uAxis, b.d); gl.drawArrays(gl.TRIANGLES, 0, 28 * 5 * 6); } }
@@ -220,10 +222,10 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
       for (let i = bloom.length - 1; i > 0; i--) { bind(6, bloom[i].tex); gl.bindFramebuffer(gl.FRAMEBUFFER, bloom[i - 1].fbo); gl.viewport(0, 0, bloom[i - 1].w, bloom[i - 1].h); gl.uniform2f(P.up.u.uPx, 1 / bloom[i].w, 1 / bloom[i].h); gl.uniform1f(P.up.u.uGain, 0.8); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.BLEND);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, HH); const u = P.post.u; gl.useProgram(P.post.p); bind(6, scene.tex); bind(7, sceneDepth); bind(8, bloom[0].tex);
-    gl.uniform1i(u.uScene, 6); gl.uniform1i(u.uDepth, 7); gl.uniform1i(u.uBloom, 8); gl.uniform2f(u.uPx, 1 / rw, 1 / rh); gl.uniform4f(u.uZ, cam.near * cam.far, cam.far, cam.far - cam.near, 0); gl.uniform4f(u.uFx, fxNow.hurt, fxNow.grey, fxNow.black, env.vignette); gl.uniform4f(u.uGrade, env.exposure, env.ink, env.inkFar, q.bloom ? env.bloom : 0); gl.uniform1f(u.uTime, time); gl.uniform3fv(u.uLift, env.lift);
+    gl.uniform1i(u.uScene, 6); gl.uniform1i(u.uDepth, 7); gl.uniform1i(u.uBloom, 8); gl.uniform2f(u.uPx, 1 / rw, 1 / rh); gl.uniform4f(u.uZ, cam.near * cam.far, cam.far, cam.far - cam.near, env.bold || 0); gl.uniform4f(u.uFx, fxNow.hurt, fxNow.grey, fxNow.black, env.vignette); gl.uniform4f(u.uGrade, env.exposure, env.ink, env.inkFar, q.bloom ? env.bloom : 0); gl.uniform1f(u.uTime, time); gl.uniform3fv(u.uLift, env.lift);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(null);
   };
   const ray = (nx: number, ny: number): V3 => vNorm([fx + rx * nx * tx + ux * ny * ty, fy + ry * nx * tx + uy * ny * ty, fz + rz * nx * tx + uz * ny * ty]);   // nx, ny from -1 to 1
   const project = (p: V3): [number, number, number] => { const m = vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w, w]; };
-  return { gl, gpu, stats, load, quality, resize, begin, end, char, prop, light, particle, beam, blood, cleanBlood, gun, setTorch, ground, ray, project, charId, propId, chars, props, grid, fx: fxNow, basis: () => ({ f: [fx, fy, fz] as V3, r: [rx, ry, rz] as V3, u: [ux, uy, uz] as V3 }), setGunFov: (f: number) => { gunFov = f; }, getQuality: () => q, size: () => [W, HH, rw, rh], clampScale: (s: number) => { const n = clamp(s, 0.45, 1); if (Math.abs(n - q.scale) > 0.04) { q.scale = n; makeTargets(); } } };
+  return { gl, gpu, stats, load, addProp, quality, resize, begin, end, char, prop, light, particle, beam, blood, cleanBlood, gun, setTorch, ground, ray, project, charId, propId, chars, props, grid, area, fx: fxNow, basis: () => ({ f: [fx, fy, fz] as V3, r: [rx, ry, rz] as V3, u: [ux, uy, uz] as V3 }), setGunFov: (f: number) => { gunFov = f; }, getQuality: () => q, size: () => [W, HH, rw, rh], clampScale: (s: number) => { const n = clamp(s, 0.45, 1); if (Math.abs(n - q.scale) > 0.04) { q.scale = n; makeTargets(); } } };
 }

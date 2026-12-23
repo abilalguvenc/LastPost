@@ -19,14 +19,30 @@ export const STRUCTS: Record<StructKind, StructDef> = {
   turret: { name: 'Sentry gun', text: 'Shoots by itself as long as it has power.', w: 1, d: 1, h: 1.1, hp: 260, cost: { scrap: 16, parts: 5 }, solid: true, power: -2, line: false, group: 'defence' },
   lamp: { name: 'Floodlight', text: 'In the dark guards see 17 m. What stands in this light they shoot from far away.', w: 1, d: 1, h: 3.6, hp: 130, cost: { scrap: 5, parts: 2 }, solid: true, power: -1, line: false, group: 'defence' },
   gen: { name: 'Generator', text: 'Power for six floodlights or three sentry guns. Protect it.', w: 2, d: 2, h: 1.3, hp: 320, cost: { scrap: 12, parts: 4 }, solid: true, power: 6, line: false, group: 'base' },
-  farm: { name: 'Garden', text: 'Two people can grow food here.', w: 4, d: 3, h: 0, hp: 120, cost: { wood: 8 }, solid: false, power: 0, line: false, group: 'base' },
+  farm: { name: 'Garden', text: 'Grows food if somebody looks after it for a few hours a day.', w: 4, d: 3, h: 0, hp: 120, cost: { wood: 8 }, solid: false, power: 0, line: false, group: 'base' },
   bunk: { name: 'Bunkhouse', text: 'Beds for four more people.', w: 5, d: 4, h: 3, hp: 700, cost: { wood: 20, scrap: 6 }, solid: true, power: 0, line: false, group: 'base' },
   shop: { name: 'Workshop', text: 'Crafting goes twice as fast. Needed for guns and upgrades.', w: 5, d: 4, h: 3, hp: 700, cost: { wood: 14, scrap: 12 }, solid: true, power: 0, line: false, group: 'base' },
+  armoury: { name: 'Armoury', text: 'Fills crates with ammunition every evening, by itself and for nothing. Click it to choose which.', w: 3, d: 3, h: 2.6, hp: 600, cost: { wood: 10, scrap: 10 }, solid: true, power: 0, line: false, group: 'base' },
   clinic: { name: 'Clinic', text: 'Wounded people heal three times as fast.', w: 4, d: 4, h: 3, hp: 600, cost: { wood: 12, scrap: 6, chem: 6 }, solid: true, power: 0, line: false, group: 'base' },
   mast: { name: 'Radio mast', text: 'More strangers hear you and come to the gate. At night it tells you early where a horde comes from.', w: 2, d: 2, h: 9, hp: 260, cost: { scrap: 12, parts: 3 }, solid: true, power: 0, line: false, group: 'base' },
 };
-export const BUILD_ORDER: StructKind[] = ['wall', 'steel', 'gate', 'spikes', 'wire', 'drum', 'tower', 'turret', 'lamp', 'gen', 'farm', 'bunk', 'shop', 'clinic', 'mast'];
+export const BUILD_ORDER: StructKind[] = ['wall', 'steel', 'gate', 'spikes', 'wire', 'drum', 'tower', 'turret', 'lamp', 'gen', 'farm', 'bunk', 'shop', 'armoury', 'clinic', 'mast'];
 export const BASE_BEDS = 5, BUNK_BEDS = 4, FARM_WORKERS = 2;
+// The armoury: rounds in one crate
+export const ARM_CRATE: Record<AmmoId, number> = { shell: 18, light: 100, heavy: 45 };
+// Buildings that can be improved twice. cost = price of level 2 and of level 3, n = what every level gives, gain = the same in words
+export interface LevelDef { cost: [Cost, Cost]; n: [number, number, number]; gain: [string, string, string] }
+export const LEVELS: Partial<Record<StructKind, LevelDef>> = {
+  armoury: { cost: [{ scrap: 12, chem: 8 }, { scrap: 20, chem: 14, parts: 4 }], n: [6, 9, 13], gain: ['6 crates every evening', '9 crates every evening', '13 crates every evening'] },
+  farm: { cost: [{ wood: 10, chem: 4 }, { wood: 16, chem: 8 }], n: [1, 1.5, 2], gain: ['About 3 food a day', 'About 5 food a day', 'About 6 food a day'] },
+  bunk: { cost: [{ wood: 12, scrap: 4 }, { wood: 18, scrap: 8 }], n: [BUNK_BEDS, 6, 8], gain: ['4 beds', '6 beds', '8 beds'] },
+  shop: { cost: [{ scrap: 14, parts: 4 }, { scrap: 22, parts: 8 }], n: [2, 3, 4], gain: ['Crafting twice as fast', 'Crafting three times as fast', 'Crafting four times as fast'] },
+  clinic: { cost: [{ wood: 8, chem: 6 }, { wood: 14, chem: 10 }], n: [3, 4.5, 6], gain: ['Heals three times as fast', 'Heals four and a half times as fast', 'Heals six times as fast'] },
+  gen: { cost: [{ scrap: 10, parts: 3 }, { scrap: 18, parts: 6 }], n: [6, 9, 13], gain: ['Power 6', 'Power 9', 'Power 13'] },
+  turret: { cost: [{ scrap: 12, parts: 4 }, { scrap: 20, parts: 8 }], n: [8, 11, 15], gain: ['8 shots a second', '11 shots a second', '15 shots a second'] },
+};
+/** What this building gives at its level, 0 = it has no levels. */
+export const levelGain = (b: { kind: StructKind; lvl?: number }): number => { const l = LEVELS[b.kind]; return l ? l.n[(b.lvl ?? 1) - 1] : 0; };
 
 export interface WeaponDef { name: string; damage: number; pellets: number; rpm: number; auto: boolean; mag: number; ammo: AmmoId | null; reload: number; spread: number; kick: number; pierce: number; knock: number; range: number }
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
@@ -40,7 +56,7 @@ export const HEAD_BONUS = 4;
 export interface RecipeDef { name: string; text: string; cost: Cost; work: number; gives: number; once: boolean; needsShop: boolean; needs?: RecipeId; group: 'ammo' | 'throw' | 'gun' }
 export const RECIPES: Record<RecipeId, RecipeDef> = {
   shell: { name: 'Shotgun shells', text: '18 shells', cost: { scrap: 2, chem: 1 }, work: 1, gives: 18, once: false, needsShop: false, group: 'ammo' },
-  light: { name: 'Light rounds', text: '72 rounds for the submachine gun', cost: { scrap: 2, chem: 1 }, work: 1, gives: 72, once: false, needsShop: false, group: 'ammo' },
+  light: { name: 'Light rounds', text: '100 rounds for the submachine gun', cost: { scrap: 2, chem: 1 }, work: 1, gives: 100, once: false, needsShop: false, group: 'ammo' },
   heavy: { name: 'Heavy rounds', text: '45 rounds for the army rifle', cost: { scrap: 3, chem: 2 }, work: 1.5, gives: 45, once: false, needsShop: false, group: 'ammo' },
   molotov: { name: 'Petrol bomb', text: 'Burns a piece of street for 12 seconds', cost: { chem: 2, wood: 1 }, work: 1, gives: 1, once: false, needsShop: false, group: 'throw' },
   clock: { name: 'Clock bomb', text: 'Rings, pulls the crowd in, then explodes', cost: { scrap: 3, chem: 2, parts: 1 }, work: 1.5, gives: 1, once: false, needsShop: false, group: 'throw' },
@@ -55,7 +71,7 @@ export const RECIPES: Record<RecipeId, RecipeDef> = {
   arms2: { name: 'Carbines for the guards', text: 'Guards shoot twice as fast', cost: { scrap: 22, parts: 6 }, work: 7, gives: 1, once: true, needsShop: true, needs: 'arms1', group: 'gun' },
   arms3: { name: 'Machine guns for the guards', text: 'Guards shoot through the first body', cost: { scrap: 34, parts: 12 }, work: 9, gives: 1, once: true, needsShop: true, needs: 'arms2', group: 'gun' },
 };
-export const RECIPE_ORDER: RecipeId[] = ['shell', 'light', 'heavy', 'molotov', 'clock', 'medkit', 'smg', 'rifle', 'mags', 'barrel', 'stock', 'vest', 'arms1', 'arms2', 'arms3'];
+export const RECIPE_ORDER: RecipeId[] = ['molotov', 'clock', 'medkit', 'smg', 'rifle', 'mags', 'barrel', 'stock', 'vest', 'arms1', 'arms2', 'arms3'];
 export const UPGRADES: UpgradeId[] = ['mags', 'barrel', 'stock', 'vest'];
 
 export interface PlaceDef { name: string; text: string; danger: 1 | 2 | 3 | 4 | 5; hours: number; loot: Cost; ammo: Partial<Record<AmmoId, number>>; stranger: number; x: number; y: number }
@@ -64,23 +80,35 @@ export const PLACES: Record<PlaceId, PlaceDef> = {
   store: { name: 'Corner shop', text: 'Tins, mostly. Close by.', danger: 1, hours: 3, loot: { food: 9, scrap: 3 }, ammo: {}, stranger: 0.12, x: 60, y: 38 },
   timber: { name: 'Timber yard', text: 'Planks, beams, nails.', danger: 1, hours: 3, loot: { wood: 24, scrap: 4 }, ammo: {}, stranger: 0.08, x: 30, y: 58 },
   garage: { name: 'Bus garage', text: 'Steel, engines, batteries.', danger: 2, hours: 4, loot: { scrap: 17, parts: 6 }, ammo: {}, stranger: 0.1, x: 68, y: 66 },
-  hillfarm: { name: 'Hill farm', text: 'A long walk, but a full barn.', danger: 1, hours: 6, loot: { food: 16, wood: 10 }, ammo: {}, stranger: 0.2, x: 14, y: 22 },
+  hillfarm: { name: 'Hill farm', text: 'A long walk, but a full barn.', danger: 1, hours: 6, loot: { food: 10, wood: 12 }, ammo: {}, stranger: 0.2, x: 14, y: 22 },
   chemist: { name: 'Chemist', text: 'Medicine and strong cleaner.', danger: 2, hours: 3, loot: { chem: 11 }, ammo: {}, stranger: 0.1, x: 44, y: 28 },
-  police: { name: 'Police station', text: 'The armoury was never emptied.', danger: 3, hours: 4, loot: { scrap: 8, parts: 2 }, ammo: { shell: 24, light: 80 }, stranger: 0.15, x: 78, y: 48 },
-  school: { name: 'School shelter', text: 'Somebody painted "alive inside" on the roof.', danger: 3, hours: 5, loot: { food: 5, wood: 6 }, ammo: {}, stranger: 0.65, x: 24, y: 78 },
-  hospital: { name: 'Hospital', text: 'Full of medicine, and full.', danger: 4, hours: 5, loot: { chem: 20, parts: 4 }, ammo: {}, stranger: 0.3, x: 54, y: 84 },
+  police: { name: 'Police station', text: 'The armoury was never emptied.', danger: 3, hours: 4, loot: { scrap: 10, parts: 3 }, ammo: { shell: 24, light: 80 }, stranger: 0.15, x: 78, y: 48 },
+  school: { name: 'School shelter', text: 'Somebody painted "alive inside" on the roof. Desks and floorboards for years.', danger: 3, hours: 5, loot: { food: 5, wood: 18 }, ammo: {}, stranger: 0.65, x: 24, y: 78 },
+  hospital: { name: 'Hospital', text: 'Full of medicine, and full.', danger: 4, hours: 5, loot: { chem: 16, parts: 5 }, ammo: {}, stranger: 0.3, x: 54, y: 84 },
   army: { name: 'Army roadblock', text: 'Nobody came back from there yet.', danger: 5, hours: 6, loot: { scrap: 20, parts: 12 }, ammo: { heavy: 150 }, stranger: 0.1, x: 88, y: 16 },
+};
+// where they really stand in the town, in metres. yaw = where the door looks. models: the first one there is gets built. street = stands on the road itself
+export const SITES: Record<PlaceId, { x: number; z: number; yaw: number; models: string[]; street?: boolean }> = {
+  store: { x: 167, z: 131, yaw: 0, models: ['corner_shop', 'shopfront_a'] },
+  timber: { x: 88, z: 122, yaw: Math.PI / 2, models: ['timber_yard', 'garage_hall'] },
+  garage: { x: 206, z: 172, yaw: -Math.PI / 2, models: ['garage_hall'] },
+  hillfarm: { x: 36, z: 92, yaw: Math.PI / 2, models: ['hill_farm', 'silo'] },
+  chemist: { x: 126, z: 57, yaw: 0, models: ['chemist', 'shopfront_b'] },
+  police: { x: 201, z: 118, yaw: -Math.PI / 2, models: ['police_station', 'shopfront_b'] },
+  school: { x: 74, z: 186, yaw: Math.PI / 2, models: ['school'] },
+  hospital: { x: 140, z: 219, yaw: Math.PI, models: ['hospital', 'school'] },
+  army: { x: 188, z: 36, yaw: 0, models: ['roadblock', 'barrier'], street: true },
 };
 export const PLACE_ORDER: PlaceId[] = ['store', 'timber', 'garage', 'hillfarm', 'chemist', 'police', 'school', 'hospital', 'army'];
 
 export const ROLES: Record<RoleId, { name: string; text: string }> = {
   soldier: { name: 'Soldier', text: 'Shoots a third better, but only as a guard' },
-  farmer: { name: 'Farmer', text: 'Grows 50% more food' },
-  mechanic: { name: 'Mechanic', text: 'Crafts 50% faster' },
-  carpenter: { name: 'Carpenter', text: 'Repairs twice as much' },
+  farmer: { name: 'Farmer', text: 'Gardens before anybody else and grows half as much again' },
+  mechanic: { name: 'Mechanic', text: 'Crafts before anybody else and half as fast again' },
+  carpenter: { name: 'Carpenter', text: 'Repairs before anybody else and twice as much' },
   scout: { name: 'Scout', text: 'Trips are safer and bring back more' },
   medic: { name: 'Medic', text: 'Everybody heals faster, and gets up faster at night' },
-  none: { name: 'No trade', text: 'Willing to learn' },
+  none: { name: 'No trade', text: 'Does what nobody has a trade for' },
 };
 export const TRAITS: Record<TraitId, { name: string; text: string }> = {
   tough: { name: 'Tough', text: '30 more health' }, hungry: { name: 'Always hungry', text: 'Eats for two' }, sharp: { name: 'Sharp eyes', text: 'Shoots further as a guard' },
@@ -90,6 +118,6 @@ export const TRAITS: Record<TraitId, { name: string; text: string }> = {
 export const START: Record<Difficulty, { stock: Record<'wood' | 'scrap' | 'food' | 'chem' | 'parts', number>; people: number; crowd: number }> = {
   easy: { stock: { wood: 70, scrap: 36, food: 20, chem: 12, parts: 10 }, people: 5, crowd: 0.75 },
   normal: { stock: { wood: 50, scrap: 26, food: 14, chem: 8, parts: 7 }, people: 4, crowd: 1 },
-  hard: { stock: { wood: 34, scrap: 16, food: 9, chem: 5, parts: 4 }, people: 3, crowd: 1.3 },
+  hard: { stock: { wood: 34, scrap: 16, food: 9, chem: 5, parts: 4 }, people: 3, crowd: 1.45 },
 };
 export const NAMES = ['Ada', 'Bram', 'Celia', 'Dov', 'Edda', 'Felix', 'Greta', 'Hollis', 'Ines', 'Jonah', 'Kaya', 'Lorne', 'Mabel', 'Niko', 'Odette', 'Pavel', 'Quinn', 'Rosa', 'Sully', 'Tilda', 'Umar', 'Vera', 'Wendell', 'Yara', 'Zeno', 'Agnes', 'Boris', 'Cleo', 'Dunya', 'Emil', 'Fern', 'Gus', 'Hana', 'Ivo', 'Judit', 'Kit', 'Leif', 'Marta', 'Nell', 'Otis', 'Petra', 'Rafe', 'Signe', 'Tomas', 'Ulla', 'Viggo', 'Willa', 'Xenia', 'Yusuf', 'Zelda'];

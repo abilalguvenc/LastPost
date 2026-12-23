@@ -1,8 +1,9 @@
 // somebody is still shooting while the night ends: is the mouse free in the morning report?
-import { open } from './page.mjs'; const dir = process.argv[2] || '../../src', say = (...a) => console.log(...a);
+import { open } from './page.mjs'; const dir = process.argv[2] || '../../src', say = (...a) => console.log(...a); let bad = 0;
 for (const [name, won, at] of [['won, click 100 ms after the end', true, 100], ['won, click 500 ms after the end', true, 500], ['won, click 850 ms after the end', true, 850], ['won, no click', true, 0], ['lost, click 500 ms after the end', false, 500], ['lost, click 1100 ms after the end', false, 1100]]) {
   const P = await open(dir); await P.run(100); await P.L().act.newGame('easy'); await P.until(() => P.mode() === 'day' && !P.L().busy, 9000); P.L().act.closeTogether && P.L().act.closeTogether(); await P.click('Start the night'); await P.until(() => P.mode() === 'night' && !P.L().busy, 20000); await P.run(500); if (!P.doc.pointerLockElement) await P.press(P.canvas); await P.run(300); const N = P.L().night; N.dir.step = () => []; N.swarm.clearAll(true); const before = !!P.doc.pointerLockElement;
   if (won) N.t = N.length - 0.05; else for (const f of N.team) { f.life = 'down'; f.bleed = 0.02; f.prey.down = true; } await P.until(() => P.L().busy, 9000); if (at) { await P.run(at); await P.press(P.canvas); } await P.until(() => P.mode() === (won ? 'report' : 'over') && !P.L().busy, 20000); await P.run(500);
   const cap = !!P.doc.pointerLockElement; let can = ''; try { await P.click(won ? 'Start day 2' : 'Menu'); await P.run(1500); can = P.mode(); } catch (e) { can = 'no button: ' + e.message.slice(0, 80); }
+  if (cap || can !== (won ? 'day' : 'menu') || P.log.errors.length) bad++;
   say((cap ? 'CAUGHT ' : 'free   ') + name + ' | captured in the night ' + before + ' | after pressing the button: ' + can + (P.log.errors.length ? ' errors ' + P.log.errors[0] : '')); }
-process.exit(0);
+say(bad ? bad + ' BAD' : 'all good'); process.exit(bad ? 1 : 0);

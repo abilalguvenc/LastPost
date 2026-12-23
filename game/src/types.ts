@@ -3,15 +3,19 @@ export type ResId = 'wood' | 'scrap' | 'food' | 'chem' | 'parts';
 export type Stock = Record<ResId, number>;
 export type Cost = Partial<Stock>;
 export type Difficulty = 'easy' | 'normal' | 'hard';
-export type JobId = 'rest' | 'farm' | 'craft' | 'repair' | 'trip';
+export type JobId = 'rest' | 'farm' | 'craft' | 'repair' | 'trip';                    // what somebody does right now. The rules decide it
+export type TaskId = 'auto' | 'rest' | 'farm' | 'craft' | 'repair' | 'scout';          // what the player told them. auto = finds work alone and rests when there is none. scout = belongs to the scout team, works like auto between trips
 export type RoleId = 'soldier' | 'farmer' | 'mechanic' | 'carpenter' | 'scout' | 'medic' | 'none';
 export type TraitId = 'tough' | 'hungry' | 'sharp' | 'lucky' | 'quick' | 'gloomy' | 'cheerful' | 'plain';
 export type WeaponId = 'pistol' | 'shotgun' | 'smg' | 'rifle';
 export type AmmoId = 'shell' | 'light' | 'heavy';
 export type UpgradeId = 'mags' | 'barrel' | 'stock' | 'vest';
 export type PlaceId = 'store' | 'timber' | 'garage' | 'hillfarm' | 'chemist' | 'police' | 'school' | 'hospital' | 'army';
-export type StructKind = 'hq' | 'wall' | 'steel' | 'gate' | 'spikes' | 'wire' | 'drum' | 'tower' | 'turret' | 'lamp' | 'gen' | 'farm' | 'bunk' | 'shop' | 'clinic' | 'mast';
+export type StructKind = 'hq' | 'wall' | 'steel' | 'gate' | 'spikes' | 'wire' | 'drum' | 'tower' | 'turret' | 'lamp' | 'gen' | 'farm' | 'bunk' | 'shop' | 'clinic' | 'mast' | 'armoury';
 export type RecipeId = AmmoId | 'molotov' | 'clock' | 'medkit' | 'smg' | 'rifle' | UpgradeId | 'arms1' | 'arms2' | 'arms3';
+export type KeepId = 'molotov' | 'clock' | 'medkit';                                   // things the bench makes by itself when fewer than wanted are in store
+export interface ArmPlan { auto: boolean; want: Record<AmmoId, number> }               // want = crates a night of every kind. auto = the armoury shares them out by the guns there are
+export interface ScoutPlan { auto: boolean; limit: 1 | 2 | 3 | 4 | 5; want: ResId | 'need' }   // auto = the team goes out by itself, never to a place more dangerous than limit. want = what they look for, need = what is short
 export type InfectedKind = 'common' | 'crier' | 'vaulter' | 'gasser' | 'wrecker';
 
 export interface Person {
@@ -19,11 +23,12 @@ export interface Person {
   hp: number; maxHp: number;   // below 35 they cannot fight or travel
   mood: number;                // 0 to 100, below 20 they may leave
   job: JobId;
+  task?: TaskId;               // missing = auto
   look: number;                // 0 to 999, picks the body and the clothes
   kills: number; nights: number;
 }
 export interface Trip { id: number; place: PlaceId; people: number[]; left: number; back: number }   // hours of the day
-export interface Struct { id: number; kind: StructKind; x: number; y: number; rot: 0 | 1 | 2 | 3; hp: number }   // x, y = lowest corner in metres
+export interface Struct { id: number; kind: StructKind; x: number; y: number; rot: 0 | 1 | 2 | 3; hp: number; lvl?: 1 | 2 | 3 }   // x, y = lowest corner in metres, lvl = how far it was improved, missing = 1. See LEVELS
 export interface QueueItem { recipe: RecipeId; work: number }   // work still to do, in person-hours
 export interface LogLine { day: number; hour: number; kind: 'info' | 'good' | 'bad'; text: string }
 
@@ -38,7 +43,9 @@ export interface GameState {
   weapons: WeaponId[]; upgrades: UpgradeId[]; arms: 0 | 1 | 2 | 3;   // arms = how well the guards are armed
   people: Person[]; you: number;                                    // you = id of the person the player controls at night
   mate?: number;                                                    // the person the friend controls at night, 0 or missing = playing alone. On the friend's computer the two are swapped, so you is always the one in front of the screen
-  jobs?: [number, Person['job']][];                                 // what everybody did before the night, so they go back to it, also after closing the game at dusk
+  arm?: ArmPlan; keep?: Record<KeepId, number>; scouts?: ScoutPlan; // what runs by itself. Missing in old saves, load() and begin() fill them in
+  lost?: Struct[];                                                  // what the night broke. It goes up again by itself when somebody is free and there is material. hp does not count
+  gate?: boolean;                                                   // true = strangers are let in by themselves as long as a bed is free
   fallen: { name: string; day: number; how: string }[];
   trips: Trip[]; places: Record<PlaceId, number>;                   // how much is left there, 0 to 1
   visitors: Person[];                                               // strangers waiting at the gate
@@ -96,15 +103,25 @@ export interface TogetherView {
 export interface LinkView { role: 'host' | 'guest'; ping: number; ready: 'none' | 'me' | 'friend' }   // ready: who has pressed Start the night and waits for the other
 
 export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number }   // fps: 60, 120 or 0 = as fast as the screen
-export type BuildTool = StructKind | 'remove' | null;
+export type BuildTool = StructKind | 'remove' | 'move' | null;
 
 // The game gives these to the screens. Each returns null when it worked, or the reason in plain words.
 export interface Actions {
   newGame(d: Difficulty): void; continueGame(): void; saveInfo(): { day: number; people: number } | null;
   tool(t: BuildTool): void; rotate(): void;
-  job(person: number, job: JobId): string | null;
+  task(person: number, task: TaskId): string | null;
   trip(place: PlaceId, people: number[]): string | null; forecast(place: PlaceId, people: number[]): TripForecast | string;
   craft(r: RecipeId): string | null; cancelCraft(index: number): void;
+  keep(k: KeepId, n: number): void;            // always have n of these in store
+  arm(plan: ArmPlan): void;                    // what the armoury makes every evening
+  improve(id: number): string | null;          // the next level of a building, see LEVELS
+  forget(id: number): void;                    // do not put this fallen piece up again
+  gate(on: boolean): void;                     // let strangers in by themselves while a bed is free
+  scouts(plan: ScoutPlan): void;
+  pick(id: number): void;                      // choose a building, 0 = none. A click on a building in the world does the same
+  move(ids: number[]): void;                   // take buildings into the hand, the next click puts them down. They keep their damage and cost nothing
+  takeDown(id: number): void;                  // everything it cost comes back
+  town(on: boolean): void;                     // fly up until the whole town can be seen, or back down to the post
   visitor(person: number, letIn: boolean): string | null;
   playAs(person: number): string | null;
   speed(s: 0 | 1 | 3): void; startNight(): void; closeReport(): void;
@@ -118,11 +135,16 @@ export interface Actions {
   unlink(): void;                              // stop: ends the connection or gives up trying
   closeTogether(): void;                       // put the sheet away, the connection stays
 }
-export interface DayInfo { speed: 0 | 1 | 3; tool: BuildTool; beds: number; powerMade: number; powerUsed: number; eatPerDay: number; hint: string | null; holes: number; shut: boolean }   // holes = gaps in the outer wall, shut = no way through a gate to the street
+export interface ArmView { crates: number; split: Record<AmmoId, number>; rounds: Record<AmmoId, number> }   // tonight: how many crates, how they are shared out, how many rounds that makes
+// The town from above. All places on the screen from 0 to 1, from the left and from the top. on = in the picture
+export interface TownView { home: { x: number; y: number; on: boolean }; places: { id: PlaceId; x: number; y: number; on: boolean }[]; teams: { id: number; x: number; y: number; on: boolean; people: number }[] }
+export interface DayInfo { town: boolean; pick: number; hand: number; arm: ArmView;   // town = the camera is high over the town. pick = id of the chosen building, 0 = none. hand = how many buildings are in the hand
+  speed: 0 | 1 | 3; tool: BuildTool; beds: number; powerMade: number; powerUsed: number; eatPerDay: number; hint: string | null; holes: number; shut: boolean }   // holes = gaps in the outer wall, shut = no way through a gate to the street
 
 export interface Ui {
   menu(): void;
   day(s: GameState, i: DayInfo): void;                  // called about 8 times a second and after every action
+  town(v: TownView | null): void;                       // every picture while the town is seen from above, has to be very cheap. null = the camera is down at the post
   night(): void;                                        // switch to the night screen
   hud(h: Hud): void;                                    // every frame, has to be very cheap
   say(text: string, kind: 'info' | 'good' | 'bad' | 'horde'): void;   // radio line, works by day and by night

@@ -1,12 +1,16 @@
 {
   "name": "last-post",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Hold the petrol station. Ten nights. A first-person zombie defence game for the browser.",
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "build": "node game/build.mjs",
-    "test": "node game/tools/test-economy.mjs && node game/tools/lab/two-players.mjs && node game/tools/lab/sunrise-click.mjs"
+    "test": "node game/tools/test-economy.mjs && node game/tools/lab/two-players.mjs && node game/tools/lab/sunrise-click.mjs",
+    "preversion": "node game/tools/version.mjs check && npm test",
+    "version": "node game/tools/version.mjs stamp && node game/build.mjs && git add CHANGELOG.md"
   }
 }

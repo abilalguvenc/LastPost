@@ -23,17 +23,24 @@ Post 7 is a petrol station in a small northern town, some time in the early 1980
 
 ## By day
 
-<img src="docs/day.jpg" width="100%" alt="Post 7 on day 8, seen from above, with walls, towers and gardens">
+<img src="docs/day.jpg" width="100%" alt="Post 7 on day 8, seen from above, with walls, towers, a garden and the armoury">
 
 The day runs from 7:00 to 19:00. You see the post from above and can stop the clock whenever you like.
 
-- **Build.** Fifteen things, from a barricade to a sentry gun. Walls, gates, spikes, barbed wire, fuel drums, watchtowers, floodlights, a generator, gardens, bunkhouses, a workshop, a clinic, a radio mast.
-- **Craft.** Shells and rounds, petrol bombs, clock bombs, first-aid kits, a submachine gun, an army rifle, better guns for the guards.
-- **Send them out.** Nine places on the map, from the corner shop to the army roadblock. You see the odds before anybody leaves.
+- **Build.** Sixteen things, from a barricade to a sentry gun. Walls, gates, spikes, barbed wire, fuel drums, watchtowers, floodlights, a generator, gardens, bunkhouses, a workshop, an armoury, a clinic, a radio mast.
+- **Change your mind.** Pick up a building, a row of walls or everything around the station, and put it down somewhere else. Taking a piece down gives everything back. The buildings can be improved twice.
+- **Ammunition makes itself.** The armoury fills up every evening, for nothing. Click it to choose what it makes.
+- **They find their own work.** Repairs, the garden, the bench. Whoever is best at it goes first, and when nothing is left to do they rest. You can still tell anybody what to do.
+- **Craft.** Petrol bombs, clock bombs, first-aid kits, a submachine gun, an army rifle, better guns for the guards.
+- **Search the town.** Nine places, from the corner shop to the army roadblock. The scouts go by themselves, as far as you allow it. You see the odds before anybody leaves.
 - **Let people in.** Strangers come to the gate. Soldier, farmer, mechanic, carpenter, scout, medic. Everybody needs a bed and everybody eats.
 - **Look after them.** They get hurt and they lose heart. Whoever falls is gone.
 
-<img src="docs/menus.jpg" width="100%" alt="The build menu, the plan for a trip to the hospital, a stranger at the gate and a person's card">
+The whole town lies around you. Press **M** to see it from above.
+
+<img src="docs/town.jpg" width="100%" alt="The town from above, with Post 7 in the middle, nine places to search and a team on its way">
+
+<img src="docs/menus.jpg" width="100%" alt="The build menu, the armoury, the scout team with a trip to the hospital, a stranger at the gate and a person's card">
 
 <table>
   <tr>
@@ -109,7 +116,7 @@ Press **F3** to see what it thinks. In the morning you get the whole curve on pa
 
 Two players, one post. You build together by day and fight together by night, and you share ammunition, bombs and stores.
 
-1. Both of you start the same version of the game.
+1. Both of you start the same version of the game. The number is on the start screen.
 2. One clicks **Play together**, then **Invite a friend**, and sends the code in any chat.
 3. The other clicks **Play together**, then **Join a friend**, pastes the code and sends the answer back.
 4. The first one pastes the answer and clicks **Connect**.
@@ -149,11 +156,12 @@ There is nothing to install and no account. The game saves itself. It needs no i
 | Key | What it does |
 |---|---|
 | **W A S D** | Move over the post |
-| **Wheel** | Closer, further |
+| **Wheel** | Closer, further, up to the whole town |
+| **M** | Town from above and back |
 | **Q  E** | Turn the view |
-| **Left mouse** | Build. Drag for a row of walls |
+| **Left mouse** | Build, drag for a row of walls. Click a building to change, move or improve it |
 | **R** | Turn the piece |
-| **Right mouse** | Let go of the piece |
+| **Right mouse** | Let go of the piece. Hold it to move the view |
 | **Space** | Stop the clock |
 | **1  3** | Slow, fast |
 | **Esc** | Menu. Alone it stops the game |
@@ -176,7 +184,18 @@ This writes `play.html` and `LastPost.zip` into the project folder.
 | `game/audio` | Sounds, music and their credits |
 | `game/tools` | Tests and small helpers |
 | `game/STYLE.md` | The rules for the look and the words |
+| `CHANGELOG.md` | What is new in each version |
 | `TODO.md` | What comes next |
+
+### Make a new version
+
+Write what changed into `CHANGELOG.md`, as a list under a new heading `## Next`, and commit it. Then:
+
+```
+npm version minor
+```
+
+`minor` is for something new, `patch` for repairs. It runs the tests, gives the list its number and date, builds the game, and makes the commit and the tag. `git push --follow-tags` sends it to GitHub. `LastPost.zip` goes into a release there.
 
 ## Known limits
 

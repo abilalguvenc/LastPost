@@ -15,13 +15,15 @@ uniform int uLightN; uniform vec4 uLPos[14]; uniform vec4 uLCol[14]; uniform vec
 float tone(float x){ return .44*smoothstep(.01,.09,x)+.56*smoothstep(.36,.50,x); }
 float band(float f){ float n=7.; return mix(f,(floor(f*n)+smoothstep(.28,.72,fract(f*n)))/n,uFogP.z); }
 vec3 fogColor(vec3 d){ float h=clamp(d.y*2.0,0.,1.); vec2 a=normalize(d.xz+1e-5); float s=max(dot(a,normalize(uGlowDir.xz+1e-5)),0.); return mix(uFogCol,uSkyTop,h*h*(3.-2.*h))+uGlowCol*(pow(s,5.)*.75+.25*s)*exp(-max(d.y,0.)*7.); }
-vec3 applyFog(vec3 c, vec3 P){ vec3 v=P-uEye; float d=length(v); float f=1.-exp(-pow(d*uFogP.x,1.45)); f*=exp(-max(P.y-1.,0.)*uFogP.y); return mix(c,fogColor(vec3(v.x,max(v.y,0.)*.3,v.z)/d),band(f)); }
+vec3 applyFog(vec3 c, vec3 P){ vec3 v=P-uEye; float d=length(v); float f=1.-exp(-pow(d*uFogP.x,1.45)); f*=exp(-max(P.y-1.,0.)*uFogP.y);
+  if(uFogP.w>0.) f=max(f,uFogP.w*smoothstep(116.,176.,length(P.xz-128.)+(noise2(P.xz*.07)-.5)*30.));   // seen from above the town lies on unprinted paper
+  return mix(c,fogColor(vec3(v.x,max(v.y,0.)*.3,v.z)/d),band(f)); }
 float sunShadow(vec3 P, vec3 N){ vec4 q=uSunMat*vec4(P+N*.06,1.); vec3 c=q.xyz*.5+.5; if(any(lessThan(c,vec3(.003)))||any(greaterThan(c,vec3(.997)))) return 1.; c.z-=.0011; float t=uSunTexel*.75,s=0.;
   s+=texture(uSunMap,vec3(c.xy+vec2(-t,-t),c.z)); s+=texture(uSunMap,vec3(c.xy+vec2(t,-t),c.z)); s+=texture(uSunMap,vec3(c.xy+vec2(-t,t),c.z)); s+=texture(uSunMap,vec3(c.xy+vec2(t,t),c.z)); return s*.25; }
 float lampAt(int i, vec3 P, out vec3 d){ d=uLPos[i].xyz-P; float r=uLPos[i].w,q=dot(d,d); if(q>r*r) return 0.; float l=sqrt(q); d/=max(l,.001); float a=1.-q/(r*r); a*=a; a/=1.+q*6./(r*r); if(uLCol[i].w>-1.5) a*=smoothstep(uLCol[i].w,uLDir[i].w,dot(-d,uLDir[i].xyz)); return a; }
 vec3 lamps(vec3 P, vec3 N){ vec3 L=vec3(0.); for(int i=0;i<14;i++){ if(i>=uLightN) break; vec3 d; float a=lampAt(i,P,d); if(a>0.) L+=uLCol[i].rgb*a*(.10+.90*tone(dot(N,d))); } return L; }
-float torchCone(vec3 P, vec3 N, out vec3 d){ d=uTorchPos.xyz-P; float l=length(d); d/=l; if(uTorchPos.w<.01) return 0.; float c=dot(-d,uTorchDir); float k=smoothstep(.87,.93,c)*.55+smoothstep(.935,.985,c)*.75; if(k<=0.) return 0.; vec4 q=uTorchMat*vec4(P+N*.03,1.); vec3 s=q.xyz/q.w*.5+.5; s.z-=.0006; float t=.0007;
-  float h=texture(uTorchMap,vec3(s.xy+vec2(-t,-t),s.z))+texture(uTorchMap,vec3(s.xy+vec2(t,-t),s.z))+texture(uTorchMap,vec3(s.xy+vec2(-t,t),s.z))+texture(uTorchMap,vec3(s.xy+vec2(t,t),s.z)); return k*h*.25*uTorchPos.w*(.42+.58*smoothstep(.6,7.,l))/(1.+l*l*.0042); }
+float torchCone(vec3 P, vec3 N, out vec3 d){ d=uTorchPos.xyz-P; float l=length(d); d/=l; if(uTorchPos.w<.01) return 0.; float c=dot(-d,uTorchDir); float k=smoothstep(.825,.90,c)*.5+smoothstep(.915,.98,c)*.8; if(k<=0.) return 0.; vec4 q=uTorchMat*vec4(P+N*.03,1.); vec3 s=q.xyz/q.w*.5+.5; s.z-=.0006; float t=.0007;
+  float h=texture(uTorchMap,vec3(s.xy+vec2(-t,-t),s.z))+texture(uTorchMap,vec3(s.xy+vec2(t,-t),s.z))+texture(uTorchMap,vec3(s.xy+vec2(-t,t),s.z))+texture(uTorchMap,vec3(s.xy+vec2(t,t),s.z)); return k*h*.25*uTorchPos.w*(.22+.78*smoothstep(.2,5.,l))/(1.+l*l*.0042); }
 vec3 shade(vec3 alb, vec3 N, float ao, vec3 P, float rimK){
   vec3 V=normalize(uEye-P); alb*=mix(.58,1.,ao);
   vec3 L=mix(uAmbLow,uAmbHigh,N.y*.5+.5)*mix(.45,1.,ao);
@@ -76,7 +78,7 @@ void main(){
 #ifdef SINGLE
   vP=(uModel*vec4(aPos,1.)).xyz; vN=mat3(uModel)*aNor.xyz; vCol=vec4(aCol.rgb*aCol.rgb*uTint.rgb,aCol.a*uTint.a); vFx=vec4(0.,1.,0.,max(aNor.w,0.));
 #else
-  vec3 q=aPos*iB.z; vP=vec3(q.x*iB.y+q.z*iB.x,q.y,q.z*iB.y-q.x*iB.x)+iA.xyz; vec3 n=aNor.xyz; vN=vec3(n.x*iB.y+n.z*iB.x,n.y,n.z*iB.y-n.x*iB.x);
+  vec3 q=aPos*iB.z; vP=vec3(q.x*iB.y+q.z*iB.x,q.y,q.z*iB.y-q.x*iB.x)+iA.xyz; if(iB.w>2.5) vP.y/=1.+vP.y*.9; vec3 n=aNor.xyz; vN=vec3(n.x*iB.y+n.z*iB.x,n.y,n.z*iB.y-n.x*iB.x);
   vCol=vec4(aCol.rgb*aCol.rgb*iC.rgb,aCol.a*iC.a); vFx=vec4(iB.w,iA.w,0.,max(aNor.w,0.));
 #endif
   vLocal=aPos; gl_Position=uVP*vec4(vP,1.);
@@ -87,7 +89,7 @@ in vec3 vP; in vec3 vN; in vec4 vCol; in vec4 vFx; in vec3 vLocal; out vec4 o;
 void main(){
   if(vFx.y<.999){ vec2 c=mod(gl_FragCoord.xy,4.); float t=mod(c.x*5.+c.y*7.+floor(c.y*.5)*3.,16.)/16.; if(t>=vFx.y) discard; }
   vec3 N=normalize(vN);
-  if(vFx.x>.5){ float s=fract((gl_FragCoord.x+gl_FragCoord.y)/11.); vec3 g=vFx.x<1.5?vec3(.90,.38,.024):vec3(.67,.045,.02); if(s<.42) discard; o=vec4(g*(.55+.45*max(N.y,0.)),1.); return; }
+  if(vFx.x>.5){ float s=fract((gl_FragCoord.x+gl_FragCoord.y)/11.); vec3 g=vFx.x<1.5?vec3(.90,.38,.024):vFx.x<2.5?vec3(.67,.045,.02):vec3(.62,.56,.42); if(s<(vFx.x<2.5?.42:.80)) discard; o=vec4(g*(.55+.45*max(N.y,0.)),1.); return; }
   float grime=noise2(vP.xz*1.7+vP.y*2.3)*.5+noise2(vP.xy*5.1+vP.z*3.)*.5; vec3 a=vCol.rgb*(.90+.20*smoothstep(.40,.60,grime));
   vec3 c=shade(a,N,vFx.w,vP,.35); c+=vCol.rgb*vCol.a*4.;
   o=vec4(applyFog(c,vP)+vCol.rgb*vCol.a*1.1,1.);
@@ -98,11 +100,11 @@ in vec4 vFx; void main(){}
 
 //@@ ground.vert
 layout(location=0) in vec2 aPos; uniform mat4 uVP; uniform vec3 uCentre; out vec3 vP;
-void main(){ vP=vec3(aPos.x*420.+uCentre.x,0.,aPos.y*420.+uCentre.z); gl_Position=uVP*vec4(vP,1.); }
+void main(){ vP=vec3(aPos.x*uCentre.y+uCentre.x,0.,aPos.y*uCentre.y+uCentre.z); gl_Position=uVP*vec4(vP,1.); }
 
 //@@ ground.frag
 in vec3 vP; out vec4 o;
-uniform sampler2D uGround, uBlood; uniform vec4 uMapP; uniform vec4 uGrid; uniform float uWet;
+uniform sampler2D uGround, uBlood; uniform vec4 uMapP; uniform vec4 uGrid, uArea; uniform float uWet, uArea2;
 void main(){
   vec2 p=vP.xz, uv=(p-uMapP.xy)*uMapP.zw; vec4 g=texture(uGround,uv); float dist=length(vP-uEye), fine=clamp(1.-dist/55.,0.,1.);
   float n1=fbm2(p*.23), n2=noise2(p*2.3), n3=noise2(p*9.);
@@ -119,6 +121,7 @@ void main(){
     for(int i=0;i<14;i++){ if(i>=uLightN) break; vec3 d; float at=lampAt(i,vP,d); if(at>0.) s+=uLCol[i].rgb*pow(max(dot(R,d),0.),mix(26.,120.,pud))*at*3.; }
     vec3 d; float k=torchCone(vP,N,d); if(k>0.) s+=uTorchCol*k*pow(max(dot(R,d),0.),40.)*2.; c=mix(c,s,damp*fr); c*=1.-pud*.25; }
   if(uGrid.x>0.){ vec2 q=p-uGrid.zw; float in1=step(max(abs(q.x),abs(q.y)),uGrid.y); vec2 f=abs(fract(p)-.5); float px=fwidth(p.x)+fwidth(p.y); float ln=smoothstep(.5-px*.9,.5-px*.25,max(f.x,f.y)); c=mix(c,vec3(.012,.015,.02),ln*in1*.30*uGrid.x); float ed=abs(max(abs(q.x),abs(q.y))-uGrid.y); c=mix(c,vec3(.90,.38,.024),step(ed,.09)*step(.45,fract((p.x+p.y)*.5))*uGrid.x); }
+  if(uArea.z>uArea.x){ vec2 m=(uArea.xy+uArea.zw)*.5, h=(uArea.zw-uArea.xy)*.5, q=abs(p-m)-h; float k=max(q.x,q.y); c=mix(c,vec3(.90,.38,.024),max(step(k,0.)*.16*uArea2,step(abs(k),max(.07,fwidth(p.x)+fwidth(p.y)))*.95)); }   // the frame somebody drags around several pieces
   o=vec4(applyFog(c,vP),1.);
 }
 
@@ -189,7 +192,7 @@ float dz(vec2 uv){ float d=texture(uDepth,uv).r; return uZ.x/(uZ.y-d*uZ.z); }
 void main(){
   vec2 uv=vUv; vec3 c=texture(uScene,uv).rgb; float z=dz(uv);
   float zl=dz(uv-vec2(uPx.x,0.)),zr=dz(uv+vec2(uPx.x,0.)),zu=dz(uv+vec2(0.,uPx.y)),zd=dz(uv-vec2(0.,uPx.y));
-  float e=max(abs(zl+zr-2.*z),abs(zu+zd-2.*z))/z; float mn=min(z,min(min(zl,zr),min(zu,zd)));
+  float e=max(abs(zl+zr-2.*z),abs(zu+zd-2.*z))/z; float mn=min(z,min(min(zl,zr),min(zu,zd))); e*=1.+uZ.w;
   float ink=smoothstep(.035,.09,e)*smoothstep(uGrade.z,uGrade.z*.25,mn)*uGrade.y; c=mix(c,vec3(.006,.008,.011),ink);
   c+=texture(uBloom,uv).rgb*uGrade.w; c*=uGrade.x;
   vec2 v=uv-.5; float vg=dot(v,v); c*=1.-vg*uFx.w; c=mix(c,vec3(.45,.02,.012),clamp(uFx.x*smoothstep(.10,.42,vg+.06*noise2(uv*9.)),0.,1.)); c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.05,.98,.88),uFx.y);

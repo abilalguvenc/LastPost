@@ -434,6 +434,20 @@ const WORLD = {
     S.add(slab([-0.17, 0.02, -0.03], [-0.13, 0.17, -0.02], { w: 0.14, dp: 0.22, r: 0.03, cut: 0.7 }), 'top', 0.04); for (const [y, h] of [[0.150, 0.100]]) S.paint(slab([-0.02, y, 0], [-0.017, y + h, 0.002], { w: 0.8, dp: 0.8, r: 0.001, cut: 0 }), 'extra', ['top']);
     const lv = S.levels({ step: 0.012, tris: [440, 170, 60], facet: 0.75, colours: burlap }).map(s => bake(s, [], { reach: 0.2 })); return { size: lv[0].size, lods: lv.map(l => l.lods[0]) };
   },
+  // the torch under the barrel: a watchman's lamp cut short, with a hose clip around it and a jaw on top that grips the rail. 0,0,0 = the middle of the jaw, all of it hangs below
+  torch() {
+    const t = thing(), y = -0.024, B = C.black, E = C.enamel, E2 = lighter(E, 0.28), n = 10;
+    turned(t, [[0, -0.0650], [0.0088, -0.0650], [0.0120, -0.0636], [0.0136, -0.0620], [0.0136, -0.0575], [0.0120, -0.0562], [0.0136, -0.0550], [0.0136, -0.0500], [0.0118, -0.0485]], n, { y, color: E, bands: [C.furniture, B, E2, E, darker(E, 0.4), E2, E, E2] });
+    turned(t, [[0.0118, -0.0488], [0.0118, 0.0200]], n, { y, color: B, bands: [B] }); turned(t, [[0.0116, -0.0440], [0.0131, -0.0430], [0.0135, -0.0360], [0.0129, -0.0356], [0.0132, -0.0285], [0.0116, -0.0278]], n, { y, color: C.tape, bands: [darker(C.tape, 0.3), C.tape, darker(C.tape, 0.4), blend(C.tape, 'BONE', 0.10), darker(C.tape, 0.3)] });
+    // the head, with fins that carry the heat away and a worn rim
+    turned(t, [[0.0118, 0.0180], [0.0165, 0.0255], [0.0166, 0.0300], [0.0149, 0.0315], [0.0166, 0.0330], [0.0166, 0.0375], [0.0149, 0.0390], [0.0167, 0.0405], [0.0170, 0.0600], [0.0164, 0.0650], [0.0146, 0.0650], [0.0138, 0.0612]], n, { y, color: E, bands: [B, E, darker(E, 0.5), E2, E, darker(E, 0.5), E2, E, C.bright, C.bright, C.steel] });
+    turned(t, [[0.0140, 0.0608], [0.0070, 0.0618], [0, 0.0622]], n, { y, color: blend('BONE', 'LAMP', 0.30), glow: 0.15, keep: true, bands: [blend('BONE', 'LAMP', 0.42), blend('BONE', 'LAMP', 0.12)] });
+    // jaw, its knob, and the clip that somebody added because the jaw alone did not hold
+    bar(t, [[-0.0100, -0.0150], [0.0100, -0.0150], [0.0122, -0.0085], [0.0122, -0.0012], [0.0108, 0], [-0.0108, 0], [-0.0122, -0.0012], [-0.0122, -0.0085]], -0.0140, 0.0140, { color: C.steel, bevel: 0.0014 }); for (const z of [-0.0070, 0.0070]) bar(t, [[-0.0124, -0.0076], [0.0124, -0.0076], [0.0124, -0.0036], [-0.0124, -0.0036]], z - 0.0016, z + 0.0016, { color: C.bluedDark, bevel: 0 });
+    turned(t, [[0.0128, -0.0036], [0.0137, -0.0032], [0.0137, 0.0032], [0.0128, 0.0036]], n, { y, color: C.bright, bands: [C.steel, C.bright, C.steel] }); t.lathe([[0.0058, 0], [0.0066, 0.0012], [0.0066, 0.0052], [0.0050, 0.0066], [0, 0.0066]], 8, { at: [0.0120, -0.0058, 0], rot: [0, 0, -Q], color: C.brass, bands: [C.brassDark, C.brass, lighter(C.brass, 0.3), C.brass] }); t.box([0.0050, 0.0062, 0.0090], { at: [0.0128, y - 0.0040, 0], color: C.steel, bevel: 0.0008 });
+    for (const [s, z, yy, r] of [[1, 0.0520, y + 0.003, 0.0022], [-1, 0.0480, y - 0.002, 0.0018]]) chip(t, s, 0.0166, z, yy, r);
+    return { ...t.mesh({ reach: 0.03, small: [0, 0.24, 0.4] }), meta: { lens: [0, y, 0.0622] } };
+  },
   // a storm lantern, the light everybody knows: amber glass, steel cage, wire handle
   w_lantern() {
     const t = thing(), en = blend('STEEL', 'DENIM', 0.45), e2 = lighter(en, 0.3);

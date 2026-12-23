@@ -6,6 +6,8 @@ Models are written as small programs in `models/*.mjs` and saved by `tools/kit.m
     node models/infected.mjs                       makes assets/models/infected.json
     node tools/look.mjs shots.mjs outFolder        makes pictures in the real light of the game (all files in assets/models)
     MODELS_DIR=other/folder node tools/look.mjs shots.mjs outFolder [file names]
+    node models/town.mjs other/folder hill_farm    one model of the town into a folder of your own, to try things out
+    node models/base.mjs other/folder ^armoury     the same for the base, with a pattern
 
 `models/example.mjs` is a complete example with a man, three movements and a barricade. Its result is the lowest level we accept, not the goal.
 
@@ -55,9 +57,19 @@ Soft shapes melt together, so there are no gaps at the joints. All shapes are gi
 - Small pieces disappear with distance by themselves. `keep: true` holds on to a piece that matters.
 - Extra facts for the game go into `meta`: `{ ...t.mesh(), meta: { muzzle: [0, 0.1, 0.4] } }`.
 
+## Buildings, and the nine places of the town
+
+What blocks people comes from the mesh itself: everything between 0.35 and 1.75 m above the ground. So walls are closed, a door nobody can use is shut, nothing thin sticks out at chest height, and a way through is either at least 1.2 m wide (the gate of a yard 2 m) or clearly closed.
+
+The nine places in `SITES` (`src/data.ts`) are seen by torch from 3 m, by day from 50 m, and on the picture of the whole town from 170 m above. So each of them has one idea and a roof that says what it is. Helpers for this are in `models/town.mjs`:
+
+- `word(f, 'SHOP', { h, s, put: lying(x, y, z, yaw) })` paints a word on a flat roof so that it stands upright on that picture. On a round or sloping roof give `word` a `bent(f, map)` instead of `f`, as `garage_hall` does. `yaw` is the one in `SITES`: whoever turns a place there has to turn its word too. Letters from 2 m up with strokes from 0.35 m can be read, and the paint has to lie at least 2 cm above the roof, or it flickers from up there.
+- `deck` = flat roof behind a low wall, `floorOf` = floor of a yard, `lighterOf(thing)` = a car or a tractor that is only one part of a place, with fewer triangles.
+- Try each place in the game as well: a word that is right in the model can be hidden by its own chimney from the south.
+
 ## Budgets (triangles near / middle / far)
 
-Infected and people 3,000 / 900 / 280 / 90. Special infected up to 5,000. Weapons in the hands up to 6,000 together. A 1 m wall piece up to 500. A building or vehicle up to 3,500. Small things up to 400. Each file at most about 4 MB.
+Infected and people 3,000 / 900 / 280 / 90. Special infected up to 5,000. Weapons in the hands up to 6,000 together. A 1 m wall piece up to 500. A building or vehicle up to 3,500, one of the nine places up to 4,700 (each stands once in a town). Small things up to 400. Each file at most about 4 MB; `town` (8.1) and `base` (6.1) are over it, so new models for them have to be worth it.
 
 ## Pictures
 

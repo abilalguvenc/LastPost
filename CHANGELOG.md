@@ -1,0 +1,34 @@
+# Changelog
+
+The number is on the start screen. Two players need the same one.
+
+The second digit changes when something new comes in, the third when something is repaired. 1.0.0 is the release.
+
+## 0.2.0, 23 December 2026
+
+New:
+
+- **Move things.** Pick up a building, a row of walls or everything around the station, and put it down somewhere else.
+- **Taking a piece down gives everything back.**
+- **Buildings can be improved twice**, sentry guns too.
+- **Ammunition makes itself.** The armoury fills up every evening, for nothing. Click it to choose what it makes. The recipes are gone from the Craft tab.
+- **People find their own work.** Whoever rests looks for repairs, the garden or the bench. The one with the right trade goes first. When nothing is left to do they rest again.
+- **A scout team.** Scouts go out by themselves, as far as you allow it.
+- **Fallen walls go up again** without being told, at the normal price.
+- **Strangers can walk in** while a bed is free, if you want that.
+- **The whole town on the map**, with your post in it. Press M.
+- **Version numbers.** If you join a friend with another version, the game says who has the older one.
+
+Repaired:
+
+- You, the infected and the bullets now meet what really stands there. No more invisible obstacles.
+- The torch sits on the gun and no longer turns hands and white clothes into lamps.
+- Dead infected stay where they are while you can see them.
+- The pool of blood lies where the body ends up.
+- Shortly before sunrise the director no longer says "Building up" at full pressure.
+
+Games saved with 0.1.0 go on.
+
+## 0.1.0, 22 December 2026
+
+The first playable version. Ten nights at a petrol station, building by day, holding the wall by night, five kinds of infected, a director that watches how you cope, and a friend if you have one.

@@ -12,7 +12,7 @@ import { createSwarm } from './swarm.ts';
 void MOSS;
 
 export function createTitle(R: Renderer, pack: ModelPack, w: World, scene: Scene, fx: Fx) {
-  const none = (): void => {}, swarm = createSwarm(w, pack, R, { bite: none, throwPrey: none, wallHit: none, hit: none, died: none, call: none, burst: none, smash: none, sound: none }, 77); let acc = 0, t = 0;
+  const none = (): void => {}, swarm = createSwarm(w, pack, R, { pool: none, bite: none, throwPrey: none, wallHit: none, hit: none, died: none, call: none, burst: none, smash: none, sound: none }, 77); let acc = 0, t = 0;
   for (const [x, z] of [[117, 148], [119.5, 145.5], [121.5, 148], [115.6, 144.4], [123.8, 144.6], [126, 147.6], [120, 142.2], [125.2, 141.4], [128.8, 144.4], [132, 147.4], [133.4, 141.6], [136, 145.2], [130, 150.6], [135, 150], [139.5, 147.6]]) if (!w.blocked(w.at(x, z))) swarm.spawn(0, x, z, true);
   const folk = [[138.5, 134.6, 3.4, 0.2, 'aim'], [139.4, 135.5, 3.4, 0.5, 'idle'], [124.4, 136.5, 0, 0.1, 'aim'], [130.2, 133.0, 0, 0.9, 'warm'], [132.6, 134.9, 0, -2.6, 'sit'], [128.0, 132.4, 0, 0.0, 'idle2']].map(([x, z, y, a, c], i) => { const p = makePuppet(pack, R, i * 7 + 1); play(p, String(c)); hold(p, c === 'aim' || c === 'idle' ? 'gun' : null); return { p, x: Number(x), z: Number(z), y: Number(y), a: Number(a) }; });
   const power = new Set(w.structs.filter(q => q.kind === 'lamp' || q.kind === 'gen').map(q => q.id));
