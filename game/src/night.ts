@@ -122,9 +122,9 @@ export function createNight(D: NightDeps) {
     sound: (name, x, y, z, voice) => a.play(name, { x, y, z }, name === 'growl' || name === 'attack' ? 0.6 : 1, voice || 1),
   }, s.seed ^ night); const seenHit = new Set<number>(); if (link) swarm.together(link.role, link.no);
   const spawnGroup = (kind: Order extends never ? never : 'common' | 'crier' | 'vaulter' | 'gasser' | 'wrecker', n: number, side: number, spread: number): number => {
-    const k = kind === 'common' ? 0 : kind === 'crier' ? CRIER : kind === 'vaulter' ? VAULTER : kind === 'gasser' ? GASSER : WRECKER; let made = 0; const mid = side * 0.7854 + (rnd() - 0.5) * 0.5, base = 60 + rnd() * 10;
+    const k = kind === 'common' ? 0 : kind === 'crier' ? CRIER : kind === 'vaulter' ? VAULTER : kind === 'gasser' ? GASSER : WRECKER; let made = 0; swarm.gather(n > 4); const mid = side * 0.7854 + (rnd() - 0.5) * 0.5, base = 60 + rnd() * 10;
     for (let i = 0; i < n; i++) for (let k2 = 0; k2 < 26; k2++) { const q = mid + (rnd() - 0.5) * (0.28 + spread * 0.55 + n * 0.0012), r = base + (rnd() - 0.3) * (6 + Math.sqrt(n) * 1.5), x = MID + Math.sin(q) * r, z = MID + Math.cos(q) * r, c = w.at(clamp(x, 8, 248), clamp(z, 8, 248)); if (w.blocked(c) || w.flowDist(c) > 1e7 || (r < 52 && players().some(q => w.sees(q.x, q.y + EYE_H, q.z, x, 1.5, z)))) continue; const e = Math.hypot(x - MID, z - MID); if (e > 118) continue; if (swarm.spawn(k, x, z, false) >= 0) made++; break; }
-    return made;
+    swarm.gather(false); return made;
   };
   const wander = (n: number): void => { for (let g = 0; g < n;) { const q = rnd() * 6.283, r = 40 + rnd() * 55, cx = MID + Math.sin(q) * r, cz = MID + Math.cos(q) * r, m = 1 + Math.floor(rnd() * 5); for (let i = 0; i < m && g < n; i++) { const x = cx + (rnd() - 0.5) * 6, z = cz + (rnd() - 0.5) * 6, c = w.at(clamp(x, 8, 248), clamp(z, 8, 248)); g++; if (!w.blocked(c) && Math.hypot(x - MID, z - MID) < 116) swarm.spawn(0, x, z, true); } } };
 

@@ -86,25 +86,28 @@ export function createWorld(seed: number, info: SizeInfo) {
   // ---------- the map of ways: how far is it from every cell to the nearest person, through or around walls ----------
   const STEP = [10, 10, 10, 10, 14, 14, 14, 14], OX = [1, -1, 0, 0, 1, 1, -1, -1], OZ = [0, 0, 1, -1, 1, -1, 1, -1], OW = OZ.map(z => z * SIZE);
   let dist = new Int32Array(N).fill(FAR_DIST), next = new Int32Array(N).fill(FAR_DIST); const head = new Int32Array(1024), eNext = new Int32Array(N * 6), eCell = new Int32Array(N * 6); let pool = 0, live = 0, d0 = 0, busy = false; const pen = new Int32Array(N);
+  // for the crowd it costs a little more close to houses, so that they take corners wide, and where many of them are already, so that some go round the other side. throng = how much more in each block of 4 by 4 m
+  const throng = new Uint8Array(64 * 64); let hug: Uint8Array | null = null; const hugs = (): Uint8Array => { const h = new Uint8Array(N); for (let z = 4; z < SIZE - 4; z++) for (let x = 4; x < SIZE - 4; x++) if (town[z * SIZE + x] === 1 && top[z * SIZE + x] > 1.4) for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const q = Math.max(Math.abs(i), Math.abs(j)), c = (z + j) * SIZE + x + i; h[c] = Math.max(h[c], q < 2 ? 9 : q < 3 ? 5 : 2); } return h; };
   // pen: what it costs to break through a cell, below zero = nobody gets through
   const wallCost = (s: Struct): number => 45 + Math.min(420, s.hp * 0.42);
-  const startFlow = (goals: { x: number; z: number; d: number }[]): void => { next.fill(FAR_DIST); head.fill(-1); pool = live = d0 = 0; for (let i = 0; i < N; i++) { const k = cell[i]; pen[i] = town[i] ? -1 : k >= 0 && list[k] ? wallCost(list[k]!) : 0; } for (let i = 0; i < SIZE; i++) pen[i] = pen[N - 1 - i] = pen[i * SIZE] = pen[i * SIZE + SIZE - 1] = -1; for (const g of goals) { const c = at(clamp(g.x, 1, SIZE - 2), clamp(g.z, 1, SIZE - 2)); if (g.d < next[c]) { next[c] = g.d; eCell[pool] = c; eNext[pool] = head[g.d & 1023]; head[g.d & 1023] = pool++; live++; } } busy = true; };
+  const startFlow = (goals: { x: number; z: number; d: number }[]): void => { hug = hug || hugs(); next.fill(FAR_DIST); head.fill(-1); pool = live = d0 = 0; for (let i = 0; i < N; i++) { const k = cell[i]; pen[i] = town[i] ? -1 : k >= 0 && list[k] ? wallCost(list[k]!) : 0; } for (let i = 0; i < SIZE; i++) pen[i] = pen[N - 1 - i] = pen[i * SIZE] = pen[i * SIZE + SIZE - 1] = -1; for (const g of goals) { const c = at(clamp(g.x, 1, SIZE - 2), clamp(g.z, 1, SIZE - 2)); if (g.d < next[c]) { next[c] = g.d; eCell[pool] = c; eNext[pool] = head[g.d & 1023]; head[g.d & 1023] = pool++; live++; } } busy = true; };
   // works off part of the map so that no picture is late. Returns true when a new map is ready
   const flowWork = (amount: number): boolean => {
     if (!busy) return false; let done = 0;
     while (live > 0) {
       const e = head[d0 & 1023]; if (e < 0) { d0++; continue; } head[d0 & 1023] = eNext[e]; live--; const c = eCell[e]; if (next[c] !== d0) continue; if (++done > amount) { eNext[e] = head[d0 & 1023]; head[d0 & 1023] = e; live++; return false; }
-      const here = Math.max(0, pen[c]);
-      for (let k = 0; k < 8; k++) { const m = c + OX[k] + OW[k], p = pen[m]; if (p < 0 || (k > 3 && (here | p | pen[c + OX[k]] | pen[c + OW[k]]) !== 0)) continue; const nd = d0 + STEP[k] + here; if (nd < next[m] && pool < N * 6) { next[m] = nd; eCell[pool] = m; eNext[pool] = head[nd & 1023]; head[nd & 1023] = pool++; live++; } }
+      const here = Math.max(0, pen[c]), more = hug![c] + throng[((c >> 8) >> 2) * 64 + ((c & 255) >> 2)];
+      for (let k = 0; k < 8; k++) { const m = c + OX[k] + OW[k], p = pen[m]; if (p < 0 || (k > 3 && (here | p | pen[c + OX[k]] | pen[c + OW[k]]) !== 0)) continue; const nd = d0 + STEP[k] + here + more; if (nd < next[m] && pool < N * 6) { next[m] = nd; eCell[pool] = m; eNext[pool] = head[nd & 1023]; head[nd & 1023] = pool++; live++; } }
     }
     const t = dist; dist = next; next = t; busy = false; return true;
   };
   const flowNow = (goals: { x: number; z: number; d: number }[]): void => { startFlow(goals); flowWork(1e9); };
   const flowDist = (c: number): number => dist[c];
+  // the best neighbour of a cell, or -1: nobody gets on from here, or it is the goal
+  const flowNext = (c: number): number => { const cx = c % SIZE, cz = (c / SIZE) | 0, d = dist[c]; if (d >= FAR_DIST || d === 0) return -1; let best = -1, bd = d; for (let k = 0; k < 8; k++) { const m = (cz + OZ[k]) * SIZE + cx + OX[k]; if (dist[m] < bd && !(k > 3 && (town[cz * SIZE + cx + OX[k]] || town[(cz + OZ[k]) * SIZE + cx]))) { bd = dist[m]; best = m; } } return best; };
   // the direction downhill from a point, smooth between cells. Returns the index of the best neighbour, or -1
   const flowDir = (x: number, z: number, out: Float32Array): number => {
-    const cx = x | 0, cz = z | 0, c = cz * SIZE + cx, d = dist[c]; if (d >= FAR_DIST || d === 0) { out[0] = out[1] = 0; return -1; } let best = -1, bd = d; for (let k = 0; k < 8; k++) { const m = (cz + OZ[k]) * SIZE + cx + OX[k]; if (dist[m] < bd && !(k > 3 && (town[cz * SIZE + cx + OX[k]] || town[(cz + OZ[k]) * SIZE + cx]))) { bd = dist[m]; best = k; } } if (best < 0) { out[0] = out[1] = 0; return -1; }
-    const tx = cx + OX[best] + 0.5 - x, tz = cz + OZ[best] + 0.5 - z, l = Math.sqrt(tx * tx + tz * tz) || 1; out[0] = tx / l; out[1] = tz / l; return (cz + OZ[best]) * SIZE + cx + OX[best];
+    const best = flowNext((z | 0) * SIZE + (x | 0)); if (best < 0) { out[0] = out[1] = 0; return -1; } const tx = (best % SIZE) + 0.5 - x, tz = ((best / SIZE) | 0) + 0.5 - z, l = Math.sqrt(tx * tx + tz * tz) || 1; out[0] = tx / l; out[1] = tz / l; return best;
   };
   // short ways for our own people: around everything solid (they may use gates)
   const path = (x0: number, z0: number, x1: number, z1: number): [number, number][] | null => {
@@ -179,7 +182,7 @@ export function createWorld(seed: number, info: SizeInfo) {
   const clear = (x0: number, z0: number, x1: number, z1: number): boolean => { const dx = x1 - x0, dz = z1 - z0, l = Math.max(Math.abs(dx), Math.abs(dz)), n = Math.ceil(l * 1.5); for (let i = 1; i < n; i++) { const c = at(x0 + dx * i / n, z0 + dz * i / n); if (town[c] || cell[c] >= 0) return false; } return true; };
   const blocked = (c: number): boolean => town[c] !== 0 || cell[c] >= 0;
   const topAt = (x: number, z: number): number => { const c = at(x, z); return town[c] || cell[c] >= 0 ? top[c] : 0; };
-  return { sites, street, room, town, top, cell, over, items, ground, sync, stamp, lift, canPlace, structAt, solidStruct, flatStruct, byId, middle, at, startFlow, flowWork, flowNow, flowDist, flowDir, path, openings, ray, sees, clear, blocked, topAt, ring, wear, fit, stand, floorOf, get fine() { return fine; }, version, shadeGround, get list() { return list; }, get structs() { return structs; }, isBusy: () => busy, inZone, nearRoad };
+  return { sites, street, room, town, top, cell, over, items, ground, sync, stamp, lift, canPlace, structAt, solidStruct, flatStruct, byId, middle, at, startFlow, flowWork, flowNow, flowDist, flowNext, throng, flowDir, path, openings, ray, sees, clear, blocked, topAt, ring, wear, fit, stand, floorOf, get fine() { return fine; }, version, shadeGround, get list() { return list; }, get structs() { return structs; }, isBusy: () => busy, inZone, nearRoad };
 }
 
 // what is already standing on the first morning: the post, a ring with holes, a garden, a lamp

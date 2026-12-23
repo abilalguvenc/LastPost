@@ -1,0 +1,12 @@
+// Do they come as a crowd or one behind the other? Looks at hordes from all eight sides and measures how wide and how long they are.   node horde.mjs
+import { make, MID } from './solid-lab.mjs';
+let bad = 0; const all = [];
+for (const post of ['full', 'bare']) for (let side = 0; side < 8; side++) {
+  const g = make({ day: 6, seed: 40 + side, quiet: true, length: 1e9, ...(post === 'bare' ? { prep: s => { s.structs = s.structs.filter(q => q.kind === 'hq'); } } : {}) }), { n } = g, S = n.swarm; S.clearAll(true); g.tick(3); n.you.hp = n.you.max = 1e9; for (const f of n.team) if (f !== n.you) { f.think = 1e9; f.act = 0; }
+  n.spawnGroup('common', 80, side, 0.6); const wide = [], line = []; let ms = 0, ticks = 0, came = 0;
+  for (let t = 0; t < 30 * 26; t++) { const t0 = performance.now(); g.tick(); ms += performance.now() - t0; ticks++; if (t % 15) continue; const l = []; let near = 0; for (let i = 0; i < S.n; i++) { const d = Math.hypot(S.x[i] - n.you.x, S.z[i] - n.you.z); if (d < 9) near++; if (d > 14 && d < 45 && !S.kind[i]) l.push(i); } if (near > 5 && !came) came = t / 30; if (l.length < 25) continue;
+    // across = how far they are spread sideways to where they run, share = how many run exactly in the track of somebody ahead of them
+    let vx = 0, vz = 0; for (const i of l) { vx += S.vx[i]; vz += S.vz[i]; } const v = Math.hypot(vx, vz) || 1; vx /= v; vz /= v; const across = l.map(i => S.x[i] * vz - S.z[i] * vx).sort((a, b) => a - b); wide.push(across[across.length * 0.9 | 0] - across[across.length * 0.1 | 0]);
+    let same = 0; for (const i of l) { const q = Math.hypot(S.vx[i], S.vz[i]) || 1, a = S.vx[i] / q, b = S.vz[i] / q; let c = 0; for (const j of l) { const dx = S.x[j] - S.x[i], dz = S.z[j] - S.z[i], f = dx * a + dz * b; if (j !== i && f > 0.5 && f < 8 && Math.abs(dx * b - dz * a) < 0.5) c++; } if (c > 3) same++; } line.push(same / l.length); }
+  const avg = l => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length); all.push([avg(wide), avg(line)]); console.log(post, 'side', side, 'wide', avg(wide).toFixed(1), 'm, in single file', Math.round(avg(line) * 100) + ' %', 'first at', came, 's,', (ms / ticks).toFixed(2), 'ms a step'); }
+const m = k => all.reduce((a, b) => a + b[k], 0) / all.length; console.log('on average', m(0).toFixed(1), 'm wide,', Math.round(m(1) * 100), '% in single file'); if (m(0) < 13 || m(1) > 0.45) bad++; process.exit(bad ? 1 : 0); void MID;

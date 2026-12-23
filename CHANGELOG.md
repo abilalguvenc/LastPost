@@ -19,6 +19,7 @@ New:
 
 Repaired:
 
+- **The infected come as a horde**, not one behind the other. They use the whole width of a street, take corners wide, go round both sides of a house and stay together.
 - The infected on the start screen no longer jump from one pose to the next.
 
 ## 0.2.0, 23 December 2026

@@ -21,7 +21,7 @@
 
 ### Night
 - [x] **Repairs cost no material.**
-- [ ] **The infected run in one line.** They should come as a crowd.
+- [x] **The infected run in one line.** They should come as a crowd.
 
 ### Project
 - [x] **The trailer on YouTube** is linked in the README.

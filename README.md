@@ -117,7 +117,7 @@ Press **F3** to see what it thinks. In the morning you get the whole curve on pa
 
 Up to four players, one post. You build together by day and fight together by night. The stores are shared, ammunition and bombs everybody carries for themselves.
 
-1. Both of you start the same version of the game. The number is on the start screen.
+1. Everybody starts the same version of the game. The number is on the start screen.
 2. One clicks **Play together**, then **Invite a friend**, and sends the code in any chat.
 3. The other clicks **Play together**, then **Join a friend**, pastes the code and sends the answer back.
 4. The first one pastes the answer and clicks **Connect**.
