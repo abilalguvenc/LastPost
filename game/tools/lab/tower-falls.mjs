@@ -1,0 +1,12 @@
+// a tower breaks under the guards on it: they fall, are hurt, and walk on to another post. Nobody hangs in the air
+import { open } from './page.mjs'; const dir = process.argv[2] || '../../src'; let bad = 0; const check = (ok, text, more = '') => { console.log((ok ? 'ok    ' : 'WRONG ') + text + ' ' + more); if (!ok) bad++; };
+for (const order of ['', 'follow']) {
+  const P = await open(dir); await P.run(100); await P.L().act.newGame('easy'); await P.until(() => P.mode() === 'day' && !P.L().busy, 9000); const s = P.L().state;
+  const first = s.structs.find(q => q.kind === 'tower'); for (const [x, z] of [[256 - first.x - 2, first.y], [first.x, 256 - first.y - 2]]) { s.structs = s.structs.filter(q => q.kind === 'hq' || Math.hypot(q.x - x, q.y - z) > 4); s.structs.push({ id: s.nextId++, kind: 'tower', x, y: z, rot: 0, hp: first.hp }); }
+  await P.click('Start the night'); await P.until(() => P.mode() === 'night' && !P.L().busy, 20000); const N = P.L().night; N.dir.step = () => []; N.swarm.clearAll(true); await P.run(600);
+  const up = N.team.filter(f => f !== N.you && f.y > 2), id = up[0].post.tower, on = up.filter(f => f.post.tower === id), hp = on.map(f => f.hp), tower = s.structs.find(q => q.id === id); check(on.length > 0, 'guards stand on the tower', on.length);
+  if (order) for (const f of on) f.order = { do: 'follow', x: 0, z: 0, who: N.you.p.id }; const y0 = on[0].y; tower.hp = 0; N.hitStruct(tower, 1, tower.x, tower.y, true); await P.run(150); const mid = on.map(f => f.y); check(mid.every(y => y < y0 && y > 0.05), 'they fall, they do not jump to the ground', mid.map(y => y.toFixed(2)).join(' ')); await P.run(1500);
+  check(on.every(f => f.y < 1.2 || f.post && f.post.tower && f.post.tower !== id && Math.hypot(f.x - f.post.x, f.z - f.post.z) < 1), 'they are down after a second and a half', on.map(f => f.y.toFixed(2)).join(' ')); check(on.every((f, i) => f.hp < hp[i]), 'the fall hurts');
+  let hang = 0; for (let k = 0; k < 60; k++) { await P.run(250); for (const f of N.team) if (f !== N.you && f.y > 1 && f.life === 'ok' && !(f.post && f.post.tower && s.structs.some(q => q.id === f.post.tower && q.hp > 0 && Math.hypot(q.x + 1 - f.x, q.y + 1 - f.z) < 4 + (q.kind === 'hq' ? 6 : 0)))) hang++; } check(!hang, 'nobody hangs in the air for the next quarter of a minute', hang); check(!P.log.errors.length, 'no errors', P.log.errors[0] || '');
+}
+console.log(bad ? bad + ' BAD' : 'all good'); process.exit(bad ? 1 : 0);

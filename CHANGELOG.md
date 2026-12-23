@@ -17,7 +17,7 @@ New:
 - **Everybody's weapon can be seen.** Pistol, shotgun, submachine gun and rifle, and the bomb or bandage somebody is holding.
 - **Guards use your guns** and take the one that fits: the shotgun up close, the rifle for what is far or big.
 - **Orders.** Tap C and the guards cover the side you look at. Hold C for more: go there, follow me, repair, back to the posts. Look at one guard and the order is only for them.
-- **The night waits for you.** The clock stops just before dark until you start the night.
+- **The night waits for you.** The clock stops just before dark until you start the night. A sign says so, and the button flashes until you press it.
 - **Bombs and bandages are free.** The armoury makes petrol bombs and clock bombs every evening, the clinic first-aid kits. More with every level.
 - **Take down many pieces at once.** Pick Remove and drag a frame.
 - **Talk to your friends.** Hold V, up to four players hear each other. The key and the loudness are in the settings. The browser asks once whether the game may use the microphone.
@@ -31,6 +31,7 @@ Repaired:
 
 - **The infected come as a horde**, not one behind the other. They use the whole width of a street, take corners wide, go round both sides of a house and stay together.
 - No crosshair while you look over the sights.
+- When a tower breaks, the guards on it fall instead of hanging in the air.
 - The gun goes softly into running and back.
 - Shoving is on X now, V will be for talking.
 - The infected on the start screen no longer jump from one pose to the next.

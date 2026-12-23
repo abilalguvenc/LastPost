@@ -142,7 +142,7 @@ export interface ArmView { crates: number; split: Record<AmmoId, number>; rounds
 // The town from above. All places on the screen from 0 to 1, from the left and from the top. on = in the picture
 export interface TownView { home: { x: number; y: number; on: boolean }; places: { id: PlaceId; x: number; y: number; on: boolean }[]; teams: { id: number; x: number; y: number; on: boolean; people: number }[] }
 export interface DayInfo { town: boolean; pick: number; hand: number; arm: ArmView;   // town = the camera is high over the town. pick = id of the chosen building, 0 = none. hand = how many buildings are in the hand
-  speed: 0 | 1 | 3; tool: BuildTool; beds: number; powerMade: number; powerUsed: number; eatPerDay: number; hint: string | null; holes: number; shut: boolean }   // holes = gaps in the outer wall, shut = no way through a gate to the street
+  speed: 0 | 1 | 3; tool: BuildTool; beds: number; powerMade: number; powerUsed: number; eatPerDay: number; hint: string | null; holes: number; shut: boolean; wait?: boolean }   // holes = gaps in the outer wall, shut = no way through a gate to the street, wait = evening, the clock has stopped until the player starts the night
 
 export interface Ui {
   menu(): void;
