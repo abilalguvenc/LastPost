@@ -104,7 +104,7 @@ void main(){ vP=vec3(aPos.x*uCentre.y+uCentre.x,0.,aPos.y*uCentre.y+uCentre.z); 
 
 //@@ ground.frag
 in vec3 vP; out vec4 o;
-uniform sampler2D uGround, uBlood; uniform vec4 uMapP; uniform vec4 uGrid, uArea; uniform float uWet, uArea2;
+uniform sampler2D uGround, uBlood; uniform vec4 uMapP; uniform vec4 uGrid, uArea; uniform float uWet, uArea2; uniform vec4 uSpot[6];
 void main(){
   vec2 p=vP.xz, uv=(p-uMapP.xy)*uMapP.zw; vec4 g=texture(uGround,uv); float dist=length(vP-uEye), fine=clamp(1.-dist/55.,0.,1.);
   float n1=fbm2(p*.23), n2=noise2(p*2.3), n3=noise2(p*9.);
@@ -122,6 +122,7 @@ void main(){
     vec3 d; float k=torchCone(vP,N,d); if(k>0.) s+=uTorchCol*k*pow(max(dot(R,d),0.),40.)*2.; c=mix(c,s,damp*fr); c*=1.-pud*.25; }
   if(uGrid.x>0.){ vec2 q=p-uGrid.zw; float in1=step(max(abs(q.x),abs(q.y)),uGrid.y); vec2 f=abs(fract(p)-.5); float px=fwidth(p.x)+fwidth(p.y); float ln=smoothstep(.5-px*.9,.5-px*.25,max(f.x,f.y)); c=mix(c,vec3(.012,.015,.02),ln*in1*.30*uGrid.x); float ed=abs(max(abs(q.x),abs(q.y))-uGrid.y); c=mix(c,vec3(.90,.38,.024),step(ed,.09)*step(.45,fract((p.x+p.y)*.5))*uGrid.x); }
   if(uArea.z>uArea.x){ vec2 m=(uArea.xy+uArea.zw)*.5, h=(uArea.zw-uArea.xy)*.5, q=abs(p-m)-h; float k=max(q.x,q.y); c=mix(c,vec3(.90,.38,.024),max(step(k,0.)*.16*uArea2,step(abs(k),max(.07,fwidth(p.x)+fwidth(p.y)))*.95)); }   // the frame somebody drags around several pieces
+  for(int i=0;i<6;i++){ vec4 s=uSpot[i]; if(s.z<=0.) continue; float d=length(p-s.xy), px=max(.05,fwidth(d)); c=mix(c,vec3(.90,.38,.024),s.w*max(step(abs(d-s.z),px)*.95,max(step(d,.16),step(d,s.z)*.14))); }   // the markers of the orders at night
   o=vec4(applyFog(c,vP),1.);
 }
 

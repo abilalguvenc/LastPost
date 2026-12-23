@@ -37,6 +37,7 @@
 - [x] **See the weapons of other players.**
 - [x] **Guards use the same guns as players** and switch between them.
 - [x] **Orders for the guards.**
+- [x] **A wheel of orders** with the left button: keep position, cover this place with a marker.
 - [x] **Strangers who come at night help and take cover.** I decide in the morning.
 - [x] **The infected run in one line.** They should come as a crowd.
 

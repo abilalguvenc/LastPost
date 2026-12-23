@@ -157,7 +157,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **E** | Hold: repair, help somebody up. Tap: climb the roof or a tower |
 | **1 to 4** | Guns. Q takes the last one |
 | **5  6  7** | Petrol bomb, clock bomb, first aid |
-| **C** | Tap: your guards cover the side you look at. Hold: more orders |
+| **C** | The wheel of orders for your guards: cover a place, keep position, follow, repair, back to the posts. Left mouse gives the order. Look at one guard first and it is only for them |
 | **F** | Torch |
 | **V** | Hold to talk to your friends. The key can be changed in the settings |
 | **Tab** | Hold: all players, how loud you hear each of them |
@@ -212,13 +212,13 @@ This writes `play.html` and `LastPost.zip` into the project folder.
 
 ### Make a new version
 
-Write what changed into `CHANGELOG.md`, as a list under a new heading `## Next`, and commit it. Then:
+Every commit is a version. Write what changed into `CHANGELOG.md`, as a list under a new heading `## Next`. Then:
 
 ```
-npm version minor
+npm run commit -- "what changed"
 ```
 
-`minor` is for something new, `patch` for repairs. It runs the tests, gives the list its number and date, builds the game, and makes the commit and the tag. `git push --follow-tags` sends it to GitHub. `LastPost.zip` goes into a release there.
+This raises the last digit. With `big` at the end it raises the middle one. It runs the tests, gives the list its number and date, builds the game, and makes the commit and the tag. `git push --follow-tags` sends it to GitHub. `LastPost.zip` goes into a release there.
 
 ## Known limits
 

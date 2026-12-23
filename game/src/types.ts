@@ -79,6 +79,7 @@ export interface DirectorView {
 export interface Hud {
   aim: number;                                 // 1 = looking over the sights: no crosshair then
   wheel: { pick: number; one: string | null } | null;   // the wheel of orders is open: which one is chosen (-1 = none yet, see WHEEL in night.ts), one = only for this person
+  pins: { text: string; put: boolean; x: number; y: number; on: boolean; far: number }[];   // the markers of places that are covered. put = the one still in your hand. x, y = place on the screen like with friends
   clock: string; nightLeft: number;            // nightLeft from 1 to 0
   hp: number; maxHp: number; down: number | null; revive: number | null;   // seconds left while down, revive from 0 to 1
   weapon: WeaponId; mag: number; magSize: number; reserve: number | null; reload: number | null;   // reserve null = endless
@@ -86,7 +87,7 @@ export interface Hud {
   molotov: number; clockBomb: number; medkit: number; holding: 'gun' | 'molotov' | 'clock' | 'medkit';
   spread: number;                              // crosshair opening in pixels
   prompt: string | null; promptFill: number;   // "E  Rebuild, 2 wood", 0 to 1 while holding the key
-  guards: { id: number; name: string; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead'; angle: number; order: 'go' | 'follow' | 'mend' | null }[];   // angle relative to where you look, radians, 0 = ahead
+  guards: { id: number; name: string; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead'; angle: number; order: 'go' | 'hold' | 'follow' | 'mend' | null }[];   // angle relative to where you look, radians, 0 = ahead
   core: number; power: boolean; alive: number; kills: number;
   marks: { angle: number; kind: 'breach' | 'horde' | 'special' | 'stranger' | 'core' }[];
   friends: { id: number; no: number; name: string; x: number; y: number; on: boolean; far: number; hp: number; state: 'ok' | 'down' | 'pinned' | 'dead' }[];   // the other players: place of the name tag on the screen (0 to 1 from the left and from the top), on = in the picture, far = metres away, hp from 0 to 1

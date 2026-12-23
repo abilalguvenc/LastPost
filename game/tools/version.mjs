@@ -1,4 +1,4 @@
-// Runs inside "npm version minor" (something new) and "npm version patch" (repairs). "check" looks whether the changes are written down, "stamp" gives them their number and the date.
+// Runs inside "npm version", which commit.mjs calls. "check" looks whether the changes are written down, "stamp" gives them their number and the date.
 import { readFileSync, writeFileSync } from 'node:fs'; import path from 'node:path';
 const root = path.join(import.meta.dirname, '..', '..'), file = path.join(root, 'CHANGELOG.md'), text = readFileSync(file, 'utf8'), next = text.split(/^(?=## )/m).find(p => /^## Next\s*$/m.test(p.split('\n')[0]));
 if (!next || !/^- \S/m.test(next)) { console.error('Nothing is written down yet. Put what changed into CHANGELOG.md, as a list under "## Next".'); process.exit(1); }
