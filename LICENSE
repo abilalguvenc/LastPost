@@ -1,0 +1,41 @@
+LAST POST
+Copyright (c) 2026 bilalguvenc (https://github.com/abilalguvenc)
+All rights reserved, except for what is allowed below.
+
+The source of this game is open for everybody to read. It is not free to take.
+"The game" means everything in this repository and in the finished game: code,
+models, pictures, texts, video, the name "Last Post" and its logo. Work by other
+people, listed at the end, is not part of it.
+
+YOU MAY, free of charge and only for yourself:
+  1. play the game, alone or with friends,
+  2. read the source and learn from it,
+  3. download it, build it and change it on your own computers.
+
+YOU MAY NOT, unless bilalguvenc has allowed it in writing:
+  1. publish, share, upload, host or pass on the game, parts of it or changed
+     versions of it, whether for money or for free,
+  2. sell it, or use it or parts of it in anything that is paid for or that
+     earns money, such as paid products, advertising, subscriptions or client
+     work,
+  3. use its code, models, pictures or texts in another project that you
+     publish,
+  4. present it as your own work, or remove this notice or the name of its
+     author.
+
+GitHub lets its users view and fork public repositories on GitHub. This licence
+does not take that away. A fork has to keep this file, and everything above
+applies to it too.
+
+If you break these rules, your permission ends at once.
+
+To ask for permission: open an issue at https://github.com/abilalguvenc/LastPost
+
+WORK BY OTHER PEOPLE
+The sounds and the music come from other authors and keep their own licences.
+They are listed in game/audio/CREDITS.md. Nothing in this file limits what those
+licences allow you to do with the original recordings.
+
+NO WARRANTY
+The game is provided as it is, without any warranty. As far as the law allows,
+the author is not liable for any damage that comes from using it.

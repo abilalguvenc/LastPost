@@ -7,14 +7,28 @@ import type { World } from './world.ts';
 import type { Scene } from './scene.ts';
 import type { Fx } from './fx.ts';
 import { envAt } from './sky.ts';
-import { advance, drawPuppet, hold, makePuppet, play } from './puppet.ts';
+import { advance, drawPuppet, hold, makePuppet, personPuppet, play } from './puppet.ts';
+import type { Person } from './types.ts';
+import { FIRE } from './scene.ts';
 import { createSwarm } from './swarm.ts';
 void MOSS;
 
-export function createTitle(R: Renderer, pack: ModelPack, w: World, scene: Scene, fx: Fx) {
+/** Can one see the post from the street where the picture is taken? Another town may have a van right there. */
+export const titleView = (w: World): boolean => {
+  for (const x of [108.5, 111.5, 114.5]) for (const z of [152.4, 154.6]) { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (w.blocked(w.at(x + i, z + j))) return false; const dx = MID + 0.5 - x, dz = MID + 2 - z, l = Math.hypot(dx, dz); for (let d = 0; d < l - 3; d += 0.4) { const c = w.at(x + dx * d / l, z + dz * d / l); if (w.town[c] && w.top[c] > 1.2) return false; } } return true;
+};
+
+// people: those of the saved game, if there is one
+export function createTitle(R: Renderer, pack: ModelPack, w: World, scene: Scene, fx: Fx, people: Person[] = []) {
   const none = (): void => {}, swarm = createSwarm(w, pack, R, { pool: none, bite: none, throwPrey: none, wallHit: none, hit: none, died: none, call: none, burst: none, smash: none, sound: none }, 77); let acc = 0, t = 0;
-  for (const [x, z] of [[117, 148], [119.5, 145.5], [121.5, 148], [115.6, 144.4], [123.8, 144.6], [126, 147.6], [120, 142.2], [125.2, 141.4], [128.8, 144.4], [132, 147.4], [133.4, 141.6], [136, 145.2], [130, 150.6], [135, 150], [139.5, 147.6]]) if (!w.blocked(w.at(x, z))) swarm.spawn(0, x, z, true);
-  const folk = [[138.5, 134.6, 3.4, 0.2, 'aim'], [139.4, 135.5, 3.4, 0.5, 'idle'], [124.4, 136.5, 0, 0.1, 'aim'], [130.2, 133.0, 0, 0.9, 'warm'], [132.6, 134.9, 0, -2.6, 'sit'], [128.0, 132.4, 0, 0.0, 'idle2']].map(([x, z, y, a, c], i) => { const p = makePuppet(pack, R, i * 7 + 1); play(p, String(c)); hold(p, c === 'aim' || c === 'idle' ? 'gun' : null); return { p, x: Number(x), z: Number(z), y: Number(y), a: Number(a) }; });
+  // the infected stand around in the street, never inside the walls
+  const yard = w.openings().yard, street = [[117, 148], [119.5, 145.5], [121.5, 148], [115.6, 144.4], [123.8, 144.6], [126, 147.6], [120, 142.2], [125.2, 141.4], [128.8, 144.4], [132, 147.4], [133.4, 141.6], [136, 145.2], [130, 150.6], [135, 150], [139.5, 147.6], [122.6, 151.4], [126.4, 153], [141.4, 151.6], [118.4, 152.6], [132.6, 154.4], [138, 154]]; let crowd = 0;
+  for (const [x, z] of street) if (crowd < 15 && !w.blocked(w.at(x, z)) && !w.flatStruct(w.at(x, z)) && !yard[w.at(x, z)]) { swarm.spawn(0, x, z, true); crowd++; }
+  // our people: on the towers, at the fire, in the yard
+  scene.settle(); const free = (x: number, z: number): boolean => { const c = w.at(x, z), q = w.flatStruct(c); return !w.blocked(c) && (!q || q.kind === 'hq'); }, spots: [number, number, number, number, string][] = [];
+  for (const q of w.structs) if (q.kind === 'tower' && q.hp > 0 && spots.length < 4) spots.push([q.x + 0.5, q.y + 0.6, 3.4, 0.2, 'aim'], [q.x + 1.4, q.y + 1.5, 3.4, 0.5, 'idle']);
+  for (const [x, z, a, c] of [[124.4, 136.5, 0.1, 'aim'], [FIRE[0] - 1.3, FIRE[2] - 0.6, 0.9, 'warm'], [FIRE[0] + 1.1, FIRE[2] + 1.3, -2.6, 'sit'], [128, 132.4, 0, 'idle2']] as [number, number, number, string][]) if (free(x, z)) spots.push([x, z, 0, a, c]);
+  const folk = spots.slice(0, people.length || 6).map(([x, z, y, a, c], i) => { const p = people.length ? personPuppet(pack, R, people[i]) : makePuppet(pack, R, i * 7 + 1); play(p, c); hold(p, c === 'aim' || c === 'idle' ? 'gun' : null); return { p, x, z, y, a }; });
   const power = new Set(w.structs.filter(q => q.kind === 'lamp' || q.kind === 'gen').map(q => q.id));
   const draw = (dt: number, time: number): void => {
     t += dt; acc = Math.min(acc + dt, 0.1); while (acc >= 1 / 30) { acc -= 1 / 30; swarm.step([]); } for (const f of folk) advance(f.p, dt); scene.flameTick(dt); fx.step(dt, 118, 150);

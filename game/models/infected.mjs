@@ -414,7 +414,7 @@ export function makeClips() {
   const feet = (P, l = {}, r = {}) => { foot2(P, 'L', { x: 0.125, z: 0.15, yaw: 0.25, ...l }); foot2(P, 'R', { x: -0.135, z: 0.03, yaw: -0.35, ...r }); };
 
   clip('idle', { dur: 3.4, loop: true, frames: 56, pose(t, P) {
-    slump(P); const a = sin(t), jerk = curve(t, [[0.55, 0], [0.59, 1], [0.63, 0.55], [0.67, 0.8], [0.80, 0]]); P.hips.px += 0.038 * a; P.hips.z += -0.06 * a; P.hips.y = 0.08 * sin(t, 0.2); P.spine.z += 0.08 * a; P.spine.x += 0.04 * sin(2 * t); P.chest.y += 0.12 * sin(t, 0.15); P.chest.x += 0.05 + 0.04 * sin(2 * t, -0.1);
+    slump(P); const a = sin(t), jerk = curve(t, [[0.48, 0], [0.60, 0.8], [0.66, 0.6], [0.74, 0.7], [0.92, 0]]); P.hips.px += 0.038 * a; P.hips.z += -0.06 * a; P.hips.y = 0.08 * sin(t, 0.2); P.spine.z += 0.08 * a; P.spine.x += 0.04 * sin(2 * t); P.chest.y += 0.12 * sin(t, 0.15); P.chest.x += 0.05 + 0.04 * sin(2 * t, -0.1);
     P.neck.x = 0.16; P.head.x = -0.10 + 0.08 * sin(t, 0.4) - 0.34 * jerk; P.head.z = 0.24 + 0.10 * sin(t, -0.2) - 0.50 * jerk; P.head.y = 0.45 * jerk; P.jaw.x = 0.12 + 0.2 * jerk; arm2(P, 'L', { fwd: 0.30 + 0.07 * sin(t, 0.1), out: 0.16 - 0.05 * a, bend: 0.62 + 0.4 * jerk, palm: 0.5, wrist: -0.5 }); arm2(P, 'R', { fwd: 0.02 - 0.06 * sin(t, 0.2), out: 0.10 + 0.05 * a, bend: 0.12 }); feet(P, { x: 0.155, z: 0.20, yaw: 0.45, knee: 0.35 }, { z: -0.02 });
   } });
   clip('idle2', { dur: 4.6, loop: true, frames: 52, pose(t, P) {
@@ -422,7 +422,7 @@ export function makeClips() {
     arm2(P, 'L', { fwd: 0.02 - 0.16 * up, out: 0.12 + 0.16 * up, bend: 0.2 + 0.1 * b, palm: 0.4 * up }); arm2(P, 'R', { fwd: 0.22 + 0.12 * b, out: 0.14 + 0.06 * a, bend: 0.85 - 0.45 * up, palm: 0.4, wrist: -0.6 + 0.5 * up }); feet(P, { z: -0.02 }, { x: -0.165, z: 0.17, yaw: -0.5, knee: 0.35 });
   } });
   clip('sit', { dur: 3.8, loop: true, frames: 48, pose(t, P) {
-    const a = sin(t), b = sin(t, 0.2), nod = curve(t, [[0.60, 0], [0.70, 1], [0.76, -0.2], [0.86, 0]]); P.hips.py = -0.805; P.hips.x = -0.22; P.hips.z = 0.04; P.spine.x = 0.36 + 0.03 * a; P.spine.z = -0.06; P.chest.x = 0.44 + 0.03 * b; P.chest.y = -0.10; P.neck.x = 0.30; P.head.x = 0.38 + 0.04 * b - 0.22 * nod; P.head.z = -0.22 + 0.05 * a; P.jaw.x = 0.15;
+    const a = sin(t), b = sin(t, 0.2), nod = curve(t, [[0.52, 0], [0.70, 0.9], [0.82, -0.1], [0.94, 0]]); P.hips.py = -0.805; P.hips.x = -0.22; P.hips.z = 0.04; P.spine.x = 0.36 + 0.03 * a; P.spine.z = -0.06; P.chest.x = 0.44 + 0.03 * b; P.chest.y = -0.10; P.neck.x = 0.30; P.head.x = 0.38 + 0.04 * b - 0.22 * nod; P.head.z = -0.22 + 0.05 * a; P.jaw.x = 0.15;
     P.reach('legL', 'shinL', 'footL', [0.27, 0.120, 0.755], [0.25, 1, 0.1]); P.footL.world = K.euler([-1.15, 0.55, 0]); P.reach('legR', 'shinR', 'footR', [-0.17, 0.090, 0.40], [-0.30, 1, 0.35]); P.footR.world = K.euler([0, -0.35, 0]); hand2(P, 'L', [0.36, 0.055, 0.14 + 0.004 * a], { pole: [0.6, -0.1, -1] }); palm(P, 'L', [0.8, -0.1, 0.5]); hand2(P, 'R', [-0.34, 0.055, 0.25 + 0.004 * b], { pole: [0.7, -0.1, -1] }); palm(P, 'R', [-0.5, -0.1, 0.8]);
   } });
   // a slow shamble: the right foot is dragged and never leaves the ground

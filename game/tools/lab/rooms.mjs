@@ -1,0 +1,17 @@
+// Can one walk into every building, however it is turned and damaged? And do the infected come in after somebody?   node rooms.mjs
+import { createFx, createScene, fullBase, make, MID, pack, renderer, size, STRUCTS, W } from './solid-lab.mjs';
+let bad = 0; const check = (ok, text) => { console.log((ok ? 'ok    ' : 'WRONG ') + text); if (!ok) bad++; };
+const w = W.createWorld(4242, size), R = renderer(), scene = createScene(R, pack, w, createFx(R, w));
+for (const kind of ['hq', 'bunk', 'shop', 'clinic', 'armoury']) for (const part of [1, 0.4]) { const wide = []; for (const rot of kind === 'hq' ? [0] : [0, 1, 2, 3]) {
+  w.sync([{ id: 7, kind, x: 108, y: 108, rot, hp: STRUCTS[kind].hp * part }]); const F = w.fit(), [fw, fd] = W.footprint(kind, rot), a = rot * Math.PI / 2, [rx, , rz] = pack.props[kind].meta.room[0], cx = 108 + fw / 2, cz = 108 + fd / 2, X = cx + rx * Math.cos(a) + rz * Math.sin(a), Z = cz + rz * Math.cos(a) - rx * Math.sin(a);
+  // how thick may somebody be who still gets in? A person is 28 cm to each side
+  let best = 0; for (const r of [0.2, 0.28, 0.34, 0.4, 0.46, 0.52, 0.58]) { const S = 0.08, n = 200, seen = new Uint8Array(n * n), q = [[0, 0]], id = (i, j) => (j + n / 2) * n + i + n / 2; let i0 = Math.round((X - cx) / S), j0 = Math.round((Z - cz) / S); if (F.near(cx + i0 * S, cz + j0 * S, 0) < r) break; q[0] = [i0, j0]; seen[id(i0, j0)] = 1; let out = false; for (let h = 0; h < q.length && !out; h++) { const [i, j] = q[h]; if (Math.abs(i * S) > 6.5 || Math.abs(j * S) > 6.5) { out = true; break; } for (const [p, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + p, v = j + k; if (Math.abs(u) >= n / 2 - 1 || Math.abs(v) >= n / 2 - 1 || seen[id(u, v)] || F.near(cx + u * S, cz + v * S, 0) < r) continue; seen[id(u, v)] = 1; q.push([u, v]); } } if (!out) break; best = r; }
+  wide.push(best); } check(Math.min(...wide) >= 0.4, kind + (part < 1 ? ', damaged' : '') + ': the way in fits somebody ' + (Math.min(...wide) * 200).toFixed(0) + ' cm wide'); }
+// somebody stands in the room at night, the crowd comes: does it reach them?
+for (const kind of ['hq', 'bunk', 'shop', 'clinic', 'armoury']) {
+  const g = make({ day: 2, seed: 77, quiet: true, length: 1e9, prep: s => { s.people.length = 1; s.you = s.people[0].id; s.structs = s.structs.filter(q => q.kind === 'hq'); if (kind !== 'hq') s.structs.push({ id: s.nextId++, kind, x: 116, y: 118, rot: 0, hp: STRUCTS[kind].hp }); } }), { n, w } = g, q = w.structs.find(o => o.kind === kind), [fw, fd] = W.footprint(kind, 0), at = pack.props[kind].meta.room[0], x = q.x + fw / 2 + at[0], z = q.y + fd / 2 + at[2], you = n.you; n.swarm.clearAll(true);
+  const pin = () => { you.x = you.px = x; you.z = you.pz = z; you.y = you.py = 0; you.vx = you.vz = 0; you.hp = you.max; }; pin(); g.tick(3); for (let k = 0; k < 12; k++) n.swarm.spawn(0, x + Math.sin(k) * 14, z + 12 + (k % 3), false, 1e4);   // they have to survive the guards
+  const hp0 = q.hp; let near = 0, first = 0; for (let t = 0; t < 900; t++) { pin(); g.tick(); let c = 0; for (let i = 0; i < n.swarm.n; i++) if (Math.hypot(n.swarm.x[i] - x, n.swarm.z[i] - z) < 1.6 && n.swarm.y[i] < 1) c++; if (c && !first) first = t / 30; near = Math.max(near, c); }
+  check(near > 0, kind + ': the infected come in ' + (first ? 'after ' + first.toFixed(1) + ' s, ' + near + ' at once' : 'never') + ', the building lost ' + Math.round((1 - q.hp / hp0) * 100) + ' %'); }
+process.exit(bad ? 1 : 0);
+void fullBase; void MID;

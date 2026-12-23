@@ -13,7 +13,7 @@ export function binIn(b: Uint8Array): BinIn { const d = new DataView(b.buffer, b
 
 // The first byte of a quick packet says what it is. 1 and 2 belong to the line itself
 export const PK_CROWD = 10, PK_PEOPLE = 11, PK_FX = 12, PK_PLAYER = 20, PK_CURSOR = 21, PK_SHOT = 22, PK_NEW = 30, PK_DEAD = 31;
-export interface NightLink { role: 'host' | 'guest'; tell(message: Record<string, unknown>): void; bulk(b: Uint8Array): void; fast(b: Uint8Array): void; full(): boolean }   // full: more waits on the quick line than it can carry right now
+export interface NightLink { role: 'host' | 'guest'; name: string; tell(message: Record<string, unknown>): void; bulk(b: Uint8Array): void; fast(b: Uint8Array): void; full(): boolean }   // full: more waits on the quick line than it can carry right now
 
 const FX_WIRE = ['blood', 'muzzle', 'tracer', 'chips', 'breakWall', 'dust', 'boom', 'burstHead', 'splat', 'shakeAt'] as const, FX_WHAT = ['wood', 'metal', 'ground', 'stone'] as const;
 const SFX_WIRE: Sfx[] = ['pistol', 'shotgun', 'smg', 'rifle', 'guardShot', 'turret', 'dry', 'magOut', 'magIn', 'pump', 'shove', 'hitFlesh', 'headshot', 'hitWood', 'hitMetal', 'hitGround', 'growl', 'attack', 'die', 'crierScream', 'vaulterScreech', 'vaulterLand', 'gasserGurgle', 'gasserBurst', 'wreckerRoar', 'wreckerStep', 'wreckerSmash', 'wallHit', 'steelHit', 'wallBreak', 'explosion', 'glass', 'fireStart', 'clockRing', 'hurt', 'down', 'heal', 'step', 'stepMud', 'jump', 'land', 'siren', 'generatorStop', 'dog', 'click', 'paper', 'stamp', 'deny', 'hammer', 'place', 'coins', 'radio', 'morning'];

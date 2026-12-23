@@ -2,6 +2,8 @@
   "name": "last-post",
   "version": "0.2.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "bilalguvenc (https://github.com/abilalguvenc)",
   "description": "Hold the petrol station. Ten nights. A first-person zombie defence game for the browser.",
   "type": "module",
   "engines": {

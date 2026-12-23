@@ -98,11 +98,11 @@ export interface TogetherView {
   role: 'host' | 'guest' | null;               // host = this computer runs the game
   code: string;                                // invite: the code for the friend. answer: the code to send back
   error: string | null;                        // plain words, shown in every step where it is set
-  ping: number | null; playing: boolean;       // playing = a game is running on the host
+  ping: number | null; name: string; playing: boolean;       // name = the friend's, '' = not given. playing = a game is running on the host
 }
-export interface LinkView { role: 'host' | 'guest'; ping: number; ready: 'none' | 'me' | 'friend' }   // ready: who has pressed Start the night and waits for the other
+export interface LinkView { role: 'host' | 'guest'; ping: number; ready: 'none' | 'me' | 'friend'; name: string }   // ready: who has pressed Start the night and waits for the other. name: the friend, '' = no name given
 
-export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number }   // fps: 60, 120 or 0 = as fast as the screen
+export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet
 export type BuildTool = StructKind | 'remove' | 'move' | null;
 
 // The game gives these to the screens. Each returns null when it worked, or the reason in plain words.

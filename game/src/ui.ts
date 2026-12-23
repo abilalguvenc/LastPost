@@ -221,6 +221,7 @@ const uiCss = `
 .ui-lampo{font-style:normal;position:relative;display:inline-block;isolation:isolate}.ui-lampo:before{content:"";position:absolute;z-index:-1;left:25%;right:25%;top:8%;bottom:17%;background:var(--amber)}
 .ui-tag{display:flex;justify-content:space-between;align-items:baseline;font-size:25h;font-weight:600;font-stretch:80%;margin:4h 0 8h!important}.ui-tag small{font-size:20h}
 .ui-poster nav{display:flex;flex-direction:column}
+.ui-who{display:flex;align-items:center;gap:12h;font-size:22h;font-weight:600;font-stretch:80%;margin:0 0 8h;cursor:text}.ui-who input{flex:1;min-width:0;font:700 24h/1.1 Bahnschrift,sans-serif;font-stretch:80%;color:var(--ink);background:var(--bone2);border:2h solid var(--ink);padding:4h 10h;outline:none;user-select:text}.ui-who input:focus{box-shadow:0 0 0 3h var(--amber)}.ui-who input::placeholder{color:#6b6248;font-weight:400}
 .ui-mi{display:flex;justify-content:space-between;align-items:baseline;font-size:28h!important;font-weight:700!important;font-stretch:75%;padding:4h 8h!important;margin:0 -8h!important;border-top:2h solid var(--ink)!important;transition:padding .13s}
 .ui-mi small{font-size:20h!important;font-weight:400}.ui-mi:hover:not(:disabled){background:var(--ink)!important;color:var(--bone)!important;padding-left:18h!important}.ui-mi.ui-sel{background:var(--amber)!important;color:var(--ink)!important}.ui-mi:disabled{color:#776d52!important}
 .ui-scene{display:block;width:100%;flex:none}
@@ -369,7 +370,7 @@ const uiTogRow = (n: number, ...kids: UiKid[]): { e: HTMLElement; set(how: 'now'
 };
 const uiTogWait = (t: UiKid): HTMLElement => uiEl('p.togwt', uiEl('span.togw', uiEl('i'), uiEl('i'), uiEl('i')), t);   // three squares take turns: it is on its way
 const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (stamp: HTMLElement, wait: number) => void): { e: HTMLElement; up(v: TogetherView, first?: boolean): void; paste(text: string): boolean } => {
-  let V: TogetherView = { step: 'choose', role: null, code: '', error: null, ping: null, playing: false }, seen: string | null = null, told = '';
+  let V: TogetherView = { step: 'choose', role: null, code: '', error: null, ping: null, name: '', playing: false }, seen: string | null = null, told = '';
   let busy = 0; const once = (f: () => void) => (): void => { const n = performance.now(); if (n < busy) return; busy = n + 500; f(); };   // a double click counts once, until the next step is there
   // a code to send away: a click marks all of it
   const give = (name: string, label: string, after: () => void) => {
@@ -417,7 +418,7 @@ const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (s
       g3.set(sent ? 'now' : 'later', linking ? 'Connecting' : given ? 'Wait for your friend' : 'Play', linking || given); uiTx(gWait, linking ? long : 'The game connects by itself once your friend has pasted it.');
     } else if (st === 'open') {   // here v.error is only news: it is night, the friend went to the menu
       uiTx(ping, v.ping === null ? 'Two players' : 'Ping ' + Math.round(v.ping) + ' ms');
-      uiTx(oT, v.playing && !v.error ? 'Your friend is in the game' : 'Your friend is on the line'); uiTx(oX, v.error || (v.playing ? 'You hold Post 7 together now.' : start ? 'Start a game now. It opens for your friend too.' : 'Your friend starts a game now. It opens here by itself.')); uiSh(oB, start); uiSh(oW, idle); if (start && (first || turn || other)) { const old = act.saveInfo(); uiSh(contB, !!old); if (old) uiTx(contT, 'Continue, day ' + old.day); }
+      { const who = v.name || 'Your friend'; uiTx(oT, who + (v.playing && !v.error ? ' is in the game' : ' is on the line')); } uiTx(oX, v.error || (v.playing ? 'You hold Post 7 together now.' : start ? 'Start a game now. It opens for your friend too.' : 'Your friend starts a game now. It opens here by itself.')); uiSh(oB, start); uiSh(oW, idle); if (start && (first || turn || other)) { const old = act.saveInfo(); uiSh(contB, !!old); if (old) uiTx(contT, 'Continue, day ' + old.day); }
     } else if (st === 'failed') { uiTx(fT, v.error || 'The two computers did not find each other.'); uiTx(fX, guest ? 'Ask your friend for a new code.' : 'Make a new code and send it to your friend.'); uiTx(goT, 'Try again'); }
     uiSh(goB, st === 'failed' || (st === 'open' && v.playing && !idle)); if (st === 'open') uiTx(goT, 'Go on playing'); uiTx(backT, st === 'open' ? 'End the connection' : making || linking ? 'Stop' : 'Back');
     const er = v.error && v.error !== seen && st !== 'open' ? v.error : '', at = st === 'invite' ? answer.err : st === 'join' ? invite.err : st === 'failed' ? fT : top; for (const x of [answer.err, invite.err, top]) uiTx(x, x === at ? er : '');
@@ -504,10 +505,13 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const togInfo = uiEl('small'), togB = uiBtn('mi', () => { if (twice()) return; act.sound('paper'); if (togOn) act.closeTogether(); else act.together(); }, uiEl('span', 'Play together'), togInfo);
   const contInfo = uiEl('small'), contB = uiBtn('mi', () => { act.sound('stamp'); act.continueGame(); }, uiEl('span', 'Continue'), contInfo), newInfo = uiEl('small'), newB = menuBtn('New game', newSheet); newB.append(newInfo);
   // while two are connected, the friend waits here and sees what would end the connection
-  const togMenu = (): void => { const i = act.saveInfo(), guest = !!L && L.role === 'guest', end = 'Ends the connection'; uiOff(contB, !i); uiTx(contInfo, !i ? 'No saved game' : guest ? end : 'Day ' + i.day + ', ' + uiMany(i.people, 'person', 'people')); uiTx(newInfo, guest ? end : ''); uiTx(togInfo, !L ? 'Two players' : guest ? 'Your friend starts the game' : 'Connected'); };
+  const togMenu = (): void => { const i = act.saveInfo(), guest = !!L && L.role === 'guest', end = 'Ends the connection'; uiSh(contB, !!i); uiTx(contInfo, !i ? '' : guest ? end : 'Day ' + i.day + ', ' + uiMany(i.people, 'person', 'people')); uiTx(newInfo, guest ? end : ''); uiTx(togInfo, !L ? 'Two players' : guest ? 'Your friend starts the game' : 'Connected'); };
+  // your name: asked at the first start, can be changed here at any time
+  const whoI = uiEl('input') as HTMLInputElement, whoE = uiEl('label.who', uiEl('span', 'Your name'), whoI); whoI.maxLength = 16; whoI.placeholder = 'Type it here'; whoI.spellcheck = false; whoI.autocomplete = 'off'; whoI.addEventListener('input', () => act.set({ name: whoI.value }));
+  whoI.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') whoI.blur(); }); whoI.addEventListener('blur', () => { whoI.value = act.settings().name || ''; });
   const title = uiEl('h1.title', uiEl('span', 'LAST'), uiEl('span.l2', 'P', uiEl('i.lampo', 'O'), 'ST'));
   menuL.append(panel(uiEl('section.poster', uiEl('div.ppad', uiEl('div.phead', uiEl('span', 'Civil defence'), uiEl('span', 'Notice No. 7')), title,
-    uiEl('p.tag', uiEl('span', 'Hold the petrol station. Ten nights.'), uiEl('small', 'Version ' + version)), uiEl('nav', newB, contB, togB, menuBtn('Settings', settingsSheet), menuBtn('Controls', controlsSheet), menuBtn('Credits', creditsSheet))),
+    uiEl('p.tag', uiEl('span', 'Hold the petrol station. Ten nights.'), uiEl('small', 'Version ' + version)), whoE, uiEl('nav', contB, newB, togB, menuBtn('Settings', settingsSheet), menuBtn('Controls', controlsSheet), menuBtn('Credits', creditsSheet))),
     uiSvg('scene', '0 44 640 296', uiScene('menu')))), sheet);
 
   // ------------------------------------------------ 2. day
@@ -530,7 +534,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const bedsE = meter('bed', 'Beds used'), powE = meter('power', 'Power used'), eatE = meter('meal', 'Food a day');
   const strip = panel(uiEl('header.strip', uiEl('div.dayn', dNum, dOf), uiEl('div.time', clockT, uiEl('div.sunl', uiEl('i.sundusk'), sunDone, sunI), dusk), uiEl('div.spds', ...speeds.map(x => x.b)), uiEl('div.stock', ...resE.map(x => x.e)), uiEl('div.stock.right', bedsE.e, powE.e, eatE.e)));
   // people
-  const linkSign = (cls: string, ...mark: UiKid[]): { e: HTMLElement; ms: HTMLElement } => { const ms = uiEl('span'), e = uiEl('div.' + cls, ...mark, uiEl('b', 'Friend connected'), ms); uiSh(e, false); return { e, ms }; }, linkD = linkSign('toglk', uiEl('span.role', uiIcon('radio')));
+  const linkSign = (cls: string, ...mark: UiKid[]): { e: HTMLElement; ms: HTMLElement; who: HTMLElement } => { const ms = uiEl('span'), who = uiEl('b', 'Friend connected'), e = uiEl('div.' + cls, ...mark, who, ms); uiSh(e, false); return { e, ms, who }; }, linkD = linkSign('toglk', uiEl('span.role', uiIcon('radio')));
   const plHead = uiEl('span'), plist = uiEl('div.plist'), people = panel(uiEl('section.people', uiEl('div.togr', uiEl('div.phd', uiEl('b', 'People'), plHead), linkD.e), plist));
   const tripOf = (s: GameState, id: number): GameState['trips'][number] | undefined => s.trips.find(t => t.people.includes(id));
   const jobText = (s: GameState, p: Person): [string, string] => { const t = tripOf(s, p.id); return t ? ['trip', 'Back at ' + uiHour(t.back)] : [p.job, uiJobs[p.job] || uiJobs.rest]; };
@@ -545,7 +549,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     uiTx(r.name, p.name); uiTx(r.trade, ROLES[p.role].name); uiUse(r.role, p.role); uiUse(r.ji, j); uiTx(r.jt, p.hp < HURT_LIMIT ? 'Wounded, resting' : t);
     const o = p.task ?? 'auto', team = o === 'scout'; uiSh(r.tag, o !== 'auto' && !(team && j === 'trip')); uiSh(r.boot, team); uiSh(r.ord, !team); uiCl(r.tag, 'team2', team); if (uiNew(r.tag, 'o', o)) { const q = uiTasks.find(x => x.id === o) || uiTasks[0]; uiTx(r.ord, q.name); r.tag.title = team ? 'Scout team' : 'Order: ' + q.name; }
     uiSt(r.hp, 'width', Math.round(p.hp / p.maxHp * 100) + '%'); uiSt(r.mood, 'width', Math.round(p.mood) + '%'); uiCl(e, 'hurt', p.hp < HURT_LIMIT); uiCl(e, 'sad', p.mood < 20); uiUse(r.face, p.mood < 40 ? 'low' : 'mood');
-    if (uiNew(e, 'tt', Math.round(p.hp) + uiMood(p.mood))) e.title = 'Health ' + Math.round(p.hp) + ' of ' + p.maxHp + '. Mood: ' + uiMood(p.mood).toLowerCase() + '.'; uiCl(e, 'you', p.id === s.you); const mate = !!s.mate && p.id === s.mate; uiCl(e, 'mate', mate); uiTx(r.you, mate ? 'Friend' : 'You'); uiCl(e, 'open', p.id === openId); uiCl(e, 'out', j === 'trip');
+    if (uiNew(e, 'tt', Math.round(p.hp) + uiMood(p.mood))) e.title = 'Health ' + Math.round(p.hp) + ' of ' + p.maxHp + '. Mood: ' + uiMood(p.mood).toLowerCase() + '.'; uiCl(e, 'you', p.id === s.you); const mate = !!s.mate && p.id === s.mate; uiCl(e, 'mate', mate); uiTx(r.you, mate ? (L && L.name) || 'Friend' : 'You'); uiCl(e, 'open', p.id === openId); uiCl(e, 'out', j === 'trip');
   };
   // the full card
   const fN = uiEl('h2'), fRole = uiIcon('none'), fTr = uiEl('p'), fTt = uiEl('p'), fHp = uiEl('b'), fHpB = uiEl('i'), fMo = uiEl('b'), fMoB = uiEl('i'), fK = uiEl('b'), fNi = uiEl('b'), fErr = uiEl('p.err'), fYou = uiEl('span'), fOrd = uiEl('p');
@@ -561,7 +565,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     uiTx(fN, p.name); uiUse(fRole, p.role); uiTx(fTr, ROLES[p.role].name + '. ' + ROLES[p.role].text + '.'); uiTx(fTt, TRAITS[p.trait].name + '. ' + TRAITS[p.trait].text + '.');
     uiTx(fHp, Math.round(p.hp) + ' / ' + p.maxHp); uiSt(fHpB, 'width', Math.round(p.hp / p.maxHp * 100) + '%'); uiTx(fMo, uiMood(p.mood)); uiSt(fMoB, 'width', Math.round(p.mood) + '%'); uiCl(full, 'hurt', hurt); uiCl(full, 'sad', p.mood < 20); uiTx(fK, p.kills); uiTx(fNi, p.nights);
     for (const x of fJobs) { const on = (p.task ?? 'auto') === x.j.id; uiCl(x.b, 'sel', on); if (on) uiTx(fOrd, x.j.text); }
-    const you = p.id === s.you, mate = !!s.mate && p.id === s.mate; uiTx(fYou, hurt && !out ? 'Too badly hurt to fight' : you ? 'You play ' + p.name + ' tonight' : mate ? 'Your friend plays ' + p.name : out ? p.name + ' is out' : 'Play as ' + p.name + ' tonight'); uiCl(fPlay, 'sel', you); uiCl(fPlay, 'mate', mate); uiOff(fPlay, you || mate || out || hurt);
+    const you = p.id === s.you, mate = !!s.mate && p.id === s.mate; uiTx(fYou, hurt && !out ? 'Too badly hurt to fight' : you ? 'You play ' + p.name + ' tonight' : mate ? ((L && L.name) || 'Your friend') + ' plays ' + p.name : out ? p.name + ' is out' : 'Play as ' + p.name + ' tonight'); uiCl(fPlay, 'sel', you); uiCl(fPlay, 'mate', mate); uiOff(fPlay, you || mate || out || hurt);
   };
   // costs
   const mkCost = (c: Cost): HTMLElement => { const e = uiEl('span.costs'); for (const k of uiRES) if (c[k]) { const x = uiEl('span.res', uiIcon(k), String(c[k])); x.dataset.r = k; e.append(x); } return e; };
@@ -790,7 +794,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     if (card) upCard(s, i, card); else if (tab === 'build') { upLost(s); for (const b of builds) { uiCl(b.b, 'sel', i.tool === b.k); uiCl(b.b, 'poor', !upCost(b.c, b.d.cost, s.stock) && i.tool !== b.k); } uiCl(moveB, 'sel', i.tool === 'move' || i.hand > 0); uiCl(remB, 'sel', i.tool === 'remove'); uiOff(turnB, !i.hand && (!i.tool || i.tool === 'remove' || i.tool === 'move')); upBuildText(); } else if (tab === 'craft') upCraft(s, i); else if (tab === 'town') upTown(s);
     upVisit(s, i); upRadio(s);
     const w: string[] = []; if (i.holes) w.push(uiMany(i.holes, 'gap', 'gaps') + ' in the wall.'); if (i.shut) w.push('The gate is blocked.'); if (out) w.push(uiMany(out, 'person', 'people') + (w.length ? ' still out.' : ' still out, back by dark.')); uiTx(nW, w.join(' ')); const rest = Math.floor(DAY_END - s.hour + 0.001), me = !!L && L.ready === 'me', mate = !!L && L.ready === 'friend';
-    uiTx(nT, me ? 'You are ready' : 'Start the night'); uiUse(nI, me ? 'check' : 'moon'); uiCl(nB, 'sel', me); if (uiNew(nB, 'tt', me)) nB.title = me ? 'Press again to take it back' : ''; uiSh(nM, mate); uiSh(nW, w.length > 0 && !me); const arms = s.structs.some(b => b.kind === 'armoury' && b.hp > 0), night = rounds(i.arm); uiTx(nA, !arms ? 'No armoury, no new ammunition' : 'Tonight ' + (night || 'no new ammunition')); uiSh(nA, !me); uiCl(dayL, 'togtall', mate && w.length > 0); uiCl(dayL, 'tall', w.length > 2 && !me); uiSh(nL, me || (!mate && !w.length && rest > 0)); uiTx(nL, me ? 'Waiting for your friend' : uiMany(rest, 'hour', 'hours') + ' of light left');
+    uiTx(nT, me ? 'You are ready' : 'Start the night'); uiUse(nI, me ? 'check' : 'moon'); uiCl(nB, 'sel', me); if (uiNew(nB, 'tt', me)) nB.title = me ? 'Press again to take it back' : ''; uiSh(nM, mate); if (mate) uiTx(nM, ((L && L.name) || 'Your friend') + ' is ready and waits for you'); uiSh(nW, w.length > 0 && !me); const arms = s.structs.some(b => b.kind === 'armoury' && b.hp > 0), night = rounds(i.arm); uiTx(nA, !arms ? 'No armoury, no new ammunition' : 'Tonight ' + (night || 'no new ammunition')); uiSh(nA, !me); uiCl(dayL, 'togtall', mate && w.length > 0); uiCl(dayL, 'tall', w.length > 2 && !me); uiSh(nL, me || (!mate && !w.length && rest > 0)); uiTx(nL, me ? 'Waiting for your friend' : uiMany(rest, 'hour', 'hours') + ' of light left');
     uiSh(hint, !!i.hint); if (i.hint) uiTx(hint, i.hint);
   };
   const refresh = (): void => { if (S && I && shown === 'day') upDay(S, I); };
@@ -951,7 +955,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   // the game must not hear what is typed here. Escape closes the sheet and nothing else, and a pasted code finds its field from anywhere
   togL.addEventListener('keydown', e => e.stopPropagation()); window.addEventListener('keydown', e => { if (togOn && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); act.sound('paper'); act.closeTogether(); } }, true);
   window.addEventListener('paste', e => { const t = e.target; if (!togOn || (t instanceof HTMLTextAreaElement && !t.readOnly)) return; const text = e.clipboardData ? e.clipboardData.getData('text') : ''; if (text.trim() && tog.paste(text)) e.preventDefault(); });
-  const link = (l: LinkView | null): void => { const was = L ? L.ready : 'none', now = l ? l.ready : 'none', who = L ? L.role : ''; L = l; if (who !== (l ? l.role : '')) togMenu(); for (const x of [linkD, linkN]) { uiSh(x.e, !!l); if (l) { uiTx(x.ms, Math.round(l.ping) + ' ms'); uiCl(x.ms, 'bad', l.ping >= 250); } } upPause(); if (was !== now) refresh(); };
+  const link = (l: LinkView | null): void => { const was = L ? L.ready : 'none', now = l ? l.ready : 'none', who = L ? L.role : ''; L = l; if (who !== (l ? l.role : '')) togMenu(); for (const x of [linkD, linkN]) { uiSh(x.e, !!l); if (l) { uiTx(x.who, l.name || 'Friend connected'); uiTx(x.ms, Math.round(l.ping) + ' ms'); uiCl(x.ms, 'bad', l.ping >= 250); } } upPause(); if (was !== now) refresh(); };
   const dM = uiEl('b'), dP = uiEl('b'), dA = uiEl('span'), dNx = uiEl('p'), dBar = uiEl('i'), dPk = uiEl('i.pk'), dParts = uiEl('div.dparts'), dSvg = uiSvg('dhist', '0 0 300 60', '<path class="ui-grid" d="M0 1H300M0 30H300M0 59H300"/><polyline points=""/>'), dirE = uiEl('div.dir', uiEl('div.dtop', dM, dP), uiEl('div.nbar', dBar, dPk), dSvg, dParts, dA, dNx); dirE.style.display = 'none'; ui.append(dirE);
   const modeName: Record<DirectorMode, string> = { build: 'Building up', peak: 'All out', fade: 'Easing off', relax: 'Quiet' }; let dirT = 0;
   const director = (d: DirectorView | null): void => {
@@ -964,7 +968,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const fade = (to: 'black' | 'clear', ms: number): Promise<void> => { const me = ++fadeN; black.style.transition = 'opacity ' + ms + 'ms linear'; black.style.display = ''; void black.offsetWidth; black.style.opacity = to === 'black' ? '1' : '0'; return new Promise(done => setTimeout(() => { if (me === fadeN && to === 'clear') black.style.display = 'none'; done(); }, ms + 20)); };
   black.style.display = 'none'; black.style.opacity = '0';
   return { town: townAt,
-    menu: () => { togMenu(); noSheet(); show('menu'); },
+    menu: () => { togMenu(); noSheet(); show('menu'); whoI.value = act.settings().name || ''; if (!whoI.value) whoI.focus({ preventScroll: true }); },
     day: (s, i) => { if (shown !== 'day') { if (wasDay !== s.day || !S || S.seed !== s.seed) { said = !S || S.seed === s.seed ? said.filter(x => x.till === Infinity) : []; openId = 0; picked.clear(); place = null; own = adding = false; fcKey = ''; wasDay = 0; for (const x of resE) x.last = NaN; } for (const x of said) if (x.till === Infinity) x.till = performance.now() + 9000;   /* said while the report lay on top */ S = s; I = i; show('day'); } S = s; I = i; upDay(s, i); },
     night: () => { words.replaceChildren(); uiSh(horde, false); show('night'); const bad = said.filter(q => q.kind === 'bad' && q.till > performance.now()).map(q => q.text).join(' '); if (bad) say(bad, 'bad'); }, hud, say, hit, hurt, report, over, pause, director, fade, together, link,
   };

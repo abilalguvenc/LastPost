@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="docs/trailer.mp4"><img src="docs/poster.jpg" width="100%" alt="Last Post. Hold the petrol station. Ten nights. Click to watch the trailer."></a>
+  <a href="https://youtu.be/xlL6oHApxj4"><img src="docs/poster.jpg" width="100%" alt="Last Post. Hold the petrol station. Ten nights. Click to watch the trailer."></a>
 </p>
 
 <p align="center">
@@ -8,11 +8,12 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Get the game</b></a> &nbsp;·&nbsp;
-  <a href="docs/trailer.mp4">Trailer, 30 seconds</a> &nbsp;·&nbsp;
+  <a href="https://lastpost.bilalguvenc.com"><b>Play it now</b></a> &nbsp;·&nbsp;
+  <a href="https://youtu.be/xlL6oHApxj4">Trailer on YouTube, 30 seconds</a> &nbsp;·&nbsp;
   <a href="#with-a-friend">With a friend</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
-  <a href="#build-it-yourself">Build it yourself</a>
+  <a href="#build-it-yourself">Build it yourself</a> &nbsp;·&nbsp;
+  <a href="#licence">Licence</a>
 </p>
 
 ---
@@ -121,7 +122,7 @@ Two players, one post. You build together by day and fight together by night, an
 3. The other clicks **Play together**, then **Join a friend**, pastes the code and sends the answer back.
 4. The first one pastes the answer and clicks **Connect**.
 
-The two PCs talk to each other directly. To find the way, the browser asks a public address server of Google or Cloudflare. Nothing of the game goes through it. The saved game stays with the one who invited. The code contains your internet address, so send it only to people you know. Some routers do not allow a direct line. The game then says "No contact".
+The two PCs talk to each other directly. To find the way, the browser asks a public address server of Google or Cloudflare. Nothing of the game goes through it. The saved game stays with the one who invited. The code contains your internet address, so send it only to people you know. Some routers and most VPNs do not allow a direct line. The game then says "No contact". Switch the VPN off and try again.
 
 ## Start
 
@@ -200,7 +201,7 @@ npm version minor
 ## Known limits
 
 - Tested on Windows with Chrome and Edge. Other systems and browsers may work, but nobody has tried them.
-- Playing together is new. So far it has been tested on one PC, not between two homes.
+- Playing together is new. Two homes have been connected, a whole game between them has not been played yet.
 
 ## Credits
 
@@ -216,3 +217,9 @@ Every sound is a real recording and the music is played by real people. Nothing 
 - Music by the Skidmore College Orchestra (Mussorgsky, Holst), Robin Alciatore (Satie), the Musopen Symphony (Grieg) and the United States Air Force Band (Dvořák)
 
 The recordings were cut and changed for the game. The full list with every file, author and licence is in [game/audio/CREDITS.md](game/audio/CREDITS.md).
+
+## Licence
+
+© 2026 [bilalguvenc](https://github.com/abilalguvenc). All rights reserved.
+
+The source is here to read. You may play the game, learn from it, and build or change it for yourself. You may not publish it, share it, or use any of it in something that is paid for or earns money. The exact words are in [LICENSE](LICENSE). The sounds and the music belong to their authors and keep their own licences.

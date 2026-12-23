@@ -129,6 +129,10 @@ const ecoFreeName = (s: GameState): string => {
   let n = 2; while (here.has('Ada ' + n)) n++;
   return 'Ada ' + n;
 };
+/** A name somebody typed or sent: one line, no odd signs, not too long. */
+export const plainName = (t: unknown): string => typeof t === 'string' ? [...t.replace(/[^\p{L}\p{M}\p{N} .'_-]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim() : '';
+/** The person you play gets your name. Somebody else who has it already gets another one. */
+export function nameYou(s: GameState, name: string): void { const p = s.people.find(q => q.id === s.you), n = plainName(name); if (!p || !n) return; p.name = n; for (const q of s.people) if (q !== p && q.name === n) q.name = ecoFreeName(s); }
 /** A new stranger with a free name and id. The night can use it for people who are saved. */
 export function ecoPerson(s: GameState): Person {
   const roles: RoleId[] = ['soldier', 'farmer', 'mechanic', 'carpenter', 'scout', 'medic', 'none', 'none'];

@@ -8,7 +8,7 @@ const stubs = {
   'scene.ts': 'export const FIRE = [131.5, 0.9, 133.6];\nexport function createScene(R, pack, w, fx) { const o = nothing({ turretYaw: new Map(), lampYaw: new Map(), recoil: new Map(), outward: (x, z) => Math.atan2(x - 128, z - 128), meta: () => ({}), has: () => false }); return o; }',
   'fx.ts': 'export const createFx = (R, w) => nothing({ shake: 0 });',
   'net.ts': 'export const createNet = (v, ev, stun) => makeNet(ev);',
-  'title.ts': 'export const createTitle = () => ({ draw() {} });',
+  'title.ts': 'export const createTitle = () => ({ draw() {} });\nexport const titleView = () => true;',
   'audio.ts': 'export const createAudio = () => makeAudio();',
   'puppet.ts': "export const personPuppet = (pack, R, p) => ({ clip: 'idle', t: 0, rate: 1, again: 0, held: null, blend: 0, look: p.look });\nexport const advance = (p, dt) => { p.t += dt * p.rate; };\nexport const play = (p, c, again) => { if (p.clip !== c || again) { p.clip = c; p.t = 0; } };\nexport const hold = (p, w) => { p.held = w; };\nexport const ended = p => p.t > 0.9;\nexport const drawPuppet = () => {};",
 };

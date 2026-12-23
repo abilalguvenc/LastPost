@@ -21,6 +21,27 @@
 ### Map
 - [x] **The whole town on the map**, with the base in it.
 
+### Look
+- [ ] **A new UI.** The present one looks generic. Show a few simple, completely new designs first, then build the chosen one.
+- [x] **An icon for the game**, also in the browser tab.
+
+### Start screen
+- [x] **The infected in the picture jump** from one pose to the next.
+- [x] **Show my own game.** If there is a saved game: my base in the picture, and Continue first.
+
+### Buildings
+- [x] **Buildings can be entered.**
+
+### Together
+- [ ] **Voice chat** between the players, with a key to mute.
+- [ ] **Up to four players** instead of two.
+- [ ] **Everybody has their own ammunition and bombs.** Right now they are shared.
+- [x] **My name.** The first start asks for it, the others see it.
+
+### Project
+- [x] **The trailer on YouTube** is linked in the README.
+- [x] **A licence.** Everybody may read it, nobody may publish it or earn money with it.
+
 ## Small faults
 
 - [x] The torch is too bright on hands and on white clothes at close range. it should be attached to weapon.

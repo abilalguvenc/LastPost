@@ -4,6 +4,20 @@ The number is on the start screen. Two players need the same one.
 
 The second digit changes when something new comes in, the third when something is repaired. 1.0.0 is the release.
 
+## Next
+
+New:
+
+- **Buildings can be entered.** The station, the bunkhouse, the workshop, the clinic and the armoury have rooms, with light at night. The infected come in too.
+- **Your name.** Type it on the start screen. The person you begin a new game as carries it, and your friend sees it.
+- **Your own post on the start screen**, and Continue comes first when there is a saved game.
+- **An icon** in the browser tab.
+- **A licence.** Read it, learn from it, play. Do not publish it or earn money with it.
+
+Repaired:
+
+- The infected on the start screen no longer jump from one pose to the next.
+
 ## 0.2.0, 23 December 2026
 
 New:
