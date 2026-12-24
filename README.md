@@ -121,6 +121,14 @@ Press **F3** to see what it thinks. In the morning you get the whole curve on pa
 
 Up to four players, one post. You build together by day and fight together by night. The stores are shared, ammunition and bombs everybody carries for themselves.
 
+On the website it takes one click:
+
+- **New game** and **Continue** ask who can join: everybody, friends only or nobody. You can change it at any time in the Esc menu.
+- **Play together** shows all open lobbies. Press **Join** and you are in.
+- **Shift and Tab** open the overlay of [games.bilalguvenc.com](https://games.bilalguvenc.com) over the game: your friends, invitations, lobbies and achievements. Lobbies for everybody need no account, friends do.
+
+Without a lobby, or with the file on your own disk, you send each other a code:
+
 1. Everybody starts the same version of the game. The number is on the start screen.
 2. One clicks **Play together**, then **Invite a friend**, and sends the code in any chat.
 3. The other clicks **Play together**, then **Join a friend**, pastes the code and sends the answer back.
@@ -164,6 +172,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **V** | Hold to talk to your friends. The key can be changed in the settings, and the microphone can be tested there |
 | **T** | Write to your friends. Enter sends it |
 | **Tab** | Hold: all players, how loud you hear each of them |
+| **Shift  Tab** | On the website: friends, invitations, all lobbies and achievements, over the game |
 | **F3** | Look into the head of the director |
 | **Esc** | Opens the menu and closes it. Alone it stops the game |
 | **F8** | Feedback: write to me, with a picture of this moment |
@@ -191,6 +200,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **O** | Automatic scouting on or off |
 | **Y  N** | Let a stranger in, send them away |
 | **Enter** | Start the night |
+| **Shift  Tab** | On the website: friends, invitations, all lobbies and achievements, over the game |
 | **Esc** | Opens the menu and closes it. Alone it stops the game |
 | **F8** | Feedback: write to me, with a picture of this moment |
 

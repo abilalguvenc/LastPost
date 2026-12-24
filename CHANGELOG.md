@@ -4,6 +4,19 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.6.0, 24 December 2026
+
+New, all of it on the website:
+
+- **Who can join?** New game and Continue ask before they start: everybody, friends only or nobody. The Esc menu changes it at any time, also in the middle of a game.
+- **All open lobbies in the game.** Play together lists who waits for players. One click and you are in. The menu says how many there are.
+- **Shift and Tab open friends and lobbies over the game**: invite friends, take their invitations, change your lobby, see your achievements. Alone, the game stops while it is open. It works here and on games.bilalguvenc.com, with the same account.
+- **Achievements, playtime and your name** now also reach the game on its own address, if you are signed in on games.bilalguvenc.com.
+
+Repaired:
+
+- A lobby that was opened while a friend was already here showed one player.
+
 ## 0.5.0, 24 December 2026
 
 New:

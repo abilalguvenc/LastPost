@@ -1,6 +1,6 @@
 // Every screen of the game. HTML and SVG built in code, CSS at the end of the icons. Prefix: ui.
 // By day: printed civil-defence forms. By night: bare BONE marks. See STYLE.md.
-import type { Actions, AmmoId, ArmPlan, ArmView, Cost, DayInfo, Difficulty, DirectorMode, DirectorView, GameState, Hud, Gifts, JobId, LinkView, MorningReport, NightResult, Person, PlaceId, PlayerRow, RecipeId, ResId, ScoutPlan, Settings, Stock, Struct, StructKind, TaskId, TogetherView, TownView, TripForecast, Ui, UpgradeId } from './types.ts';
+import type { Actions, AmmoId, ArmPlan, ArmView, Cost, Crew, DayInfo, Difficulty, DirectorMode, DirectorView, GameState, Hud, Gifts, JobId, LinkView, LobbyItem, LobbyView, MorningReport, NightResult, Person, PlaceId, PlayerRow, RecipeId, ResId, ScoutPlan, Settings, Stock, Struct, StructKind, TaskId, TogetherView, TownView, TripForecast, Ui, UpgradeId } from './types.ts';
 import { BUILD_ORDER, DAY_END, DAY_START, HURT_LIMIT, LAST_NIGHT, LEVELS, PLACES, PLACE_ORDER, RECIPES, RECIPE_ORDER, RES_NAMES, ROLES, START, STRUCTS, TRAITS, WEAPONS } from './data.ts';
 import { armView, ecoArmPlan, ecoScoutPlan, improveCost, refund, scoutsNext, workLeft } from './economy.ts';
 
@@ -158,7 +158,7 @@ const uiKeyName = (c: string): string => c.replace(/^(Key|Digit)/, '').replace(/
 // Shown under Controls, on a drawn keyboard: what stands on the key, and what it does. The game has to use the same keys. M1, M2, MW = the mouse
 type UiKeys = Record<string, [string, string]>;
 const uiPicks = (from: number, to: number, l: string, t: string): UiKeys => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => ['Digit' + (from + i), [l, t] as [string, string]]));
-const uiBoth: UiKeys = { KeyT: ['Write', 'Write to your friends. Enter sends it'], Tab: ['Players', 'Hold it to see all players, and how loud you hear each of them'], Escape: ['Menu', 'Opens the menu and closes it again. Alone it stops the game'] };
+const uiBoth: UiKeys = { KeyT: ['Write', 'Write to your friends. Enter sends it'], Tab: ['Players', 'Hold it to see all players, and how loud you hear each of them. On the website, Shift and Tab open your friends and all lobbies'], Escape: ['Menu', 'Opens the menu and closes it again. Alone it stops the game'] };
 const uiControls: { night: UiKeys; day: UiKeys } = {
   night: { ...uiBoth, KeyW: ['Forward', 'Walk'], KeyA: ['Left', 'Walk'], KeyS: ['Back', 'Walk'], KeyD: ['Right', 'Walk'], ShiftLeft: ['Run', 'Hold it to run'], ShiftRight: ['Run', 'Hold it to run'], Space: ['Jump', 'Jump, or pull yourself up'], KeyR: ['Reload', 'Reload your gun'], KeyX: ['Shove', 'Shove them back'], KeyE: ['Use', 'Hold it to repair or to help somebody up. Tap it to climb the roof or a tower'], KeyQ: ['Last gun', 'Back to the gun you had before'],
     Digit1: ['Pistol', 'Take the pistol'], Digit2: ['Shotgun', 'Take the shotgun'], Digit3: ['Sub gun', 'Take the submachine gun, once you have made it'], Digit4: ['Rifle', 'Take the army rifle, once you have made it'], Digit5: ['Petrol bomb', 'Take a petrol bomb, then throw it'], Digit6: ['Clock bomb', 'Take a clock bomb, then throw it. It calls them'], Digit7: ['First aid', 'Take a first-aid kit, then hold the left button'],
@@ -365,6 +365,9 @@ const uiCss = uiLook(`
 .ui-togc,.ui-togf{display:block;width:100%;font:inherit;font-size:17h;font-stretch:80%;line-height:1.35;letter-spacing:.02em;color:inherit;padding:9h 12h;border:2h solid var(--ink);border-radius:0;outline:0;resize:none;word-break:break-all;overflow-y:auto;user-select:text;-webkit-user-select:text;field-sizing:content;min-height:calc(3lh + 22h);max-height:calc(8lh + 22h)}.ui-togc{background:var(--bone2);border-style:dashed}.ui-togf{background:#F7F0DE}.ui-togf:focus{box-shadow:0 0 0 4h var(--amber)}.ui-togf::placeholder{color:#6d654f;opacity:1}.ui-togc::selection,.ui-togf::selection{background:var(--amber);color:var(--ink)}
 .ui-togc.ui-tog1{min-height:calc(1lh + 22h)}.ui-togsh>.ui-err{margin:-4h 0 14h}.ui-later .ui-togw{display:none}.ui-endb .ui-togwt{flex:1;font-size:20h}.ui-togwt{display:flex;align-items:center;gap:14h}.ui-togw{display:flex;gap:6h}.ui-togw i{width:13h;height:13h;background:var(--rule);animation:ui-togw 1.2s infinite}.ui-togw i:nth-child(2){animation-delay:.4s}.ui-togw i:nth-child(3){animation-delay:.8s}@keyframes ui-togw{0%,33%{background:var(--ink)}34%,100%{background:var(--rule)}}
 .ui-togend{display:grid;grid-template-columns:1fr auto;align-items:start;gap:20h 24h;padding:6h 0 20h;border-bottom:2h solid var(--ink)}.ui-togend>.ui-togbt{grid-column:1/3}.ui-togtx{flex:1;display:flex;flex-direction:column;gap:12h}.ui-togend .ui-stamp{flex:none;margin:6h 8h 0 0!important}.ui-togft{display:flex;justify-content:space-between;align-items:center;gap:14h;padding-top:18h}
+.ui-lobs{margin:4h 0 18h}.ui-lobs h4{font-size:24h;margin-bottom:0}.ui-lobs>p{padding:10h 0}.ui-lob{display:grid;grid-template-columns:1fr auto 150h;align-items:center;gap:18h;padding:8h 0;border-bottom:2h solid var(--rule)}.ui-lob b{display:block;font-size:24h;line-height:1.1}.ui-lob small{font-size:18h}.ui-lobn{font-size:20h}.ui-togsh .ui-lob .ui-slab{padding:7h 12h!important;font-size:20h!important}
+.ui-who2{display:flex;flex-direction:column;gap:7h}.ui-who2 .ui-seg{min-width:430h}.ui-who2 .ui-seg button{font-size:20h;padding:8h 12h!important}.ui-whor{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:26h;padding-bottom:14h;margin-bottom:14h;border-bottom:2h solid var(--ink);font-size:18h}.ui-whor h3{font-size:28h;line-height:42h}.ui-whor .ui-who2{flex-direction:row;align-items:center;gap:22h}.ui-whor .ui-seg{flex:none}.ui-whor .ui-slab{font-size:20h!important;padding:7h 16h!important}.ui-whor kbd{font-size:15h;border-width:2h;padding:3h 6h}
+.ui-whos{font-size:19h;line-height:1.3}
 .ui-togr{display:flex;gap:5u;pointer-events:none!important}.ui-togr>*{flex:none;pointer-events:auto;white-space:nowrap}.ui-toglk{display:flex;align-items:center;gap:8u;padding-right:11u;font-size:16u;white-space:nowrap;background:var(--bone) var(--grain)}.ui-toglk .ui-role{align-self:stretch;width:28u;background:var(--mist);font-size:13u}
 /* a long name keeps its place beside the mark, the trade then goes: the picture on the left says it too */
 .ui-card:is(.ui-you,.ui-mate) .ui-cn{flex:none;flex-wrap:wrap;height:24.500u;overflow:hidden;padding-right:26u}.ui-card.ui-mate .ui-cn{padding-right:43u}
@@ -403,7 +406,16 @@ export const uiTogWait = (t: UiKid): HTMLElement => uiEl('p.togwt', uiEl('span.t
 // 'Ayo, Kit and Rhys'. Somebody without a name is your friend
 const uiSum = (l: { kills: number }[] | undefined): number => (l || []).reduce((n, m) => n + m.kills, 0);
 const uiNames = (l: string[]): string => { const n = l.map(q => q || 'your friend'), t = n.length < 2 ? n[0] || 'your friend' : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; return t[0].toUpperCase() + t.slice(1); };
-const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (stamp: HTMLElement, wait: number) => void): { e: HTMLElement; up(v: TogetherView, first?: boolean): void; paste(text: string): boolean } => {
+// who can join: a row of buttons, in the menu of the game and in the sheet. off = the word for nobody, '' = without that button
+const uiWho = (act: Actions, off: string): { e: HTMLElement; up(v: LobbyView): void } => {
+  let V: LobbyView | null = null; const bs = ([['public', 'Everybody'], ['friends', 'Friends only'], ['off', off]] as [Crew, string][]).filter(x => x[1]).map(([w, t]) => ({ w, b: uiBtn('', () => { if (!V || V.see === w) return; act.sound('click'); if (w === 'friends' && !V.account) act.overlay(); else act.who(w); }, t) })), seg = uiEl('div.seg', ...bs.map(x => x.b)), note = uiEl('p');
+  seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Who can join');
+  return { e: uiEl('div.who2', seg, note), up: v => {
+    V = v; for (const x of bs) { uiCl(x.b, 'sel', x.w === v.see); uiOff(x.b, v.busy); x.b.setAttribute('aria-pressed', String(x.w === v.see)); } uiCl(note, 'bad', !!v.error);
+    uiTx(note, v.error || (v.busy ? 'One moment.' : v.see === 'public' ? 'You are on the list of open lobbies.' : v.see === 'friends' ? 'Only your friends see your lobby.' : v.see === 'private' ? 'Only people with your link or an invitation can join.' : 'Nobody can join.') + (v.account || v.error || v.busy ? '' : ' For friends only you have to sign in.'));
+  } };
+};
+const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (stamp: HTMLElement, wait: number) => void): { e: HTMLElement; up(v: TogetherView, first?: boolean): void; lobby(v: LobbyView): void; paste(text: string): boolean } => {
   let V: TogetherView = { step: 'choose', role: null, code: '', error: null, ping: null, names: [], more: false, playing: false, lobby: 'no', link: '' }, seen: string | null = null, told = '';
   let busy = 0; const once = (f: () => void) => (): void => { const n = performance.now(); if (n < busy) return; busy = n + 500; f(); };   // a double click counts once, until the next step is there
   // a code to send away: a click marks all of it
@@ -426,14 +438,21 @@ const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (s
   const code = give('The code for your friend', 'Copy the code', () => answer.f.focus({ preventScroll: true })), reply = give('Your answer', 'Copy the answer', () => {});
   const pick = (icon: string, name: string, text: string, go: () => void): HTMLElement => uiBtn('togp', once(() => { act.sound('paper'); go(); }), uiEl('span.role', uiIcon(icon)), uiEl('span.togpt', uiEl('h3', name), text), uiIcon('play'));
   let file = ''; try { if (/^file:/.test(location.protocol)) file = decodeURIComponent(location.pathname.split('/').pop() || ''); } catch { /* a strange name: the sentence works without it */ }
-  const list = pick('hq', 'Open a lobby', 'Your post is on the list of games.bilalguvenc.com. People come in without a code.', () => act.openLobby());
-  const choose = uiEl('div', list, pick('mast', 'Invite a friend', 'You run the game and send the first code.', () => act.invite()), pick('radio', 'Join a friend', 'Your friend runs the game and sent you a code.', () => act.join()),
+  const list = pick('hq', 'Open a lobby', 'Your post is on the list here and on games.bilalguvenc.com. People come in without a code.', () => act.openLobby());
+  // the lobbies of other people. A line stays where it is while the list is asked for again
+  const rows = uiEl('div'), none = uiEl('p'), lobs = uiEl('div.lobs', uiEl('h4', 'Open lobbies'), rows, none), who = uiWho(act, '');
+  const lobby = (v: LobbyView): void => {
+    who.up(v); const l = v.list; uiTx(none, !l ? 'Looking for lobbies.' : l.length ? '' : 'Nobody is waiting right now. Open one, then others find you.'); uiSh(none, !l || !l.length);
+    uiList(rows, l || [], x => x.code, x => { const n = uiEl('b'), d = uiEl('small'), c = uiEl('span.lobn'), b = uiBtn('slab', once(() => { act.sound('stamp'); act.enter(x.code); }), 'Join'), e = uiEl('div.lob', uiEl('div', n, d), c, b); uiRefs.set(e, { n, d, c, b }); return e; },
+      (e, x) => { const r = uiR(e), full = x.players >= x.max; uiTx(r.n, x.host); uiTx(r.d, (x.friend ? 'Your friend. ' : '') + x.detail); uiTx(r.c, x.players + ' of ' + x.max); uiTx(r.b, !x.same ? 'Other version' : full ? 'Full' : 'Join'); uiOff(r.b as HTMLButtonElement, full || !x.same); });
+  };
+  const choose = uiEl('div', list, lobs, pick('mast', 'Invite a friend', 'You run the game and send the first code.', () => act.invite()), pick('radio', 'Join a friend', 'Your friend runs the game and sent you a code.', () => act.join()),
     uiEl('p.togx', uiIcon('disk'), 'Both of you need the same version. This is ' + version + (file ? ', ' + file : '') + '.'), uiEl('p.togx', uiIcon('talk'), 'You send each other one code, in any chat.'));
   const hMake = uiTogWait('This takes a few seconds.'), hCode = uiEl('div.togb', uiEl('p', 'Any chat will do, like Discord or WhatsApp.'), code.e), gMake = uiTogWait('This takes a few seconds.'), gCode = uiEl('div.togb', uiEl('p', 'Your friend pastes it in step 2.'), reply.e), gWait = uiEl('span'), long = 'This can take half a minute.';
   const h1 = uiTogRow(1, hMake, hCode), h2 = uiTogRow(2, uiEl('p', 'Your friend joins with your code and gets an answer for you.'), answer.e), h3 = uiTogRow(3, uiTogWait(long)), hostP = uiEl('ol.togl', h1.e, h2.e, h3.e);
   const g1 = uiTogRow(1, uiEl('p', 'Your friend presses Invite a friend and sends it to you.'), invite.e), g2 = uiTogRow(2, gMake, gCode), g3 = uiTogRow(3, uiTogWait(gWait)), guestP = uiEl('ol.togl', g1.e, g2.e, g3.e);
   const ping = uiEl('span'), stamp = uiEl('div.stamp', uiEl('b', 'Connected'), ping), oT = uiEl('h3'), oX = uiEl('p'), oW = uiTogWait('Waiting for the game.'), contT = uiEl('span'), contB = uiBtn('slab', () => { act.sound('stamp'); act.closeTogether(); act.continueGame(); }, contT), oB = uiEl('div.togbt', uiBtn('slab', newGame, 'New game'), contB), moreB = uiBtn('slab.ghost', once(() => { act.sound('paper'); act.invite(); }), 'Invite another friend'), openP = uiEl('div.togend', uiEl('div.togtx', oT, oX, oW), stamp, oB, uiEl('div.togbt', moreB));
-  const link = give('The link to your lobby', 'Copy the link', () => {}, 1), lT = uiEl('h3'), lX = uiEl('p'), lW = uiTogWait('This takes a few seconds.'), lCT = uiEl('span'), lC = uiBtn('slab', () => { act.sound('stamp'); act.closeTogether(); act.continueGame(); }, lCT), lB = uiEl('div.togbt', uiBtn('slab', newGame, 'New game'), lC), lobbyP = uiEl('div.togend', uiEl('div.togtx', lT, lX, lW), lB), linkP = uiEl('div.togend', uiEl('div.togtx', uiEl('p', 'Or send a friend the link.'), link.e));
+  const link = give('The link to your lobby', 'Copy the link', () => {}, 1), lT = uiEl('h3'), lX = uiEl('p'), lW = uiTogWait('This takes a few seconds.'), lCT = uiEl('span'), lC = uiBtn('slab', () => { act.sound('stamp'); act.closeTogether(); act.continueGame(); }, lCT), lB = uiEl('div.togbt', uiBtn('slab', newGame, 'New game'), lC), lobbyP = uiEl('div.togend', uiEl('div.togtx', lT, lX, who.e, lW), lB), linkP = uiEl('div.togend', uiEl('div.togtx', uiEl('p', 'Or send a friend the link.'), link.e));
   const jP = uiEl('div.togend', uiEl('div.togtx', uiEl('h3', 'Going to the post'), uiEl('p', 'The two computers look for each other.'), uiTogWait(long)));
   const fT = uiEl('h3'), fX = uiEl('p'), failP = uiEl('div.togend', uiEl('div.togtx', fT, fX), uiEl('div.stamp.bad', uiEl('b', 'No contact')));
   const top = uiEl('p.err'), backT = uiEl('span'), goT = uiEl('span'), goB = uiBtn('slab', once(() => {
@@ -444,8 +463,8 @@ const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (s
   const up = (v: TogetherView, first = false): void => {   // first: the sheet was closed until now
     const st = v.step, making = st === 'making', linking = st === 'linking', guest = st === 'join' || st === 'answer' || (st !== 'invite' && v.role === 'guest'), coming = v.lobby === 'join' && (making || linking), steps = !coming && (making || linking || st === 'invite' || st === 'join' || st === 'answer'), turn = uiNew(e, 'step', st + guest), start = st === 'open' && !guest && !v.playing, idle = st === 'open' && guest && (!v.playing || !!v.error), other = uiNew(oB, 'start', start); V = v; if (turn || v.error) busy = 0;
     if (st === 'choose') { answer.put(''); invite.put(''); }
-    uiSh(list, v.lobby !== 'no'); uiSh(jP, coming); uiSh(lobbyP, st === 'lobby'); uiSh(linkP, st === 'lobby' && !!v.link);
-    if (st === 'lobby') { const old = v.playing ? null : act.saveInfo(); uiTx(lT, v.link ? 'Your lobby is open' : v.lobby === 'opening' ? 'Opening the lobby' : 'No lobby is open'); uiSh(lW, v.lobby === 'opening'); uiTx(lX, v.playing ? 'People from the list come straight into your game.' : 'People from the list come in by themselves. You can start already, they join by day.'); uiSh(lX, !!v.link); if (v.link) link.set(v.link); uiSh(lB, !!v.link && !v.playing); uiSh(lC, !!old); if (old) uiTx(lCT, 'Continue, day ' + old.day); }
+    uiSh(list, v.lobby !== 'no'); uiSh(lobs, v.lobby !== 'no'); uiSh(who.e, !!v.link); uiSh(jP, coming); uiSh(lobbyP, st === 'lobby'); uiSh(linkP, st === 'lobby' && !!v.link);
+    if (st === 'lobby') { const old = v.playing ? null : act.saveInfo(); uiTx(lT, v.link ? 'Your lobby is open' : v.lobby === 'opening' ? 'Opening the lobby' : 'No lobby is open'); uiSh(lW, v.lobby === 'opening'); uiTx(lX, v.playing ? 'Whoever joins comes straight into your game.' : 'People come in by themselves. You can start already, they join by day.'); uiSh(lX, !!v.link); if (v.link) link.set(v.link); uiSh(lB, !!v.link && !v.playing); uiSh(lC, !!old); if (old) uiTx(lCT, 'Continue, day ' + old.day); }
     uiSh(choose, st === 'choose'); uiSh(hostP, steps && !guest); uiSh(guestP, steps && guest); uiSh(openP, st === 'open'); uiSh(failP, st === 'failed'); uiSh(foot, st !== 'choose');
     if (steps && !guest) {
       if (st === 'invite' && v.code && code.set(v.code)) answer.put('');   // a new invitation: the old answer is of no use
@@ -458,13 +477,13 @@ const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (s
     } else if (st === 'open') {   // here v.error is only news: it is night, the friend went to the menu
       uiTx(ping, v.ping === null ? (v.names.length + 1) + ' players' : 'Ping ' + Math.round(v.ping) + ' ms');
       { const n = v.names.length, who = uiNames(v.names); uiTx(oT, who + (n > 1 ? ' are' : ' is') + (v.playing && !v.error ? ' in the game' : ' on the line')); } uiSh(moreB, !guest && v.more); uiTx(oX, v.error || (v.playing ? 'You hold Post 7 together now.' : start ? 'Start a game now. It opens for your friend too.' : 'Your friend starts a game now. It opens here by itself.')); uiSh(oB, start); uiSh(oW, idle); if (start && (first || turn || other)) { const old = act.saveInfo(); uiSh(contB, !!old); if (old) uiTx(contT, 'Continue, day ' + old.day); }
-    } else if (st === 'failed') { uiTx(fT, v.error || 'The two computers did not find each other.'); uiTx(fX, v.lobby === 'join' ? 'All open lobbies are on games.bilalguvenc.com.' : guest ? 'Ask your friend for a new code.' : 'Make a new code and send it to your friend.'); uiTx(goT, 'Try again'); }
+    } else if (st === 'failed') { uiTx(fT, v.error || 'The two computers did not find each other.'); uiTx(fX, v.lobby === 'join' ? 'Go back to see the other open lobbies.' : guest ? 'Ask your friend for a new code.' : 'Make a new code and send it to your friend.'); uiTx(goT, 'Try again'); }
     uiSh(goB, st === 'failed' || ((st === 'open' || st === 'lobby') && v.playing && !idle)); if (st === 'open' || st === 'lobby') uiTx(goT, 'Go on playing'); uiTx(backT, st === 'lobby' && v.lobby !== 'can' ? 'Close the lobby' : st === 'open' ? 'End the connection' : v.names.length ? 'Back, nobody else' : making || linking ? 'Stop' : 'Back');
     const er = v.error && v.error !== seen && st !== 'open' ? v.error : '', at = st === 'invite' ? answer.err : st === 'join' ? invite.err : st === 'failed' ? fT : top; for (const x of [answer.err, invite.err, top]) uiTx(x, x === at ? er : '');
     if (er && er !== told) { act.sound('deny'); at.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 160 }); } told = er;
     if ((first || turn) && st === 'join') invite.f.focus({ preventScroll: true }); if (turn && st === 'open') land(stamp, 120);
   };
-  return { e, up, paste: text => { const f = V.step === 'invite' ? answer : V.step === 'join' ? invite : null; if (!f) return false; f.typed(text); f.f.focus({ preventScroll: true }); return true; } };
+  return { e, up, lobby, paste: text => { const f = V.step === 'invite' ? answer : V.step === 'join' ? invite : null; if (!f) return false; f.typed(text); f.f.focus({ preventScroll: true }); return true; } };
 };
 
 // ---------------------------------------------------------------- the screens
@@ -547,26 +566,35 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const sheet = panel(uiEl('section.sheet')); uiSh(sheet, false);
   let sheetName = '';
   const twice = (): boolean => window.event instanceof MouseEvent && window.event.detail > 1;   // the second click of a double click
-  const openSheet = (name: string, make: () => HTMLElement): void => {
+  const fill = (name: string, title: string, body: HTMLElement): void => sheet.replaceChildren(uiEl('header', uiEl('h2', title), uiBtn('x', () => openSheet(name, () => body), uiIcon('remove'))), body);
+  const openSheet = (name: string, make: () => HTMLElement, title = name): void => {
     if (sheetName === name && twice()) return; if (togOn) act.closeTogether(); tell?.close(); act.sound('paper');
     if (sheetName === name) { sheetName = ''; uiSh(sheet, false); } else {
-      sheetName = name; uiCl(sheet, 'wide', name === 'Controls'); sheet.replaceChildren(uiEl('header', uiEl('h2', name), uiBtn('x', () => openSheet(name, make), uiIcon('remove'))), make()); uiSh(sheet, true);
+      sheetName = name; asked = null; uiCl(sheet, 'wide', name === 'Controls'); fill(name, title, make()); uiSh(sheet, true);
       sheet.animate([{ transform: 'translateX(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' });
     }
     for (const b of menuB) uiCl(b.b, 'sel', b.name === sheetName);
   };
   window.addEventListener('keydown', e => { if (e.code === 'Escape' && sheetName && !togOn) { act.sound('paper'); sheetName = ''; uiSh(sheet, false); for (const b of menuB) uiCl(b.b, 'sel', false); } });
+  // Before a game starts: who can join? Only where there are lobbies, and not when a lobby is open already or somebody is connected
+  let LV: LobbyView | null = null, asked: (() => void) | null = null; const mayAsk = (): boolean => !!LV && !L && LV.see === 'off';   // asked = draws the question again
+  const whoSheet = (go: (w: Crew) => void): HTMLElement => {
+    const box = uiEl('div.whos'), opt = (w: Crew, icon: string, t: string, text: string): HTMLElement => uiBtn('togp', () => { if (twice()) return; if (w === 'friends' && !LV?.account) { act.sound('paper'); act.overlay(); return; } act.sound('stamp'); go(w); }, uiEl('span.role', uiIcon(icon)), uiEl('span.togpt', uiEl('h3', t), text), uiIcon('play'));
+    asked = () => box.replaceChildren(opt('public', 'crowd', 'Everybody', 'Your post is on the list of open lobbies. Up to three people come in with one click.'), opt('friends', 'radio', 'Friends only', LV?.account ? 'Only your friends on games.bilalguvenc.com see it and can join.' : 'For this you need an account on games.bilalguvenc.com. Click here to sign in.'), opt('off', 'person', 'Nobody', 'You play alone.'), uiEl('p.togx', uiIcon('turn'), 'You can change it at any time in the menu, with Esc.'));
+    asked(); return box;
+  };
+  const start = (name: string, go: (w?: Crew) => void): void => { if (!mayAsk()) { act.sound('stamp'); go(); return; } act.sound('paper'); fill(name, 'Who can join?', whoSheet(go)); };
   const newSheet = (): HTMLElement => { const old = act.saveInfo(), guest = !!L && L.role === 'guest', w = old ? 'A new game takes the place of the saved one, day ' + old.day + '.' + (guest ? ' It also ends the connection to your friend.' : '') : guest ? 'A new game ends the connection to your friend.' : ''; return uiEl('div.diffs', w ? uiEl('p.over1', w) : null, ...([['easy', 'Easy', 'More people, fuller shelves, a thinner crowd.', 1], ['normal', 'Normal', 'Food for a few days. The crowd as it comes.', 2], ['hard', 'Hard', 'Three people, bare shelves, a thicker crowd.', 3]] as [Difficulty, string, string, number][]).map(([d, name, text, crowd]) => {
     const st = START[d], amount = (icon: string, n: number, what: string): HTMLElement => uiEl('span.res', uiIcon(icon), n + ' ' + what), many = uiEl('em', 'Crowd'); for (let i = 0; i < 3; i++) many.append(uiIcon('crowd', i < crowd ? '' : 'pale'));
-    return uiBtn('diff', () => { act.sound('stamp'); act.newGame(d); }, uiEl('h3', name), uiEl('p', text), uiEl('div.costs', amount('person', st.people, 'people'), ...uiRES.map(r => amount(r, st.stock[r], RES_NAMES[r].toLowerCase()))), many, uiIcon('arrow', 'go'));
+    return uiBtn('diff', () => { if (!twice()) start('New game', w => act.newGame(d, w)); }, uiEl('h3', name), uiEl('p', text), uiEl('div.costs', amount('person', st.people, 'people'), ...uiRES.map(r => amount(r, st.stock[r], RES_NAMES[r].toLowerCase()))), many, uiIcon('arrow', 'go'));
   })); };
   const menuB: { name: string; b: HTMLButtonElement }[] = [];
   const menuBtn = (name: string, make: () => HTMLElement): HTMLButtonElement => { const b = uiBtn('mi', () => openSheet(name, make), uiEl('span', name)); menuB.push({ name, b }); return b; };
   const noSheet = (): void => { if (sheetName) { sheetName = ''; uiSh(sheet, false); for (const b of menuB) uiCl(b.b, 'sel', false); } };
   const togInfo = uiEl('small'), togB = uiBtn('mi', () => { if (twice()) return; act.sound('paper'); if (togOn) act.closeTogether(); else act.together(); }, uiEl('span', 'Play together'), togInfo);
-  const contInfo = uiEl('small'), contB = uiBtn('mi', () => { act.sound('stamp'); act.continueGame(); }, uiEl('span', 'Continue'), contInfo), newInfo = uiEl('small'), newB = menuBtn('New game', newSheet); newB.append(newInfo);
+  const contInfo = uiEl('small'), contB = uiBtn('mi', () => { if (mayAsk()) openSheet('Continue', () => whoSheet(w => act.continueGame(w)), 'Who can join?'); else { act.sound('stamp'); act.continueGame(); } }, uiEl('span', 'Continue'), contInfo), newInfo = uiEl('small'), newB = menuBtn('New game', newSheet); newB.append(newInfo); menuB.push({ name: 'Continue', b: contB });
   // while two are connected, the friend waits here and sees what would end the connection
-  const togMenu = (): void => { const i = act.saveInfo(), guest = !!L && L.role === 'guest', end = 'Ends the connection'; uiSh(contB, !!i); uiTx(contInfo, !i ? '' : guest ? end : 'Day ' + i.day + ', ' + uiMany(i.people, 'person', 'people')); uiTx(newInfo, guest ? end : ''); uiTx(togInfo, !L ? 'Up to four players' : guest ? 'Your friend starts the game' : 'Connected'); };
+  const togMenu = (): void => { const i = act.saveInfo(), guest = !!L && L.role === 'guest', end = 'Ends the connection'; uiSh(contB, !!i); uiTx(contInfo, !i ? '' : guest ? end : 'Day ' + i.day + ', ' + uiMany(i.people, 'person', 'people')); uiTx(newInfo, guest ? end : ''); const open = LV && LV.list ? LV.list.filter(x => x.same && x.players < x.max).length : 0; uiTx(togInfo, !L ? (open ? uiMany(open, 'open lobby', 'open lobbies') : 'Up to four players') : guest ? 'Your friend starts the game' : 'Connected'); };
   // your name: asked at the first start, can be changed here at any time
   const whoI = uiEl('input') as HTMLInputElement, whoE = uiEl('label.who', uiEl('span', 'Your name'), whoI); whoI.maxLength = 16; whoI.placeholder = 'Type it here'; whoI.spellcheck = false; whoI.autocomplete = 'off'; whoI.addEventListener('input', () => act.set({ name: whoI.value }));
   whoI.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') whoI.blur(); }); whoI.addEventListener('blur', () => { whoI.value = act.settings().name || ''; });
@@ -1030,14 +1058,15 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   };
   const pauL = uiEl('div.layer.pause'); pauL.style.display = 'none'; ui.append(pauL); panel(pauL);
   const pauseOff = (): void => { if (pauL.style.display !== 'none') { pauL.style.display = 'none'; pauL.replaceChildren(); togPlace(); } };
-  const pauH = uiEl('h2'), pauN = uiEl('p.over1');
+  const pauH = uiEl('h2'), pauN = uiEl('p.over1'), pauW = uiWho(act, 'Nobody'), pauF = uiBtn('slab.ghost', () => { act.sound('paper'); act.overlay(); }, 'Friends', uiEl('kbd', 'Shift Tab')), pauR = uiEl('div.whor', uiEl('h3', 'Who can join'), pauW.e, pauF); uiSh(pauR, false);
+  const lobby = (v: LobbyView | null): void => { const old = LV; LV = v; uiSh(pauR, !!v); if (v) { pauW.up(v); uiSh(pauF, v.overlay); tog.lobby(v); } if (asked && sheetName && (!v || !old || v.account !== old.account)) { if (v) asked(); else noSheet(); } if (shown === 'menu') { togMenu(); if (!whoI.value && document.activeElement !== whoI) whoI.value = act.settings().name || ''; } };
   // a friend who came in the middle of the night waits for the morning. Until then the game still stops
   const upPause = (): void => { const guest = !!L && L.role === 'guest', two = guest || (!!L && !!S && !!S.mates?.length); uiTx(pauH, two ? 'Menu' : 'Paused'); uiSh(pauN, two); uiTx(pauN, 'The game goes on while this is open. With friends nothing stops.' + (guest ? ' Back to the menu ends the connection.' : '')); };
   const pause = (on: boolean): void => {
     if (!on) { pauseOff(); return; } if (pauL.style.display !== 'none') return;
     const body = uiEl('div.pbox'), bs: { n: string; b: HTMLButtonElement }[] = [], open = (n: string, make: () => HTMLElement, first = false): void => { if (!first) act.sound('paper'); body.replaceChildren(make()); for (const x of bs) uiCl(x.b, 'sel', x.n === n); };
     const t = (n: string, make: () => HTMLElement): HTMLButtonElement => { const b = uiBtn('mi', () => open(n, make), uiEl('span', n)); bs.push({ n, b }); return b; };
-    const s = uiEl('section.sheet.psheet', uiEl('header', pauH), pauN, uiEl('div.pcols', uiEl('nav', uiBtn('mi', () => { act.sound('click'); act.resume(); }, uiEl('span', 'Go on'), uiEl('kbd.key', 'Esc')), t('Settings', settingsSheet), t('Controls', controlsSheet), uiBtn('mi', () => { act.sound('paper'); act.together(); }, uiEl('span', 'Play together')), tell ? uiBtn('mi', () => tell.open(), uiEl('span', 'Feedback'), uiEl('kbd.key', 'F8')) : null, uiBtn('mi', () => { act.sound('paper'); act.toMenu(); }, uiEl('span', shown === 'night' && !(L && L.role === 'guest') ? 'Back to the menu, the night starts over' : 'Back to the menu'))), body));
+    const s = uiEl('section.sheet.psheet', uiEl('header', pauH), pauN, pauR, uiEl('div.pcols', uiEl('nav', uiBtn('mi', () => { act.sound('click'); act.resume(); }, uiEl('span', 'Go on'), uiEl('kbd.key', 'Esc')), t('Settings', settingsSheet), t('Controls', controlsSheet), uiBtn('mi', () => { act.sound('paper'); act.together(); }, uiEl('span', 'Play together')), tell ? uiBtn('mi', () => tell.open(), uiEl('span', 'Feedback'), uiEl('kbd.key', 'F8')) : null, uiBtn('mi', () => { act.sound('paper'); act.toMenu(); }, uiEl('span', shown === 'night' && !(L && L.role === 'guest') ? 'Back to the menu, the night starts over' : 'Back to the menu'))), body));
     upPause(); pauL.replaceChildren(s); pauL.style.display = ''; togPlace(); open('Settings', settingsSheet, true); s.animate([{ transform: 'translate(-50%,-46%)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1 }], 140);
   };
   // ------------------------------------------------ 6. two players
@@ -1084,6 +1113,6 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   return { town: townAt, chat,
     menu: () => { togMenu(); noSheet(); show('menu'); whoI.value = act.settings().name || ''; if (!whoI.value) whoI.focus({ preventScroll: true }); },
     day: (s, i) => { if (shown !== 'day') { if (wasDay !== s.day || !S || S.seed !== s.seed) { said = !S || S.seed === s.seed ? said.filter(x => x.till === Infinity) : []; openId = 0; picked.clear(); place = null; own = adding = false; fcKey = ''; wasDay = 0; for (const x of resE) x.last = NaN; } for (const x of said) if (x.till === Infinity) x.till = performance.now() + 9000;   /* said while the report lay on top */ S = s; I = i; show('day'); } S = s; I = i; upDay(s, i); },
-    night: () => { words.replaceChildren(); uiSh(horde, false); show('night'); const bad = said.filter(q => q.kind === 'bad' && q.till > performance.now()).map(q => q.text).join(' '); if (bad) say(bad, 'bad'); }, hud, say, hit, hurt, report, over, pause, director, fade, together, link, players, point, voices, frame: ui, place: togPlace, get asking() { return keyAsk; },
+    night: () => { words.replaceChildren(); uiSh(horde, false); show('night'); const bad = said.filter(q => q.kind === 'bad' && q.till > performance.now()).map(q => q.text).join(' '); if (bad) say(bad, 'bad'); }, hud, say, hit, hurt, report, over, pause, director, fade, together, link, lobby, players, point, voices, frame: ui, place: togPlace, get asking() { return keyAsk; },
   };
 }

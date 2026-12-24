@@ -4,10 +4,12 @@ import type { GameState, NightResult } from './types.ts';
 
 export interface LobbyLine { name: string; send(t: string): Promise<unknown>; receive(ms?: number): Promise<string> }   // carries texts to one other player until the direct line is there
 export interface LobbyNews { players: number; state: 'waiting' | 'playing'; detail: string }
-export interface LobbyRoom { code: string; link: string; line: LobbyLine; on(what: 'guest' | 'closed', f: (x: any) => void): unknown; update(n: LobbyNews): Promise<unknown>; close(): void }
+export interface LobbyRoom { code: string; link: string; line: LobbyLine; on(what: 'guest' | 'closed' | 'update', f: (x: any) => void): unknown; update(n: Partial<LobbyNews> & { visibility?: 'public' | 'friends' }): Promise<unknown>; close(): void }
+export interface LobbyEntry { code: string; host: { name: string }; detail: string; state: string; version: string; players: number; max_players: number; friend: boolean; mine: boolean }
 export interface LobbyHub {
   online: boolean; player: { name: string; signedIn: boolean }; joinCode: string | null;   // joinCode = somebody came here with an invitation or from the list
-  host(o: { maxPlayers: number; title: string; name?: string; detail: string; state: string; signalOnly: true }): Promise<LobbyRoom>; join(code: string, o: { signalOnly: true; name?: string }): Promise<LobbyRoom>; unlock(key: string): Promise<boolean>;
+  lobbies(): Promise<LobbyEntry[]>; overlay?(): boolean; hasOverlay?: boolean; on(what: 'player' | 'overlay' | 'join', f: (x: any) => void): unknown;   // overlay = friends and lobbies over the game, Shift and Tab open it too. A browser can still have the SDK from before there was one
+  host(o: { visibility: 'public' | 'friends'; maxPlayers: number; title: string; name?: string; detail: string; state: string; signalOnly: true }): Promise<LobbyRoom>; join(code: string, o: { signalOnly: true; name?: string }): Promise<LobbyRoom>; unlock(key: string): Promise<boolean>;
 }
 
 const LOBBY_HOME = 'https://games.bilalguvenc.com';

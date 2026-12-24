@@ -103,6 +103,11 @@ export interface TogetherView {
   error: string | null;                        // plain words, shown in every step where it is set
   ping: number | null; names: string[]; more: boolean; playing: boolean; lobby: 'no' | 'can' | 'opening' | 'open' | 'join'; link: string;   // lobby: can = the list of lobbies answers, join = this computer comes in through one. link = what brings a friend into the open lobby. names = everybody else who is connected, '' = not given. more = the host can invite another friend. playing = a game is running on the host
 }
+// ---------- open lobbies ----------
+// Only on the website, where games.bilalguvenc.com answers. off = nobody can join, private = only with the link, which is set in the overlay of that site
+export type Crew = 'public' | 'friends' | 'off';
+export interface LobbyItem { code: string; host: string; detail: string; players: number; max: number; friend: boolean; same: boolean }   // same = the same version of the game
+export interface LobbyView { see: Crew | 'private'; busy: boolean; account: boolean; overlay: boolean; error: string; list: LobbyItem[] | null }   // busy = it is being opened. account = signed in, overlay = Shift and Tab open something, list = the lobbies of other people, null = not known yet
 export interface LinkView { role: 'host' | 'guest'; ping: number; ready: boolean; others: { no: number; name: string; ready: boolean }[] }   // ready = pressed Start the night and waits for the rest. others = the other players, name '' = not given
 
 export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number; mic: string; notes: boolean }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are, mic: the chosen microphone, '' = the usual one, notes: the game may send notes for balancing
@@ -111,7 +116,7 @@ export type BuildTool = StructKind | 'remove' | 'move' | null;
 
 // The game gives these to the screens. Each returns null when it worked, or the reason in plain words.
 export interface Actions {
-  newGame(d: Difficulty): void; continueGame(): void; saveInfo(): { day: number; people: number } | null;
+  newGame(d: Difficulty, who?: Crew): void; continueGame(who?: Crew): void; saveInfo(): { day: number; people: number } | null;
   tool(t: BuildTool): void; rotate(): void;
   task(person: number, task: TaskId): string | null;
   trip(place: PlaceId, people: number[]): string | null; forecast(place: PlaceId, people: number[]): TripForecast | string;
@@ -134,6 +139,7 @@ export interface Actions {
   together(): void;                            // open the sheet "Play together" (from the menu and from the pause menu)
   invite(): void; join(): void;                // the choices in step 'choose'
   openLobby(): void; joinAgain(): void;        // on the website: put this post on the list of lobbies, and try the same lobby once more
+  who(w: Crew): void; enter(code: string): void; overlay(): void;   // who can join from now on, go into this lobby, and open friends and lobbies of the website over the game
   answer(invitation: string): void;            // friend: the pasted invitation, step 'join'
   connect(answer: string): void;               // host: the pasted answer, step 'invite'
   unlink(): void;                              // stop: ends the connection or gives up trying
@@ -170,6 +176,7 @@ export interface Ui {
   director(d: DirectorView | null): void;               // F3 view
   fade(to: 'black' | 'clear', ms: number): Promise<void>;
   together(v: TogetherView | null): void;               // the sheet "Play together", over the menu or the pause menu. null = put it away. Called again whenever something changes: must not wipe what somebody is typing
+  lobby(v: LobbyView | null): void;                     // called whenever something about it changes. null = there are no lobbies here, or this computer is a guest
   players(l: PlayerRow[] | null): void;                 // the list of all players, while Tab is held. null = away
   point(x: number, y: number, click: boolean): void;    // at night the mouse belongs to the game: a pointer of our own over that list, in pixels
   voices(names: string[]): void;                        // who talks right now
