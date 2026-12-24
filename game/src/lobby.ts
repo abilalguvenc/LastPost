@@ -9,7 +9,7 @@ export interface LobbyEntry { code: string; host: { name: string }; detail: stri
 export interface LobbyHub {
   online: boolean; player: { name: string; signedIn: boolean }; joinCode: string | null;   // joinCode = somebody came here with an invitation or from the list
   lobbies(): Promise<LobbyEntry[]>; overlay?(): boolean; hasOverlay?: boolean; on(what: 'player' | 'overlay' | 'join', f: (x: any) => void): unknown;   // overlay = friends and lobbies over the game, Shift and Tab open it too. A browser can still have the SDK from before there was one
-  host(o: { visibility: 'public' | 'friends'; maxPlayers: number; title: string; name?: string; detail: string; state: string; signalOnly: true }): Promise<LobbyRoom>; join(code: string, o: { signalOnly: true; name?: string }): Promise<LobbyRoom>; unlock(key: string): Promise<boolean>;
+  host(o: { visibility: 'public' | 'friends'; maxPlayers: number; title: string; name?: string; detail: string; state: string; signalOnly: true }): Promise<LobbyRoom>; join(code: string, o: { signalOnly: true; name?: string }): Promise<LobbyRoom>; unlock(key: string): Promise<boolean>; inLobby?(code: string | null): void;   // inLobby = a guest is in this lobby, so the website can show it
 }
 
 const LOBBY_HOME = 'https://games.bilalguvenc.com';

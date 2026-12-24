@@ -4,6 +4,12 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.6.1, 24 December 2026
+
+Repaired:
+
+- **The bar over the game on games.bilalguvenc.com** showed a friend who had joined the wrong number of players, and kept the lobby after they had left. Now it follows: whoever comes or goes, and when the host closes the lobby or opens it again.
+
 ## 0.6.0, 24 December 2026
 
 New, all of it on the website:
