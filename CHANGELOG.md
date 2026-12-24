@@ -4,6 +4,16 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.5.0, 24 December 2026
+
+New:
+
+- **Tell me what is wrong, or what you wish for.** F8 opens a form, also from the title page and the Esc menu. It shows the picture and everything else that goes with your words, and sends nothing before you press Send. Without internet the message waits and goes out later.
+- **When the game breaks, it offers the same form** with the error in it.
+- **Play notes in the settings**, off unless you switch it on: numbers for balancing, like the night you reached and what killed the post. No name.
+- **Open a lobby.** On the website, Play together can put your post on the list of games.bilalguvenc.com. People come in with one click, without sending codes. Codes still work as before, also in the file on your own disk.
+- **Achievements** on games.bilalguvenc.com, if you are signed in there.
+
 ## 0.4.3, 23 December 2026
 
 New:

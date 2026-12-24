@@ -97,15 +97,15 @@ export interface Hud {
 // ---------- playing together ----------
 // What the sheet "Play together" shows. Every friend connects to the host: the two send each other one code each, in any chat.
 export interface TogetherView {
-  step: 'choose' | 'making' | 'invite' | 'join' | 'answer' | 'linking' | 'open' | 'failed';
+  step: 'choose' | 'lobby' | 'making' | 'invite' | 'join' | 'answer' | 'linking' | 'open' | 'failed';
   role: 'host' | 'guest' | null;               // host = this computer runs the game
   code: string;                                // invite: the code for the friend. answer: the code to send back
   error: string | null;                        // plain words, shown in every step where it is set
-  ping: number | null; names: string[]; more: boolean; playing: boolean;   // names = everybody else who is connected, '' = not given. more = the host can invite another friend. playing = a game is running on the host
+  ping: number | null; names: string[]; more: boolean; playing: boolean; lobby: 'no' | 'can' | 'opening' | 'open' | 'join'; link: string;   // lobby: can = the list of lobbies answers, join = this computer comes in through one. link = what brings a friend into the open lobby. names = everybody else who is connected, '' = not given. more = the host can invite another friend. playing = a game is running on the host
 }
 export interface LinkView { role: 'host' | 'guest'; ping: number; ready: boolean; others: { no: number; name: string; ready: boolean }[] }   // ready = pressed Start the night and waits for the rest. others = the other players, name '' = not given
 
-export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number; mic: string }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are, mic: the chosen microphone, '' = the usual one
+export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number; mic: string; notes: boolean }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are, mic: the chosen microphone, '' = the usual one, notes: the game may send notes for balancing
 export interface PlayerRow { no: number; name: string; plays: string; me: boolean; talking: boolean; loud: number; mute: boolean; ready: boolean }   // one line of the list of players. loud: 0.2 to 2
 export type BuildTool = StructKind | 'remove' | 'move' | null;
 
@@ -132,7 +132,8 @@ export interface Actions {
   sound(name: 'click' | 'paper' | 'stamp' | 'deny'): void;
   // two players
   together(): void;                            // open the sheet "Play together" (from the menu and from the pause menu)
-  invite(): void; join(): void;                // the two choices in step 'choose'
+  invite(): void; join(): void;                // the choices in step 'choose'
+  openLobby(): void; joinAgain(): void;        // on the website: put this post on the list of lobbies, and try the same lobby once more
   answer(invitation: string): void;            // friend: the pasted invitation, step 'join'
   connect(answer: string): void;               // host: the pasted answer, step 'invite'
   unlink(): void;                              // stop: ends the connection or gives up trying
@@ -140,6 +141,13 @@ export interface Actions {
   chat(text: string): void;                    // write to everybody
   micTest(on: boolean): Promise<string | { id: string; name: string }[]>; micPick(id: string): Promise<string | { id: string; name: string }[]>; micLevel(): number;   // the microphone in the settings. A text says what is wrong
   closeTogether(): void;                       // put the sheet away, the connection stays
+  tell?: Feedback;                             // the form for the maker of the game. Missing = this game has no key for it, then nothing points to it
+}
+// ---------- feedback ----------
+// See feedback.ts
+export interface Feedback {
+  open(): void; close(): void; readonly on: boolean;   // closing keeps every word
+  place(mid: boolean, dim: boolean): void;     // in the menu it lies where the other sheets lie, everywhere else in the middle. dim = over the game itself, not over the pause menu
 }
 export interface ArmView { crates: number; split: Record<AmmoId, number>; rounds: Record<AmmoId, number>; gifts: Gifts }   // tonight: how many crates, how they are shared out, how many rounds that makes
 // The town from above. All places on the screen from 0 to 1, from the left and from the top. on = in the picture
@@ -166,6 +174,7 @@ export interface Ui {
   point(x: number, y: number, click: boolean): void;    // at night the mouse belongs to the game: a pointer of our own over that list, in pixels
   voices(names: string[]): void;                        // who talks right now
   link(l: LinkView | null): void;                       // small sign on the day and night screen: a friend is connected. null = playing alone
+  readonly frame: HTMLElement; place(): void; readonly asking: boolean;   // for the feedback form: where it hangs, that it came or went, and whether the settings wait for a key
 }
 
 export type Sfx = 'pistol' | 'shotgun' | 'smg' | 'rifle' | 'guardShot' | 'turret' | 'dry' | 'magOut' | 'magIn' | 'pump' | 'shove' | 'hitFlesh' | 'headshot' | 'hitWood' | 'hitMetal' | 'hitGround'

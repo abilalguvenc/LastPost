@@ -106,10 +106,10 @@ const uiSprite = (): string => {
 // ---------------------------------------------------------------- small helpers
 type UiKid = Node | string | null;
 const uiNS = 'http://www.w3.org/2000/svg';
-const uiEl = (cls: string, ...kids: UiKid[]): HTMLElement => { const [tag, ...c] = cls.split('.'); const e = document.createElement(tag || 'div'); if (c.length) e.className = c.map(x => 'ui-' + x).join(' '); for (const k of kids) if (k !== null) e.append(k); return e; };
-const uiIcon = (name: string, cls = ''): SVGSVGElement => { const s = document.createElementNS(uiNS, 'svg'), u = document.createElementNS(uiNS, 'use'); s.setAttribute('class', 'ui-ic' + (uiWide[name] ? ' ui-icw' : '') + (cls ? ' ui-' + cls : '')); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#ui-i-' + name); s.append(u); return s; };
+export const uiEl = (cls: string, ...kids: UiKid[]): HTMLElement => { const [tag, ...c] = cls.split('.'); const e = document.createElement(tag || 'div'); if (c.length) e.className = c.map(x => 'ui-' + x).join(' '); for (const k of kids) if (k !== null) e.append(k); return e; };
+export const uiIcon = (name: string, cls = ''): SVGSVGElement => { const s = document.createElementNS(uiNS, 'svg'), u = document.createElementNS(uiNS, 'use'); s.setAttribute('class', 'ui-ic' + (uiWide[name] ? ' ui-icw' : '') + (cls ? ' ui-' + cls : '')); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#ui-i-' + name); s.append(u); return s; };
 const uiSvg = (cls: string, box: string, inner: string): SVGSVGElement => { const s = document.createElementNS(uiNS, 'svg'); s.setAttribute('class', 'ui-' + cls); s.setAttribute('viewBox', box); s.innerHTML = inner; return s; };
-const uiBtn = (cls: string, click: () => void, ...kids: UiKid[]): HTMLButtonElement => {
+export const uiBtn = (cls: string, click: () => void, ...kids: UiKid[]): HTMLButtonElement => {
   const b = uiEl('button' + (cls ? '.' + cls : ''), ...kids) as HTMLButtonElement; b.type = 'button';
   // a mouse click must not leave the focus on the button, or Space would press it again later
   b.addEventListener('click', e => { if (e.detail > 0) b.blur(); click(); }); return b;
@@ -117,10 +117,10 @@ const uiBtn = (cls: string, click: () => void, ...kids: UiKid[]): HTMLButtonElem
 // Remembers what was written last, so that the page is only touched when a value is new.
 const uiMem = new WeakMap<object, Record<string, unknown>>();
 const uiNew = (e: object, key: string, v: unknown): boolean => { let m = uiMem.get(e); if (!m) uiMem.set(e, m = {}); if (m[key] === v) return false; m[key] = v; return true; };
-const uiTx = (e: Element, v: string | number): void => { if (uiNew(e, 't', v)) e.textContent = String(v); };
-const uiCl = (e: Element, cls: string, on: boolean): void => { if (uiNew(e, cls, on)) e.classList.toggle('ui-' + cls, on); };
+export const uiTx = (e: Element, v: string | number): void => { if (uiNew(e, 't', v)) e.textContent = String(v); };
+export const uiCl = (e: Element, cls: string, on: boolean): void => { if (uiNew(e, cls, on)) e.classList.toggle('ui-' + cls, on); };
 const uiSt = (e: HTMLElement | SVGElement, prop: string, v: string): void => { if (uiNew(e, prop, v)) e.style.setProperty(prop, v); };
-const uiSh = (e: HTMLElement | SVGElement, on: boolean): void => uiSt(e, 'display', on ? '' : 'none');
+export const uiSh = (e: HTMLElement | SVGElement, on: boolean): void => uiSt(e, 'display', on ? '' : 'none');
 const uiUse = (s: SVGSVGElement, name: string): void => { if (uiNew(s, 'use', name)) { (s.firstChild as Element).setAttribute('href', '#ui-i-' + name); s.classList.toggle('ui-icw', !!uiWide[name]); } };
 const uiOff = (b: HTMLButtonElement, off: boolean): void => { if (uiNew(b, 'off', off)) b.disabled = off; };
 // Keeps one element per key: nothing that is still there is ever built again or moved without need.
@@ -201,7 +201,8 @@ const uiScene = (kind: 'menu' | 'lost' | 'won'): string => {
 
 // ---------------------------------------------------------------- the look. "14u" = 14 px at 1080p, "14h" = the same for whole-page sheets. No letters under 12.5 px
 const uiGrain = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .2 0 0 0 0 .16 0 0 0 0 .1 0 0 0 .5 -.17"/></filter><rect width="220" height="220" filter="url(#g)"/></svg>') + '")';
-const uiCss = `
+export const uiLook = (css: string): string => css.replace(/var\(--grain\)/g, uiGrain).replace(/(font-size:|font:\d+ )(\d*\.?\d+)([uh])/g, (_, f, n, k) => f + 'max(12.5px,calc(var(--' + k + ')*' + n + '))').replace(/(-?\d*\.?\d+)([uh])\b/g, (_, n, k) => 'calc(var(--' + k + ')*' + n + ')');
+const uiCss = uiLook(`
 .ui-root{--ink:#12161C;--night:#1C313D;--mist:#4F7C84;--bone:#E8DCC0;--bone2:#CFC2A2;--rule:#A2977C;--red:#D63B26;--redt:#B52C19;--amber:#F4A62A;--moss:#6F7F4B;--rust:#8C4A2F;
  position:absolute;inset:0;overflow:hidden;pointer-events:none;font:400 15u/1.25 Bahnschrift,"DIN Condensed","Arial Narrow",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums}
 .ui-root *{box-sizing:border-box;margin:0;padding:0}
@@ -362,7 +363,7 @@ const uiCss = `
 .ui-togn{display:flex;align-items:center;justify-content:center;width:46h;height:46h;box-shadow:inset 0 0 0 3h var(--ink);font-size:32h;line-height:1}.ui-togn .ui-ic{display:none;width:27h;height:27h}.ui-now>.ui-togn{background:var(--amber)}.ui-done>.ui-togn{background:var(--ink);color:var(--bone)}.ui-done>.ui-togn b{display:none}.ui-done>.ui-togn .ui-ic{display:block}
 .ui-togb,.ui-togcb{display:flex;flex-direction:column;gap:10h}.ui-togb:has(>.ui-togcb>.ui-err:not(:empty))>p{display:none}.ui-togbt{display:flex;flex-wrap:wrap;align-items:center;gap:12h}
 .ui-togc,.ui-togf{display:block;width:100%;font:inherit;font-size:17h;font-stretch:80%;line-height:1.35;letter-spacing:.02em;color:inherit;padding:9h 12h;border:2h solid var(--ink);border-radius:0;outline:0;resize:none;word-break:break-all;overflow-y:auto;user-select:text;-webkit-user-select:text;field-sizing:content;min-height:calc(3lh + 22h);max-height:calc(8lh + 22h)}.ui-togc{background:var(--bone2);border-style:dashed}.ui-togf{background:#F7F0DE}.ui-togf:focus{box-shadow:0 0 0 4h var(--amber)}.ui-togf::placeholder{color:#6d654f;opacity:1}.ui-togc::selection,.ui-togf::selection{background:var(--amber);color:var(--ink)}
-.ui-togsh>.ui-err{margin:-4h 0 14h}.ui-later .ui-togw{display:none}.ui-endb .ui-togwt{flex:1;font-size:20h}.ui-togwt{display:flex;align-items:center;gap:14h}.ui-togw{display:flex;gap:6h}.ui-togw i{width:13h;height:13h;background:var(--rule);animation:ui-togw 1.2s infinite}.ui-togw i:nth-child(2){animation-delay:.4s}.ui-togw i:nth-child(3){animation-delay:.8s}@keyframes ui-togw{0%,33%{background:var(--ink)}34%,100%{background:var(--rule)}}
+.ui-togc.ui-tog1{min-height:calc(1lh + 22h)}.ui-togsh>.ui-err{margin:-4h 0 14h}.ui-later .ui-togw{display:none}.ui-endb .ui-togwt{flex:1;font-size:20h}.ui-togwt{display:flex;align-items:center;gap:14h}.ui-togw{display:flex;gap:6h}.ui-togw i{width:13h;height:13h;background:var(--rule);animation:ui-togw 1.2s infinite}.ui-togw i:nth-child(2){animation-delay:.4s}.ui-togw i:nth-child(3){animation-delay:.8s}@keyframes ui-togw{0%,33%{background:var(--ink)}34%,100%{background:var(--rule)}}
 .ui-togend{display:grid;grid-template-columns:1fr auto;align-items:start;gap:20h 24h;padding:6h 0 20h;border-bottom:2h solid var(--ink)}.ui-togend>.ui-togbt{grid-column:1/3}.ui-togtx{flex:1;display:flex;flex-direction:column;gap:12h}.ui-togend .ui-stamp{flex:none;margin:6h 8h 0 0!important}.ui-togft{display:flex;justify-content:space-between;align-items:center;gap:14h;padding-top:18h}
 .ui-togr{display:flex;gap:5u;pointer-events:none!important}.ui-togr>*{flex:none;pointer-events:auto;white-space:nowrap}.ui-toglk{display:flex;align-items:center;gap:8u;padding-right:11u;font-size:16u;white-space:nowrap;background:var(--bone) var(--grain)}.ui-toglk .ui-role{align-self:stretch;width:28u;background:var(--mist);font-size:13u}
 /* a long name keeps its place beside the mark, the trade then goes: the picture on the left says it too */
@@ -382,7 +383,7 @@ const uiCss = `
 .ui-togout{position:absolute;left:50%;bottom:20u;transform:translateX(-50%);font-size:20u;white-space:nowrap;-webkit-text-stroke:3.500u var(--ink);paint-order:stroke fill;contain:layout style}.ui-nright.ui-out>:is(.ui-thrs,.ui-slots,.ui-wpn,.ui-rl2){display:none}
 .ui-fade{position:absolute;inset:0;background:var(--ink)}
 @media (prefers-reduced-motion:reduce){.ui-root *{animation:none!important;transition:none!important}}
-`.replace(/var\(--grain\)/g, uiGrain).replace(/(font-size:|font:\d+ )(\d*\.?\d+)([uh])/g, (_, f, n, k) => f + 'max(12.5px,calc(var(--' + k + ')*' + n + '))').replace(/(-?\d*\.?\d+)([uh])\b/g, (_, n, k) => 'calc(var(--' + k + ')*' + n + ')');
+`);
 
 // ---------------------------------------------------------------- two players: the sheet "Play together"
 // Both computers show the same three numbered steps. Everything is built once and only switched on and off, so a field keeps its text and the focus whatever the game reports.
@@ -398,16 +399,16 @@ const uiTogRow = (n: number, ...kids: UiKid[]): { e: HTMLElement; set(how: 'now'
   const h = uiEl('h3'), body = uiEl('div.togb', ...kids), e = uiEl('li.togs', uiEl('span.togn', uiEl('b', String(n)), uiIcon('check')), uiEl('div.togt', h, body));
   return { e, set: (how, head, open) => { for (const c of ['now', 'done', 'later']) uiCl(e, c, c === how); uiTx(h, head); uiSh(body, open); } };
 };
-const uiTogWait = (t: UiKid): HTMLElement => uiEl('p.togwt', uiEl('span.togw', uiEl('i'), uiEl('i'), uiEl('i')), t);   // three squares take turns: it is on its way
+export const uiTogWait = (t: UiKid): HTMLElement => uiEl('p.togwt', uiEl('span.togw', uiEl('i'), uiEl('i'), uiEl('i')), t);   // three squares take turns: it is on its way
 // 'Ayo, Kit and Rhys'. Somebody without a name is your friend
 const uiSum = (l: { kills: number }[] | undefined): number => (l || []).reduce((n, m) => n + m.kills, 0);
 const uiNames = (l: string[]): string => { const n = l.map(q => q || 'your friend'), t = n.length < 2 ? n[0] || 'your friend' : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; return t[0].toUpperCase() + t.slice(1); };
 const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (stamp: HTMLElement, wait: number) => void): { e: HTMLElement; up(v: TogetherView, first?: boolean): void; paste(text: string): boolean } => {
-  let V: TogetherView = { step: 'choose', role: null, code: '', error: null, ping: null, names: [], more: false, playing: false }, seen: string | null = null, told = '';
+  let V: TogetherView = { step: 'choose', role: null, code: '', error: null, ping: null, names: [], more: false, playing: false, lobby: 'no', link: '' }, seen: string | null = null, told = '';
   let busy = 0; const once = (f: () => void) => (): void => { const n = performance.now(); if (n < busy) return; busy = n + 500; f(); };   // a double click counts once, until the next step is there
   // a code to send away: a click marks all of it
-  const give = (name: string, label: string, after: () => void) => {
-    const box = uiTogText('togc', name, 4), ic = uiIcon('copy'), lb = uiEl('span'), no = uiEl('p.err'); let timer = 0;
+  const give = (name: string, label: string, after: () => void, rows = 4) => {
+    const box = uiTogText(rows === 1 ? 'togc.tog1' : 'togc', name, rows), ic = uiIcon('copy'), lb = uiEl('span'), no = uiEl('p.err'); let timer = 0;
     const face = (t: string, i: string): void => { uiTx(lb, t); uiUse(ic, i); };
     const done = (): void => { c.sent = true; uiTx(no, ''); face('Copied', 'check'); clearTimeout(timer); timer = window.setTimeout(() => face('Copy again', 'copy'), 8000); up(V); };
     const b = uiBtn('slab', () => { void uiTogCopy(box).then(ok => { act.sound(ok ? 'click' : 'deny'); if (ok) { done(); after(); } else uiTx(no, 'The browser does not let the game copy. The code is marked, press Ctrl C.'); }); }, ic, lb);
@@ -425,21 +426,26 @@ const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (s
   const code = give('The code for your friend', 'Copy the code', () => answer.f.focus({ preventScroll: true })), reply = give('Your answer', 'Copy the answer', () => {});
   const pick = (icon: string, name: string, text: string, go: () => void): HTMLElement => uiBtn('togp', once(() => { act.sound('paper'); go(); }), uiEl('span.role', uiIcon(icon)), uiEl('span.togpt', uiEl('h3', name), text), uiIcon('play'));
   let file = ''; try { if (/^file:/.test(location.protocol)) file = decodeURIComponent(location.pathname.split('/').pop() || ''); } catch { /* a strange name: the sentence works without it */ }
-  const choose = uiEl('div', pick('mast', 'Invite a friend', 'You run the game and send the first code.', () => act.invite()), pick('radio', 'Join a friend', 'Your friend runs the game and sent you a code.', () => act.join()),
+  const list = pick('hq', 'Open a lobby', 'Your post is on the list of games.bilalguvenc.com. People come in without a code.', () => act.openLobby());
+  const choose = uiEl('div', list, pick('mast', 'Invite a friend', 'You run the game and send the first code.', () => act.invite()), pick('radio', 'Join a friend', 'Your friend runs the game and sent you a code.', () => act.join()),
     uiEl('p.togx', uiIcon('disk'), 'Both of you need the same version. This is ' + version + (file ? ', ' + file : '') + '.'), uiEl('p.togx', uiIcon('talk'), 'You send each other one code, in any chat.'));
   const hMake = uiTogWait('This takes a few seconds.'), hCode = uiEl('div.togb', uiEl('p', 'Any chat will do, like Discord or WhatsApp.'), code.e), gMake = uiTogWait('This takes a few seconds.'), gCode = uiEl('div.togb', uiEl('p', 'Your friend pastes it in step 2.'), reply.e), gWait = uiEl('span'), long = 'This can take half a minute.';
   const h1 = uiTogRow(1, hMake, hCode), h2 = uiTogRow(2, uiEl('p', 'Your friend joins with your code and gets an answer for you.'), answer.e), h3 = uiTogRow(3, uiTogWait(long)), hostP = uiEl('ol.togl', h1.e, h2.e, h3.e);
   const g1 = uiTogRow(1, uiEl('p', 'Your friend presses Invite a friend and sends it to you.'), invite.e), g2 = uiTogRow(2, gMake, gCode), g3 = uiTogRow(3, uiTogWait(gWait)), guestP = uiEl('ol.togl', g1.e, g2.e, g3.e);
   const ping = uiEl('span'), stamp = uiEl('div.stamp', uiEl('b', 'Connected'), ping), oT = uiEl('h3'), oX = uiEl('p'), oW = uiTogWait('Waiting for the game.'), contT = uiEl('span'), contB = uiBtn('slab', () => { act.sound('stamp'); act.closeTogether(); act.continueGame(); }, contT), oB = uiEl('div.togbt', uiBtn('slab', newGame, 'New game'), contB), moreB = uiBtn('slab.ghost', once(() => { act.sound('paper'); act.invite(); }), 'Invite another friend'), openP = uiEl('div.togend', uiEl('div.togtx', oT, oX, oW), stamp, oB, uiEl('div.togbt', moreB));
+  const link = give('The link to your lobby', 'Copy the link', () => {}, 1), lT = uiEl('h3'), lX = uiEl('p'), lW = uiTogWait('This takes a few seconds.'), lCT = uiEl('span'), lC = uiBtn('slab', () => { act.sound('stamp'); act.closeTogether(); act.continueGame(); }, lCT), lB = uiEl('div.togbt', uiBtn('slab', newGame, 'New game'), lC), lobbyP = uiEl('div.togend', uiEl('div.togtx', lT, lX, lW), lB), linkP = uiEl('div.togend', uiEl('div.togtx', uiEl('p', 'Or send a friend the link.'), link.e));
+  const jP = uiEl('div.togend', uiEl('div.togtx', uiEl('h3', 'Going to the post'), uiEl('p', 'The two computers look for each other.'), uiTogWait(long)));
   const fT = uiEl('h3'), fX = uiEl('p'), failP = uiEl('div.togend', uiEl('div.togtx', fT, fX), uiEl('div.stamp.bad', uiEl('b', 'No contact')));
   const top = uiEl('p.err'), backT = uiEl('span'), goT = uiEl('span'), goB = uiBtn('slab', once(() => {
     if (V.step !== 'failed') { act.sound('click'); act.closeTogether(); act.resume(); return; }
-    const r = V.role; act.sound('paper'); act.unlink(); if (r === 'host') act.invite(); else if (r === 'guest') act.join();
+    const r = V.role, l = V.lobby; act.sound('paper'); if (l === 'join') { act.joinAgain(); return; } act.unlink(); if (r === 'host') act.invite(); else if (r === 'guest') act.join();
   }), goT), foot = uiEl('footer.togft', uiBtn('slab.ghost', () => { act.sound('paper'); act.unlink(); }, backT), goB);
-  const e = uiEl('section.sheet.togsh', uiEl('header', uiEl('h2', 'Play together'), uiBtn('x', () => { act.sound('paper'); act.closeTogether(); }, uiIcon('remove'))), top, choose, hostP, guestP, openP, failP, foot); e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Play together'); for (const x of [top, answer.err, invite.err, fT]) x.setAttribute('role', 'alert');
+  const e = uiEl('section.sheet.togsh', uiEl('header', uiEl('h2', 'Play together'), uiBtn('x', () => { act.sound('paper'); act.closeTogether(); }, uiIcon('remove'))), top, choose, lobbyP, linkP, jP, hostP, guestP, openP, failP, foot); e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Play together'); for (const x of [top, answer.err, invite.err, fT]) x.setAttribute('role', 'alert');
   const up = (v: TogetherView, first = false): void => {   // first: the sheet was closed until now
-    const st = v.step, making = st === 'making', linking = st === 'linking', guest = st === 'join' || st === 'answer' || (st !== 'invite' && v.role === 'guest'), steps = making || linking || st === 'invite' || st === 'join' || st === 'answer', turn = uiNew(e, 'step', st + guest), start = st === 'open' && !guest && !v.playing, idle = st === 'open' && guest && (!v.playing || !!v.error), other = uiNew(oB, 'start', start); V = v; if (turn || v.error) busy = 0;
+    const st = v.step, making = st === 'making', linking = st === 'linking', guest = st === 'join' || st === 'answer' || (st !== 'invite' && v.role === 'guest'), coming = v.lobby === 'join' && (making || linking), steps = !coming && (making || linking || st === 'invite' || st === 'join' || st === 'answer'), turn = uiNew(e, 'step', st + guest), start = st === 'open' && !guest && !v.playing, idle = st === 'open' && guest && (!v.playing || !!v.error), other = uiNew(oB, 'start', start); V = v; if (turn || v.error) busy = 0;
     if (st === 'choose') { answer.put(''); invite.put(''); }
+    uiSh(list, v.lobby !== 'no'); uiSh(jP, coming); uiSh(lobbyP, st === 'lobby'); uiSh(linkP, st === 'lobby' && !!v.link);
+    if (st === 'lobby') { const old = v.playing ? null : act.saveInfo(); uiTx(lT, v.link ? 'Your lobby is open' : v.lobby === 'opening' ? 'Opening the lobby' : 'No lobby is open'); uiSh(lW, v.lobby === 'opening'); uiTx(lX, v.playing ? 'People from the list come straight into your game.' : 'People from the list come in by themselves. You can start already, they join by day.'); uiSh(lX, !!v.link); if (v.link) link.set(v.link); uiSh(lB, !!v.link && !v.playing); uiSh(lC, !!old); if (old) uiTx(lCT, 'Continue, day ' + old.day); }
     uiSh(choose, st === 'choose'); uiSh(hostP, steps && !guest); uiSh(guestP, steps && guest); uiSh(openP, st === 'open'); uiSh(failP, st === 'failed'); uiSh(foot, st !== 'choose');
     if (steps && !guest) {
       if (st === 'invite' && v.code && code.set(v.code)) answer.put('');   // a new invitation: the old answer is of no use
@@ -452,8 +458,8 @@ const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (s
     } else if (st === 'open') {   // here v.error is only news: it is night, the friend went to the menu
       uiTx(ping, v.ping === null ? (v.names.length + 1) + ' players' : 'Ping ' + Math.round(v.ping) + ' ms');
       { const n = v.names.length, who = uiNames(v.names); uiTx(oT, who + (n > 1 ? ' are' : ' is') + (v.playing && !v.error ? ' in the game' : ' on the line')); } uiSh(moreB, !guest && v.more); uiTx(oX, v.error || (v.playing ? 'You hold Post 7 together now.' : start ? 'Start a game now. It opens for your friend too.' : 'Your friend starts a game now. It opens here by itself.')); uiSh(oB, start); uiSh(oW, idle); if (start && (first || turn || other)) { const old = act.saveInfo(); uiSh(contB, !!old); if (old) uiTx(contT, 'Continue, day ' + old.day); }
-    } else if (st === 'failed') { uiTx(fT, v.error || 'The two computers did not find each other.'); uiTx(fX, guest ? 'Ask your friend for a new code.' : 'Make a new code and send it to your friend.'); uiTx(goT, 'Try again'); }
-    uiSh(goB, st === 'failed' || (st === 'open' && v.playing && !idle)); if (st === 'open') uiTx(goT, 'Go on playing'); uiTx(backT, st === 'open' ? 'End the connection' : v.names.length ? 'Back, nobody else' : making || linking ? 'Stop' : 'Back');
+    } else if (st === 'failed') { uiTx(fT, v.error || 'The two computers did not find each other.'); uiTx(fX, v.lobby === 'join' ? 'All open lobbies are on games.bilalguvenc.com.' : guest ? 'Ask your friend for a new code.' : 'Make a new code and send it to your friend.'); uiTx(goT, 'Try again'); }
+    uiSh(goB, st === 'failed' || ((st === 'open' || st === 'lobby') && v.playing && !idle)); if (st === 'open' || st === 'lobby') uiTx(goT, 'Go on playing'); uiTx(backT, st === 'lobby' && v.lobby !== 'can' ? 'Close the lobby' : st === 'open' ? 'End the connection' : v.names.length ? 'Back, nobody else' : making || linking ? 'Stop' : 'Back');
     const er = v.error && v.error !== seen && st !== 'open' ? v.error : '', at = st === 'invite' ? answer.err : st === 'join' ? invite.err : st === 'failed' ? fT : top; for (const x of [answer.err, invite.err, top]) uiTx(x, x === at ? er : '');
     if (er && er !== told) { act.sound('deny'); at.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 160 }); } told = er;
     if ((first || turn) && st === 'join') invite.f.focus({ preventScroll: true }); if (turn && st === 'open') land(stamp, 120);
@@ -462,17 +468,19 @@ const uiTogSheet = (act: Actions, version: string, newGame: () => void, land: (s
 };
 
 // ---------------------------------------------------------------- the screens
-export function createUi(root: HTMLElement, act: Actions, credits: string, version: string): Ui {
+// the frame all of them stand in: the look, the icons and the size of everything. The page that says the game could not start uses it too
+export const uiFrame = (root: HTMLElement, sized: (w: number, h: number, u: number) => void = () => {}): HTMLElement => {
   const style = document.createElement('style'); style.textContent = uiCss;
   const ui = uiEl('div.root'); ui.insertAdjacentHTML('afterbegin', uiSprite());
   root.append(style, ui);
-  let W = 1920, H = 1080, U = 1;
   const size = (): void => {
-    W = window.innerWidth || 1920; H = window.innerHeight || 1080;
-    U = Math.max(0.82, Math.min(W / 1920, H / 1080)); ui.style.setProperty('--u', U.toFixed(4) + 'px');
-    ui.style.setProperty('--h', Math.max(0.5, Math.min(W / 1720, H / 1080)).toFixed(4) + 'px');
+    const W = window.innerWidth || 1920, H = window.innerHeight || 1080, U = Math.max(0.82, Math.min(W / 1920, H / 1080)); ui.style.setProperty('--u', U.toFixed(4) + 'px');
+    ui.style.setProperty('--h', Math.max(0.5, Math.min(W / 1720, H / 1080)).toFixed(4) + 'px'); sized(W, H, U);
   };
-  size(); window.addEventListener('resize', size);
+  size(); window.addEventListener('resize', size); return ui;
+};
+export function createUi(root: HTMLElement, act: Actions, credits: string, version: string): Ui {
+  let W = 1920, H = 1080, U = 1; const tell = act.tell, ui = uiFrame(root, (w, h, u) => { W = w; H = h; U = u; });
   // turning the wheel over a panel scrolls the panel, not the world
   const panel = (e: HTMLElement): HTMLElement => { e.classList.add('ui-on'); e.addEventListener('wheel', x => x.stopPropagation(), { passive: true }); e.addEventListener('contextmenu', x => x.preventDefault()); return e; };
   const try_ = (why: string | null, where: HTMLElement | null, ok: 'click' | 'paper' | 'stamp' = 'click'): boolean => {
@@ -483,7 +491,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const layers: Record<string, HTMLElement> = {};
   const layer = (name: string): HTMLElement => { const e = layers[name] = uiEl('div.layer.' + name); e.style.display = 'none'; ui.append(e); return e; };
   let shown = '';
-  const show = (name: string): void => { if (shown === name) return; shown = name; for (const n of ['menu', 'day', 'night', 'report', 'over']) uiSh(layers[n], n === name); uiCl(ui, 'inmenu', name === 'menu'); pauseOff(); togPlace(); const f = document.activeElement; if (f instanceof HTMLElement && ui.contains(f) && !togL.contains(f)) f.blur(); };
+  const show = (name: string): void => { if (shown === name) return; shown = name; for (const n of ['menu', 'day', 'night', 'report', 'over']) uiSh(layers[n], n === name); uiCl(ui, 'inmenu', name === 'menu'); pauseOff(); togPlace(); const f = document.activeElement; if (f instanceof HTMLElement && ui.contains(f) && !togL.contains(f) && !tell?.on) f.blur(); };
   const slab = (cls: string, icon: string | null, text: string, click: () => void): HTMLButtonElement => uiBtn('slab' + cls, click, icon ? uiIcon(icon) : null, uiEl('span', text));
 
   // ------------------------------------------------ sheets used by the menu and by the pause
@@ -500,17 +508,20 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     slide('Volume', 'volume', 0, 1, 0.02, uiPct); slide('Music', 'music', 0, 1, 0.02, uiPct); slide('Voices', 'voice', 0, 1.5, 0.05, uiPct);
     const seg = uiEl('div.seg'), all = (['auto', 'low', 'medium', 'high'] as Settings['quality'][]).map(q => { const b = uiBtn('', () => { act.set({ quality: q }); act.sound('click'); for (const x of all) uiCl(x.b, 'sel', x.q === q); }, { auto: 'Automatic', low: 'Low', medium: 'Medium', high: 'High' }[q]); uiCl(b, 'sel', now.quality === q); seg.append(b); return { q, b }; });
     const seg2 = uiEl('div.seg'), rates = [60, 120, 0].map(v => { const b = uiBtn('', () => { act.set({ fps: v }); act.sound('click'); for (const x of rates) uiCl(x.b, 'sel', x.v === v); }, v ? String(v) : 'No limit'); uiCl(b, 'sel', now.fps === v); seg2.append(b); return { v, b }; });
-    box.append(uiEl('div.setr', uiEl('span', 'Picture quality'), seg), uiEl('div.setr', uiEl('span', 'Pictures a second'), seg2)); const keyB = uiBtn('', () => { if (keyAsk) return; keyAsk = true; act.sound('click'); keyB.textContent = 'Press a key'; uiCl(keyB, 'sel', true); const stop = (t: string): void => { keyAsk = false; window.removeEventListener('keydown', hear, true); window.removeEventListener('mousedown', off, true); keyB.textContent = t; uiCl(keyB, 'sel', false); }, off = (): void => stop(uiKeyName(act.settings().talk)), hear = (e: KeyboardEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Escape') { off(); return; } if (uiTaken.has(e.code) || !e.code) { act.sound('deny'); keyB.textContent = uiKeyName(e.code) + ' is taken, press another'; return; } act.set({ talk: e.code }); act.sound('click'); off(); }; window.addEventListener('keydown', hear, true); setTimeout(() => { if (keyAsk) window.addEventListener('mousedown', off, true); }, 0); }, uiKeyName(now.talk)); box.append(uiEl('div.setr', uiEl('span', 'Hold to talk'), uiEl('div.seg', keyB)));
+    box.append(uiEl('div.setr', uiEl('span', 'Picture quality'), seg), uiEl('div.setr', uiEl('span', 'Pictures a second'), seg2)); const keyB = uiBtn('', () => { if (keyAsk) return; keyAsk = true; act.sound('click'); keyB.textContent = 'Press a key'; uiCl(keyB, 'sel', true); const stop = (t: string): void => { keyAsk = false; window.removeEventListener('keydown', hear, true); window.removeEventListener('mousedown', off, true); keyB.textContent = t; uiCl(keyB, 'sel', false); }, off = (): void => stop(uiKeyName(act.settings().talk)), hear = (e: KeyboardEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Escape') { off(); return; } if (uiTaken.has(e.code) || !e.code || (tell && e.code === 'F8')) { act.sound('deny'); keyB.textContent = uiKeyName(e.code) + ' is taken, press another'; return; } act.set({ talk: e.code }); act.sound('click'); off(); }; window.addEventListener('keydown', hear, true); setTimeout(() => { if (keyAsk) window.addEventListener('mousedown', off, true); }, 0); }, uiKeyName(now.talk)); box.append(uiEl('div.setr', uiEl('span', 'Hold to talk'), uiEl('div.seg', keyB)));
     // the microphone: a bar that moves when it hears something says more than any text
     const micT = uiEl('p', 'Test it before you play. The browser asks once whether the game may listen.'), micB = uiEl('i'), micBar = uiEl('div.micb', micB), micS = document.createElement('select'); let micOn = false, micI = 0, most = 0; const micOff = (text: string): void => { micOn = false; clearInterval(micI); void act.micTest(false); micGo.textContent = 'Test it'; uiCl(micGo, 'sel', false); uiSh(micS, false); uiSh(micBar, false); uiTx(micT, text); };
     const micIn = (r: string | { id: string; name: string }[]): void => { if (!micOn) return; if (typeof r === 'string') { micOff(r); return; } micS.replaceChildren(...r.map(d => { const e = document.createElement('option'); e.value = d.id; e.textContent = d.name; return e; })); micS.value = act.settings().mic || (r[0] ? r[0].id : ''); uiSh(micS, r.length > 0); uiSh(micBar, true); most = 0; uiTx(micT, 'Say something. The bar has to move.'); clearInterval(micI); micI = window.setInterval(() => { if (!box.isConnected || !box.offsetParent) { micOff('Test it before you play.'); return; } const v = act.micLevel(); most = Math.max(most, v); micB.style.transform = 'scaleX(' + Math.min(1, Math.sqrt(Math.max(0, v)) * 2.4).toFixed(3) + ')'; if (most > 0.01) uiTx(micT, 'It hears you. Your friends will too.'); }, 60); };
     const micGo = uiBtn('', () => { act.sound('click'); if (micOn) { micOff('Test it before you play.'); return; } micOn = true; micGo.textContent = 'Stop'; uiCl(micGo, 'sel', true); uiTx(micT, 'The browser asks now. Choose Allow at the top of the window.'); void act.micTest(true).then(micIn); }, 'Test it'); micS.addEventListener('change', () => { micS.blur(); void act.micPick(micS.value).then(micIn); }); uiSh(micS, false); uiSh(micBar, false);
-    box.append(uiEl('div.setr', uiEl('span', 'Microphone'), uiEl('div.mic', uiEl('div.seg', micGo), micS, micBar, micT))); return box;
+    box.append(uiEl('div.setr', uiEl('span', 'Microphone'), uiEl('div.mic', uiEl('div.seg', micGo), micS, micBar, micT)));
+    // what may leave this computer by itself: nothing, until somebody says On
+    const yesNo = (name: string, k: 'notes', text: string): void => { const seg3 = uiEl('div.seg'), two = [false, true].map(v => { const b = uiBtn('', () => { act.set({ [k]: v }); act.sound('click'); for (const x of two) uiCl(x.b, 'sel', x.v === v); }, v ? 'On' : 'Off'); uiCl(b, 'sel', now[k] === v); seg3.append(b); return { v, b }; }); box.append(uiEl('div.setr', uiEl('span', name), uiEl('div.mic', seg3, uiEl('p', text)))); };
+    if (tell) yesNo('Play notes', 'notes', 'On, the game sends notes without your name, to balance the nights: the night you reached, what killed the post, what was built, the frame rate and your graphics card. Off, nothing is collected.'); return box;
   };
   const controlsSheet = (): HTMLElement => {   // a keyboard and a mouse, one page for the night and one for the day. The key under the pointer says more
     const talk = act.settings().talk, box = uiEl('div.kbox'), tabs: [string, HTMLButtonElement][] = [];
     const show = (t: 'night' | 'day'): void => {
-      const map: UiKeys = { ...uiControls[t], [talk]: ['Talk', 'Hold it to talk to your friends. You can choose another key in the settings'] }, big = uiEl('b'), text = uiEl('p'), say = (name: string, what: string): void => { uiTx(big, name); uiTx(text, what); }, rest = (): void => say('', 'Point at a key to read more.');
+      const map: UiKeys = { ...uiControls[t], ...(tell ? { F8: ['Feedback', 'Write to the maker of the game, with a picture of this moment'] as [string, string] } : {}), [talk]: ['Talk', 'Hold it to talk to your friends. You can choose another key in the settings'] }, big = uiEl('b'), text = uiEl('p'), say = (name: string, what: string): void => { uiTx(big, name); uiTx(text, what); }, rest = (): void => say('', 'Point at a key to read more.');
       const over = (e: HTMLElement, name: string, k: [string, string] | undefined): void => { if (!k) return; e.addEventListener('mouseenter', () => say(name, k[1])); e.addEventListener('mouseleave', rest); };
       const rows = uiBoard.map(r => uiEl('div.krow', ...r.map(([code, w, print]) => { const k = code ? map[code] : undefined, name = print ?? uiKeyName(code), e = code ? uiEl('div.kkey' + (k ? '.on' : ''), uiEl('b', name), k ? uiEl('i', k[0]) : null) : uiEl('div.kgap'); e.style.setProperty('--w', String(w)); over(e, name, k); return e; })));
       const mouse = uiEl('div.kmouse'); mouse.innerHTML = '<svg viewBox="0 0 90 130"><path d="M44 3H40Q8 3 6 40V52H44Z" class="on"/><path d="M46 3H50Q82 3 84 40V52H46Z" class="on"/><path d="M6 56V86Q8 127 45 127T84 86V56Z"/><rect x="38" y="16" width="14" height="27" rx="7" class="on"/></svg>';
@@ -537,7 +548,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   let sheetName = '';
   const twice = (): boolean => window.event instanceof MouseEvent && window.event.detail > 1;   // the second click of a double click
   const openSheet = (name: string, make: () => HTMLElement): void => {
-    if (sheetName === name && twice()) return; if (togOn) act.closeTogether(); act.sound('paper');
+    if (sheetName === name && twice()) return; if (togOn) act.closeTogether(); tell?.close(); act.sound('paper');
     if (sheetName === name) { sheetName = ''; uiSh(sheet, false); } else {
       sheetName = name; uiCl(sheet, 'wide', name === 'Controls'); sheet.replaceChildren(uiEl('header', uiEl('h2', name), uiBtn('x', () => openSheet(name, make), uiIcon('remove'))), make()); uiSh(sheet, true);
       sheet.animate([{ transform: 'translateX(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' });
@@ -559,9 +570,10 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   // your name: asked at the first start, can be changed here at any time
   const whoI = uiEl('input') as HTMLInputElement, whoE = uiEl('label.who', uiEl('span', 'Your name'), whoI); whoI.maxLength = 16; whoI.placeholder = 'Type it here'; whoI.spellcheck = false; whoI.autocomplete = 'off'; whoI.addEventListener('input', () => act.set({ name: whoI.value }));
   whoI.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') whoI.blur(); }); whoI.addEventListener('blur', () => { whoI.value = act.settings().name || ''; });
+  const tellB = tell ? uiBtn('mi', () => { if (twice()) return; if (tell.on) { act.sound('paper'); tell.close(); } else tell.open(); }, uiEl('span', 'Feedback'), uiEl('small', 'F8')) : null;   // only in a game that has a key for it
   const title = uiEl('h1.title', uiEl('span', 'LAST'), uiEl('span.l2', 'P', uiEl('i.lampo', 'O'), 'ST'));
   menuL.append(panel(uiEl('section.poster', uiEl('div.ppad', uiEl('div.phead', uiEl('span', 'Civil defence'), uiEl('span', 'Notice No. 7')), title,
-    uiEl('p.tag', uiEl('span', 'Hold the petrol station. Ten nights.'), uiEl('small', 'Version ' + version)), whoE, uiEl('nav', contB, newB, togB, menuBtn('Settings', settingsSheet), menuBtn('Controls', controlsSheet), menuBtn('Credits', creditsSheet))),
+    uiEl('p.tag', uiEl('span', 'Hold the petrol station. Ten nights.'), uiEl('small', 'Version ' + version)), whoE, uiEl('nav', contB, newB, togB, menuBtn('Settings', settingsSheet), menuBtn('Controls', controlsSheet), tellB, menuBtn('Credits', creditsSheet))),
     uiSvg('scene', '0 44 640 296', uiScene('menu')))), sheet);
 
   // ------------------------------------------------ 2. day
@@ -1025,15 +1037,15 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     if (!on) { pauseOff(); return; } if (pauL.style.display !== 'none') return;
     const body = uiEl('div.pbox'), bs: { n: string; b: HTMLButtonElement }[] = [], open = (n: string, make: () => HTMLElement, first = false): void => { if (!first) act.sound('paper'); body.replaceChildren(make()); for (const x of bs) uiCl(x.b, 'sel', x.n === n); };
     const t = (n: string, make: () => HTMLElement): HTMLButtonElement => { const b = uiBtn('mi', () => open(n, make), uiEl('span', n)); bs.push({ n, b }); return b; };
-    const s = uiEl('section.sheet.psheet', uiEl('header', pauH), pauN, uiEl('div.pcols', uiEl('nav', uiBtn('mi', () => { act.sound('click'); act.resume(); }, uiEl('span', 'Go on'), uiEl('kbd.key', 'Esc')), t('Settings', settingsSheet), t('Controls', controlsSheet), uiBtn('mi', () => { act.sound('paper'); act.together(); }, uiEl('span', 'Play together')), uiBtn('mi', () => { act.sound('paper'); act.toMenu(); }, uiEl('span', shown === 'night' && !(L && L.role === 'guest') ? 'Back to the menu, the night starts over' : 'Back to the menu'))), body));
+    const s = uiEl('section.sheet.psheet', uiEl('header', pauH), pauN, uiEl('div.pcols', uiEl('nav', uiBtn('mi', () => { act.sound('click'); act.resume(); }, uiEl('span', 'Go on'), uiEl('kbd.key', 'Esc')), t('Settings', settingsSheet), t('Controls', controlsSheet), uiBtn('mi', () => { act.sound('paper'); act.together(); }, uiEl('span', 'Play together')), tell ? uiBtn('mi', () => tell.open(), uiEl('span', 'Feedback'), uiEl('kbd.key', 'F8')) : null, uiBtn('mi', () => { act.sound('paper'); act.toMenu(); }, uiEl('span', shown === 'night' && !(L && L.role === 'guest') ? 'Back to the menu, the night starts over' : 'Back to the menu'))), body));
     upPause(); pauL.replaceChildren(s); pauL.style.display = ''; togPlace(); open('Settings', settingsSheet, true); s.animate([{ transform: 'translate(-50%,-46%)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1 }], 140);
   };
   // ------------------------------------------------ 6. two players
   let togOn = false, L: LinkView | null = null; const togL = layer('tog'), tog = uiTogSheet(act, version, () => { act.closeTogether(); openSheet('New game', newSheet); sheet.style.pointerEvents = 'none'; setTimeout(() => { sheet.style.pointerEvents = ''; }, 400); /* it opens under the mouse: the second half of a double click must not start a game */ }, (e, w) => { land(e, w); }); togL.append(panel(tog.e));
   // in the menu it lies where the other sheets lie, everywhere else in the middle and over everything
-  const togPlace = (): void => { const mid = shown !== 'menu', paused = pauL.style.display !== 'none'; uiCl(togL, 'mid', mid); uiCl(togL, 'on', mid); uiCl(togL, 'dim', mid && !paused); uiCl(pauL, 'under', togOn && paused); uiCl(togB, 'sel', togOn); };
+  const togPlace = (): void => { const mid = shown !== 'menu', paused = pauL.style.display !== 'none'; uiCl(togL, 'mid', mid); uiCl(togL, 'on', mid); uiCl(togL, 'dim', mid && !paused); uiCl(pauL, 'under', (togOn || !!tell?.on) && paused); uiCl(togB, 'sel', togOn); if (tell) { if (tell.on && !mid) noSheet(); if (tellB) uiCl(tellB, 'sel', tell.on && !mid); tell.place(mid, mid && !paused); } };
   const together = (v: TogetherView | null): void => {
-    const first = !!v && !togOn; togOn = !!v; uiSh(togL, togOn); if (first) noSheet(); togPlace(); if (v) tog.up(v, first);
+    const first = !!v && !togOn; togOn = !!v; uiSh(togL, togOn); if (first) { noSheet(); tell?.close(); } togPlace(); if (v) tog.up(v, first);
     if (first) tog.e.animate([{ transform: 'translateX(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' });
   };
   // the game must not hear what is typed here. Escape closes the sheet and nothing else, and a pasted code finds its field from anywhere
@@ -1072,6 +1084,6 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   return { town: townAt, chat,
     menu: () => { togMenu(); noSheet(); show('menu'); whoI.value = act.settings().name || ''; if (!whoI.value) whoI.focus({ preventScroll: true }); },
     day: (s, i) => { if (shown !== 'day') { if (wasDay !== s.day || !S || S.seed !== s.seed) { said = !S || S.seed === s.seed ? said.filter(x => x.till === Infinity) : []; openId = 0; picked.clear(); place = null; own = adding = false; fcKey = ''; wasDay = 0; for (const x of resE) x.last = NaN; } for (const x of said) if (x.till === Infinity) x.till = performance.now() + 9000;   /* said while the report lay on top */ S = s; I = i; show('day'); } S = s; I = i; upDay(s, i); },
-    night: () => { words.replaceChildren(); uiSh(horde, false); show('night'); const bad = said.filter(q => q.kind === 'bad' && q.till > performance.now()).map(q => q.text).join(' '); if (bad) say(bad, 'bad'); }, hud, say, hit, hurt, report, over, pause, director, fade, together, link, players, point, voices,
+    night: () => { words.replaceChildren(); uiSh(horde, false); show('night'); const bad = said.filter(q => q.kind === 'bad' && q.till > performance.now()).map(q => q.text).join(' '); if (bad) say(bad, 'bad'); }, hud, say, hit, hurt, report, over, pause, director, fade, together, link, players, point, voices, frame: ui, place: togPlace, get asking() { return keyAsk; },
   };
 }

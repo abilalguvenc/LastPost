@@ -135,7 +135,9 @@ The two PCs talk to each other directly. To find the way, the browser asks a pub
 1. Download **LastPost.zip** from the [latest release](../../releases/latest) and unpack it.
 2. Double-click **PLAY.cmd**. The game opens in its own window. If Windows does not want to start it, open **play.html** with Chrome or Edge.
 
-There is nothing to install and no account. The game saves itself. It needs no internet, except to play with a friend.
+There is nothing to install and no account. The game saves itself. It needs no internet, except to play with a friend or to write to me.
+
+Something is broken, or you wish for something? Press F8. When you press Send, and never by itself, the form sends your words, a picture of the game and a few facts (version, night, weapon, graphics card, frame rate) to [EasyQA](https://easyqa.io), where I read them. It shows you all of it first. Only if you switch on **Play notes** in the settings does the game also send numbers for balancing: the night, what killed the post, what was built, the frame rate.
 
 ## Controls
 
@@ -164,6 +166,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **Tab** | Hold: all players, how loud you hear each of them |
 | **F3** | Look into the head of the director |
 | **Esc** | Opens the menu and closes it. Alone it stops the game |
+| **F8** | Feedback: write to me, with a picture of this moment |
 
 **Day**
 
@@ -189,6 +192,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **Y  N** | Let a stranger in, send them away |
 | **Enter** | Start the night |
 | **Esc** | Opens the menu and closes it. Alone it stops the game |
+| **F8** | Feedback: write to me, with a picture of this moment |
 
 ## Build it yourself
 
@@ -207,6 +211,7 @@ This writes `play.html` and `LastPost.zip` into the project folder.
 | `game/assets` | The finished models |
 | `game/audio` | Sounds, music and their credits |
 | `game/tools` | Tests and small helpers |
+| `game/vendor` | The one part that is not mine: the library behind the feedback form (EasyQA, MIT) |
 | `game/STYLE.md` | The rules for the look and the words |
 | `CHANGELOG.md` | What is new in each version |
 | `TODO.md` | What comes next |

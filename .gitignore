@@ -1,6 +1,10 @@
 # The finished game. It goes into a GitHub Release, not into the code. Build it with: node game/build.mjs
 /play.html
 /LastPost.zip
+
+# A build that sends its feedback to an EasyQA on this computer, and the key for it: node game/build.mjs --test
+/play-test.html
+/feedback.local.json
 /LastPost-trailer.mp4
 
 # 220 MB of original recordings, only needed to make the sounds again. game/audio/CREDITS.md says where each one comes from
