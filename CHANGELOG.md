@@ -4,6 +4,24 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.10, 25 December 2026
+
+New:
+
+- **A host who leaves can hand the game over.** Leave lobby asks: hand over to one of the players, or close the game for everybody. The new host says yes first, gets the whole game and saves it on their own computer. The lobby goes along: its link stays the same. At night it waits until sunrise.
+- **Crouch** with Z, and again to get up. You walk slower and aim better.
+
+Changed:
+
+- **The clock bomb is weaker in a crowd.** Bodies stop the blast: the nearest die, those behind them get much less.
+- **The Wrecker holds out four times as long.** With the army rifle it takes almost three magazines, all in the head.
+- **Rebuilding a broken wall at night costs nothing**, only time. In the morning it still costs half.
+- **Main menu in the pause menu is now Leave game**, or Leave lobby when a lobby is open or somebody is connected.
+
+Repaired:
+
+- **The clock bomb pulls them from the moment it leaves your hand**, not only when it lies still.
+
 ## 0.7.9, 25 December 2026
 
 New:

@@ -111,6 +111,7 @@ export interface LobbyView { see: Crew | 'private'; busy: boolean; account: bool
 export interface LinkView { role: 'host' | 'guest'; ping: number; ready: boolean; others: { no: number; name: string; ready: boolean }[] }   // ready = pressed Start the night and waits for the rest. others = the other players, name '' = not given
 
 export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number; mic: string; notes: boolean; mute: boolean }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are, mic: the chosen microphone, '' = the usual one, notes: the game may send notes for balancing
+export type LeaveView = { kind: 'leave'; players: { no: number; name: string }[]; night: boolean; busy: string; note: string } | { kind: 'offer'; from: string; day: number; own: number; busy: string };   // leave: the host wants to go, busy = what it waits for, note = why it did not work. offer: the host goes and I shall go on with the game, own = the day of my own saved game, which it replaces, 0 = none
 export interface PlayerRow { no: number; name: string; plays: string; me: boolean; talking: boolean; loud: number; mute: boolean; ready: boolean }   // one line of the list of players. loud: 0.2 to 2
 export type BuildTool = StructKind | 'remove' | 'move' | null;
 
@@ -133,7 +134,8 @@ export interface Actions {
   visitor(person: number, letIn: boolean): string | null;
   playAs(person: number): string | null;
   speed(s: 0 | 1 | 3): void; startNight(): void; closeReport(): void;
-  resume(): void; toMenu(): void; settings(): Settings; set(change: Partial<Settings>): void; signedIn(): boolean;   // signedIn = with an account of the website, the name comes from there
+  resume(): void; toMenu(): void; leave(): void; handTo(no: number): void; closePost(): void; stay(): void; takeOver(yes: boolean): void;   // leave = the button Leave game or Leave lobby: a host with friends is asked first. handTo = this player goes on with the game, closePost = the game ends for everybody, stay = neither. takeOver = my answer when the host asks me
+  settings(): Settings; set(change: Partial<Settings>): void; signedIn(): boolean;   // signedIn = with an account of the website, the name comes from there
   sound(name: 'click' | 'paper' | 'stamp' | 'deny'): void;
   // two players
   together(): void;                            // open the sheet "Join game" (from the menu and from the pause menu)
@@ -178,6 +180,7 @@ export interface Ui {
   fade(to: 'black' | 'clear', ms: number): Promise<void>;
   together(v: TogetherView | null): void;               // the sheet "Join game", over the menu or the pause menu. null = put it away. Called again whenever something changes: must not wipe what somebody is typing
   lobby(v: LobbyView | null): void;                     // called whenever something about it changes. null = there are no lobbies here, or this computer is a guest
+  leave(v: LeaveView | null): void;                     // the question before a host leaves, and the one to the player who takes over. null = put it away
   players(l: PlayerRow[] | null): void;                 // the list of all players, while Tab is held. null = away
   point(x: number, y: number, click: boolean): void;    // at night the mouse belongs to the game: a pointer of our own over that list, in pixels
   voices(names: string[]): void;                        // who talks right now

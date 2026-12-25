@@ -130,7 +130,7 @@ On the website it takes one click:
 
 The file on your own disk is for playing alone. Everybody needs the same version of the game. The number stands beside the name in the bar of games.bilalguvenc.com, and in the credits.
 
-The PCs talk to each other directly. To find the way, the browser asks a public address server of Google or Cloudflare. Nothing of the game goes through it. The saved game stays with the one who opened the lobby. Some routers and most VPNs do not allow a direct line. The game then says "No contact". Switch the VPN off and try again.
+The PCs talk to each other directly. To find the way, the browser asks a public address server of Google or Cloudflare. Nothing of the game goes through it. The saved game stays with the host. A host who leaves by day, with **Leave lobby** in the menu, can hand the whole game over to another player, who then goes on as the host. At night that waits until sunrise. Some routers and most VPNs do not allow a direct line. The game then says "No contact". Switch the VPN off and try again.
 
 ## Start
 
@@ -156,6 +156,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **W A S D** | Walk |
 | **Shift** | Run |
 | **Space** | Jump, pull yourself up |
+| **Z** | Crouch and get up again: slower, but a steadier aim |
 | **Left mouse** | Shoot, throw, use |
 | **Right mouse** | Aim |
 | **R** | Reload |
