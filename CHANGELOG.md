@@ -4,6 +4,12 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.5, 25 December 2026
+
+Fixed:
+
+- **Turning the phone in Chrome on an iPhone**, second try. Loading again did not help, so that is gone. When Chrome keeps the wrong size, the game now asks for one swipe up. Chrome then puts its bars away and gives the game the whole screen.
+
 ## 0.7.4, 25 December 2026
 
 Fixed:
