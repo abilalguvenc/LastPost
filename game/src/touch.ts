@@ -1,4 +1,5 @@
 // Playing with fingers. Everything here ends in the same keys and the same mouse the rest of the game listens to, only the stick and the two-finger grip are new.
+import { glass } from './glass.ts';
 import { clamp } from './math.ts';
 import { tapState } from './taps.ts';
 import { uiBtn, uiCl, uiEl, uiIcon, uiLook, uiSh } from './ui.ts';
@@ -85,12 +86,12 @@ export function createTouch(G: TouchGame): Touch {
     G.frame.querySelectorAll<HTMLElement>('.ui-slot').forEach((e, i) => { e.dataset.tk = 'Digit' + (i + 1); }); G.frame.querySelectorAll<HTMLElement>('.ui-thr').forEach((e, i) => { e.dataset.tk = 'Digit' + (i + 5); });
     return all = { night, day, st, knob, use, aim, load, bar, drop, undo, mates: [...m1, ...m2] };
   };
-  const fit = (): void => { uiCl(G.frame, 'touch', tapState.on); uiCl(G.frame, 'small', tapState.on && Math.min(innerWidth, innerHeight) < 560); };
+  const fit = (): void => { uiCl(G.frame, 'touch', tapState.on); uiCl(G.frame, 'small', tapState.on && Math.min(glass.w, glass.h) < 560); };
   const use = (on: boolean): void => { tapState.on = on; if (on) make(); else { clear(); if (all) { uiSh(all.night, false); uiSh(all.day, false); } } fit(); dispatchEvent(new Event('resize')); G.changed(); };
   const tell = (type: 'keydown' | 'keyup', code: string): void => { dispatchEvent(new KeyboardEvent(type, { code, key: code.replace(/^Key/, '').toLowerCase(), bubbles: true, cancelable: true })); };
 
   // ---------- fingers
-  const place = (x: number, y: number): void => { M.x = x / innerWidth * 2 - 1; M.y = 1 - y / innerHeight * 2; };
+  const place = (x: number, y: number): void => { M.x = x / glass.w * 2 - 1; M.y = 1 - y / glass.h * 2; };
   const count = (r: Role): Finger[] => [...F.values()].filter(f => f.role === r);
   const puts = (): boolean => G.hand > 0 || (!!G.tool && !G.line && G.tool !== 'move' && G.tool !== 'remove');   // these are put down where the finger lets go, the others work like a held button
   const push = (f: Finger): void => {
@@ -101,16 +102,16 @@ export function createTouch(G: TouchGame): Touch {
   const lift = (f: Finger, gone: boolean): void => {
     const k = f.key; if (!k) return; uiCl(f.e!, 'hit', false); if (k === 'fire') { if (![...F.values()].some(q => q.key === 'fire')) M.l = false; } else if (k === 'KeyE' || k === 'Space') G.keys.delete(k); else if (k === 'talk') tell('keyup', G.talk); else if (k === 'KeyT' && !gone) tell('keydown', 'KeyT');   // the keyboard of a phone only opens at the end of a tap
   };
-  const wheelTo = (f: Finger): number => { const x = f.x - innerWidth / 2, y = f.y - innerHeight / 2, u = Math.max(0.82, Math.min(innerWidth / 1920, innerHeight / 1080)); o.at = { x: x / u * 0.28, y: y / u * 0.28 }; return Math.hypot(x, y) / u; };
+  const wheelTo = (f: Finger): number => { const x = f.x - glass.w / 2, y = f.y - glass.h / 2, u = Math.max(0.82, Math.min(glass.w / 1920, glass.h / 1080)); o.at = { x: x / u * 0.28, y: y / u * 0.28 }; return Math.hypot(x, y) / u; };
   addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') { if (tapState.on) use(false); return; } if (!tapState.on) use(true); G.wake();
     const t = e.target as HTMLElement, b = t && t.closest ? t.closest<HTMLElement>('[data-tk]') : null; if (!b && !inWorld(t)) return; if (G.still || G.listed && !b) return; if (G.mode === 'dusk') { G.skip(); return; }
-    const f: Finger = { role: 'none', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, key: b ? b.dataset.tk! : '', e: b }; F.set(e.pointerId, f);
-    if (G.mode === 'night') { if (b) { f.role = /^(fire|aim|Space|KeyE|KeyR|KeyX)$/.test(f.key) ? 'look' : 'none'; push(f); } else if (last && last.wheel) { f.role = 'wheel'; wheelTo(f); } else f.role = f.x < innerWidth * 0.45 && !count('stick').length ? 'stick' : 'look'; }
+    const f: Finger = { role: 'none', x0: (e.clientX - glass.x), y0: e.clientY, x: (e.clientX - glass.x), y: e.clientY, key: b ? b.dataset.tk! : '', e: b }; F.set(e.pointerId, f);
+    if (G.mode === 'night') { if (b) { f.role = /^(fire|aim|Space|KeyE|KeyR|KeyX)$/.test(f.key) ? 'look' : 'none'; push(f); } else if (last && last.wheel) { f.role = 'wheel'; wheelTo(f); } else f.role = f.x < glass.w * 0.45 && !count('stick').length ? 'stick' : 'look'; }
     else if (G.mode === 'day') { if (b) { push(f); return; } const had = count('day'); if (had.length) { f.role = had[0].role = 'grab'; if (M.l) { M.l = M.lNow = false; M.lUp = true; M.over = false; off = true; } pinchD = 0; } else if (!count('grab').length) { f.role = 'day'; place(f.x, f.y); M.over = true; if (!puts()) M.l = M.lNow = true; } }
   }, true);
   addEventListener('pointermove', e => {
-    const f = F.get(e.pointerId); if (!f) return; const dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
+    const f = F.get(e.pointerId); if (!f) return; const dx = (e.clientX - glass.x) - f.x, dy = e.clientY - f.y; f.x = (e.clientX - glass.x); f.y = e.clientY;
     if (f.role === 'look') { M.dx += dx * TCH_LOOK; M.dy += dy * TCH_LOOK; } else if (f.role === 'wheel') wheelTo(f); else if (f.role === 'day') { place(f.x, f.y); M.over = true; }
   }, true);
   const end = (e: PointerEvent, gone: boolean): void => {
@@ -133,7 +134,7 @@ export function createTouch(G: TouchGame): Touch {
       for (const m of a.mates) uiSh(m, G.online);
       if (night !== wasNight) { wasNight = night; if (!night) last = null; } const now = G.mode + G.still; if (now !== seen) { seen = now; clear(); G.keys.clear(); M.l = M.r = false; }
       uiCl(G.frame, 'hold', day && (!!G.tool || G.hand > 0)); uiSh(a.bar, day && (!!G.tool || G.hand > 0)); uiSh(a.drop, !G.hand); uiSh(a.undo, G.hand > 0);
-      if (night && innerHeight > innerWidth && innerWidth <= 700) { G.pause(); return; }
+      if (night && glass.h > glass.w && glass.w <= 700) { G.pause(); return; }
       if (order) { M.lNow = true; order = false; }
       const s = count('stick')[0]; if (night && s) {
         const x = s.x - s.x0, y = s.y - s.y0, l = Math.hypot(x, y), k = l < 7 ? 0 : Math.min(1, l / TCH_R) / l, run = l > TCH_R * 1.25 && -y > l * 0.7 && !M.r && !M.l; o.stick = { x: x * k, z: -y * k }; if (run) G.keys.add('ShiftLeft'); else G.keys.delete('ShiftLeft');

@@ -4,6 +4,12 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.3, 25 December 2026
+
+Fixed:
+
+- **Chrome on an iPhone** left a big grey strip under the game when held sideways. The game now takes the whole screen and keeps clear of the notch itself.
+
 ## 0.7.2, 25 December 2026
 
 Changed, on phones and tablets:

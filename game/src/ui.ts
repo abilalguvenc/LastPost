@@ -1,5 +1,6 @@
 // Every screen of the game. HTML and SVG built in code, CSS at the end of the icons. Prefix: ui.
 // By day: printed civil-defence forms. By night: bare BONE marks. See STYLE.md.
+import { glass } from './glass.ts';
 import { tapHelp, tapState, tapWords } from './taps.ts';
 import type { Actions, AmmoId, ArmPlan, ArmView, Cost, Crew, DayInfo, Difficulty, DirectorMode, DirectorView, GameState, Hud, Gifts, JobId, LinkView, LobbyItem, LobbyView, MorningReport, NightResult, Person, PlaceId, PlayerRow, RecipeId, ResId, ScoutPlan, Settings, Stock, Struct, StructKind, TaskId, TogetherView, TownView, TripForecast, Ui, UpgradeId } from './types.ts';
 import { BUILD_ORDER, DAY_END, DAY_START, HURT_LIMIT, LAST_NIGHT, LEVELS, PLACES, PLACE_ORDER, RECIPES, RECIPE_ORDER, RES_NAMES, ROLES, START, STRUCTS, TRAITS, WEAPONS } from './data.ts';
@@ -494,7 +495,7 @@ export const uiFrame = (root: HTMLElement, sized: (w: number, h: number, u: numb
   const ui = uiEl('div.root'); ui.insertAdjacentHTML('afterbegin', uiSprite());
   root.append(style, ui);
   const size = (): void => {
-    const W = window.innerWidth || 1920, H = window.innerHeight || 1080, U = Math.max(0.82, Math.min(W / 1920, H / 1080)); ui.style.setProperty('--u', U.toFixed(4) + 'px');
+    const W = glass.w, H = glass.h, U = Math.max(0.82, Math.min(W / 1920, H / 1080)); ui.style.setProperty('--u', U.toFixed(4) + 'px');
     ui.style.setProperty('--h', Math.max(0.5, Math.min(W / 1720, H / 1080)).toFixed(4) + 'px'); sized(W, H, U);
   };
   size(); window.addEventListener('resize', size); return ui;
@@ -1101,7 +1102,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
       const less = uiBtn('pls', () => go(Math.round((row.loud - 0.2) * 5) / 5, false), '−'), more = uiBtn('pls', () => go(Math.round((row.loud + 0.2) * 5) / 5, false), '+'), mu = uiBtn('plmu', () => go(row.loud, !row.mute), 'Mute'); less.title = 'Quieter'; more.title = 'Louder'; if (!p.me) e.append(uiEl('div.plc', less, v, more), mu); uiRefs.set(e, { mark, n, w, v, mu, row: row as unknown as HTMLElement }); return e;
     }, (e, p) => { const r = uiR(e); Object.assign(r.row, p); uiTx(r.n, p.name + (p.me ? ' (you)' : '')); uiTx(r.w, [p.plays ? 'plays ' + p.plays : '', p.ready ? 'ready for the night' : '', p.mute ? 'you do not hear them' : p.talking ? 'talking' : ''].filter(x => x).join(', ') || 'here'); uiTx(r.v, p.mute ? '0%' : Math.round(p.loud * 100) + '%'); uiCl(r.mu, 'sel', p.mute); uiCl(e, 'talk', p.talking && !p.mute); uiCl(e, 'mute', p.mute); });
   };
-  const point = (x: number, y: number, click: boolean): void => { uiSh(plC, true); plC.style.transform = 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)'; const b = document.elementFromPoint(x, y)?.closest('button') || null; if (b !== plHov) { plHov?.classList.remove('ui-hov'); b?.classList.add('ui-hov'); plHov = b; } if (click && b && plE.contains(b)) b.click(); };
+  const point = (x: number, y: number, click: boolean): void => { uiSh(plC, true); plC.style.transform = 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)'; const b = document.elementFromPoint(glass.x + x, y)?.closest('button') || null; if (b !== plHov) { plHov?.classList.remove('ui-hov'); b?.classList.add('ui-hov'); plHov = b; } if (click && b && plE.contains(b)) b.click(); };
   const voL = uiEl('div.voices'); ui.append(voL); const voices = (names: string[]): void => uiList(voL, names.map((n, i) => ({ n, i })), x => x.n + x.i, x => uiEl('div', uiIcon('radio'), uiEl('b', x.n)), () => {});
   // ---- what the players write. The last lines stay for a while, all of them come back while somebody writes
   const chL = uiEl('div.chlines'), chI = document.createElement('input'), chF = uiEl('div.chform', uiEl('b', 'Write'), chI), chE = uiEl('div.chat', chL, chF); chI.maxLength = 160; chI.type = 'text'; chI.autocomplete = 'off'; chI.spellcheck = false; chI.placeholder = 'Enter sends, Esc closes'; uiSh(chF, false); ui.append(chE); let chOn = false;
