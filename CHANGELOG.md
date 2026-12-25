@@ -4,6 +4,12 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.6.3, 25 December 2026
+
+New:
+
+- **Mute in the settings**, above the volume. On games.bilalguvenc.com it is the same switch as the button in the bar: change one and the other follows.
+
 ## 0.6.2, 25 December 2026
 
 New:

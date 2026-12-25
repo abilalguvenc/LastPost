@@ -110,7 +110,7 @@ export interface LobbyItem { code: string; host: string; detail: string; players
 export interface LobbyView { see: Crew | 'private'; busy: boolean; account: boolean; overlay: boolean; error: string; list: LobbyItem[] | null }   // busy = it is being opened. account = signed in, overlay = Shift and Tab open something, list = the lobbies of other people, null = not known yet
 export interface LinkView { role: 'host' | 'guest'; ping: number; ready: boolean; others: { no: number; name: string; ready: boolean }[] }   // ready = pressed Start the night and waits for the rest. others = the other players, name '' = not given
 
-export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number; mic: string; notes: boolean }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are, mic: the chosen microphone, '' = the usual one, notes: the game may send notes for balancing
+export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number; mic: string; notes: boolean; mute: boolean }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are, mic: the chosen microphone, '' = the usual one, notes: the game may send notes for balancing
 export interface PlayerRow { no: number; name: string; plays: string; me: boolean; talking: boolean; loud: number; mute: boolean; ready: boolean }   // one line of the list of players. loud: 0.2 to 2
 export type BuildTool = StructKind | 'remove' | 'move' | null;
 
@@ -172,7 +172,7 @@ export interface Ui {
   hit(kind: 'hit' | 'head' | 'kill'): void; hurt(angle: number, amount: number): void;
   report(r: MorningReport, s: GameState): void;
   over(won: boolean, s: GameState, night: NightResult | null): void;
-  pause(on: boolean): void;
+  pause(on: boolean): void; muted(): void;              // muted: the mute setting was changed from outside, show it
   director(d: DirectorView | null): void;               // F3 view
   fade(to: 'black' | 'clear', ms: number): Promise<void>;
   together(v: TogetherView | null): void;               // the sheet "Play together", over the menu or the pause menu. null = put it away. Called again whenever something changes: must not wipe what somebody is typing
