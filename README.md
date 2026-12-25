@@ -206,16 +206,18 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 
 **Phone and tablet**
 
-Hold it sideways. The game notices the fingers by itself and shows its buttons.
+Hold it sideways. The game notices the fingers by itself and shows its buttons. On the first night they carry their names.
+
+On Android the game fills the screen by itself. Safari on the iPhone does not allow that: share the page, choose **Add to Home Screen** and start it from there.
 
 | Finger | What it does |
 |---|---|
 | **Night, left thumb** | Walk. Push far to run |
 | **Night, right thumb** | Look around |
-| **Fire** | Shoot, throw, use. Keep the finger on it and move it to aim |
+| **Fire**, right or left | Shoot, throw, use. Keep the finger on it and move it to aim |
 | **Aim, Reload, Shove, Jump** | One tap each. Aim stays on until the next tap |
 | **Use** | Comes when there is something to do: hold to repair or to help somebody up, tap to climb |
-| **Guns and bombs, top right** | Tap one to take it |
+| **Guns and bombs, at the bottom** | Tap one to take it |
 | **Orders** | Opens the wheel. Tap an order, or the middle to close it |
 | **Day, one finger** | Move over the post. Tap a building for its card. With a piece in the hand: put it down, or drag a row of walls |
 | **Day, two fingers** | Closer, further, turn, and move while you build |

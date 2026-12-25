@@ -4,6 +4,14 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.2, 25 December 2026
+
+Changed, on phones and tablets:
+
+- **Smaller buttons at night, laid out like in other shooters.** Fire lies under the thumb with aim, jump, reload and shove around it. A second one is on the left. Guns and bombs are at the bottom in the middle.
+- **On the first night the buttons carry their names**, later only a picture. Controls shows them all.
+- **Smaller messages.** They stand at the top, out of the way of the thumbs.
+
 ## 0.7.1, 25 December 2026
 
 Changed:

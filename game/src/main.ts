@@ -263,7 +263,7 @@ export async function boot(): Promise<void> {
 
   // ---------- fingers ----------
   touch = createTouch({
-    canvas, root, frame: ui.frame, keys, pressed, mouse, get mode() { return mode; }, get still() { return paused || togOpen || !!(feedback && feedback.on); }, get over() { return busy || !!(night && night.over); }, get online() { return online(); }, get listed() { return listOpen; }, get talk() { return set.talk; },
+    canvas, root, frame: ui.frame, keys, pressed, mouse, get mode() { return mode; }, get first() { return !!state && state.day < 2; }, get still() { return paused || togOpen || !!(feedback && feedback.on); }, get over() { return busy || !!(night && night.over); }, get online() { return online(); }, get listed() { return listOpen; }, get talk() { return set.talk; },
     get tool() { return day ? day.info.tool : null; }, get line() { const t = day ? day.info.tool : null; return !!t && t !== 'move' && t !== 'remove' && !!STRUCTS[t].line; }, get hand() { return day ? day.info.hand : 0; },
     pause: () => pause(true), wake: () => { void audio.start(); voice.wake(); }, skip: () => { duskT = Math.max(duskT, 3.4); }, drop: () => { audio.play('click', null, 0.7); act.tool(null); }, turn: () => { audio.play('click', null, 0.7); act.rotate(); }, changed: () => { if (mode === 'day') after(null); },
   });
