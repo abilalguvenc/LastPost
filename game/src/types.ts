@@ -80,7 +80,7 @@ export interface Hud {
   aim: number;                                 // 1 = looking over the sights: no crosshair then
   wheel: { pick: number; one: string | null } | null;   // the wheel of orders is open: which one is chosen (-1 = none yet, see WHEEL in night.ts), one = only for this person
   pins: { text: string; put: boolean; x: number; y: number; on: boolean; far: number }[];   // the markers of places that are covered. put = the one still in your hand. x, y = place on the screen like with friends
-  clock: string; nightLeft: number;            // nightLeft from 1 to 0
+  clock: string; nightLeft: number; left: number;   // nightLeft from 1 to 0, left = seconds of the player until sunrise
   hp: number; maxHp: number; down: number | null; revive: number | null;   // seconds left while down, revive from 0 to 1
   weapon: WeaponId; mag: number; magSize: number; reserve: number | null; reload: number | null;   // reserve null = endless
   slots: { weapon: WeaponId; active: boolean; empty: boolean }[];
@@ -95,7 +95,7 @@ export interface Hud {
 }
 
 // ---------- playing together ----------
-// What the sheet "Play together" shows. Every friend connects to the host: the two send each other one code each, in any chat.
+// What the sheet "Join game" shows. Every friend connects to the host: the two send each other one code each, in any chat.
 export interface TogetherView {
   step: 'choose' | 'lobby' | 'making' | 'invite' | 'join' | 'answer' | 'linking' | 'open' | 'failed';
   role: 'host' | 'guest' | null;               // host = this computer runs the game
@@ -107,7 +107,7 @@ export interface TogetherView {
 // Only on the website, where games.bilalguvenc.com answers. off = nobody can join, private = only with the link, which is set in the overlay of that site
 export type Crew = 'public' | 'friends' | 'off';
 export interface LobbyItem { code: string; host: string; detail: string; players: number; max: number; friend: boolean; same: boolean }   // same = the same version of the game
-export interface LobbyView { see: Crew | 'private'; busy: boolean; account: boolean; overlay: boolean; error: string; list: LobbyItem[] | null }   // busy = it is being opened. account = signed in, overlay = Shift and Tab open something, list = the lobbies of other people, null = not known yet
+export interface LobbyView { see: Crew | 'private'; busy: boolean; account: boolean; overlay: boolean; link?: string; error: string; list: LobbyItem[] | null }   // busy = it is being opened. account = signed in, overlay = Shift and Tab open something, list = the lobbies of other people, null = not known yet
 export interface LinkView { role: 'host' | 'guest'; ping: number; ready: boolean; others: { no: number; name: string; ready: boolean }[] }   // ready = pressed Start the night and waits for the rest. others = the other players, name '' = not given
 
 export interface Settings { sensitivity: number; volume: number; music: number; quality: 'low' | 'medium' | 'high' | 'auto'; fov: number; shake: number; fps: number; name: string; talk: string; voice: number; mic: string; notes: boolean; mute: boolean }   // fps: 60, 120 or 0 = as fast as the screen. name: how the player wants to be called, '' = not said yet. talk: the key to hold for talking, voice: how loud the friends are, mic: the chosen microphone, '' = the usual one, notes: the game may send notes for balancing
@@ -133,10 +133,10 @@ export interface Actions {
   visitor(person: number, letIn: boolean): string | null;
   playAs(person: number): string | null;
   speed(s: 0 | 1 | 3): void; startNight(): void; closeReport(): void;
-  resume(): void; toMenu(): void; settings(): Settings; set(change: Partial<Settings>): void;
+  resume(): void; toMenu(): void; settings(): Settings; set(change: Partial<Settings>): void; signedIn(): boolean;   // signedIn = with an account of the website, the name comes from there
   sound(name: 'click' | 'paper' | 'stamp' | 'deny'): void;
   // two players
-  together(): void;                            // open the sheet "Play together" (from the menu and from the pause menu)
+  together(): void;                            // open the sheet "Join game" (from the menu and from the pause menu)
   invite(): void; join(): void;                // the choices in step 'choose'
   openLobby(): void; joinAgain(): void;        // on the website: put this post on the list of lobbies, and try the same lobby once more
   who(w: Crew): void; enter(code: string): void; overlay(): void;   // who can join from now on, go into this lobby, and open friends and lobbies of the website over the game
@@ -152,8 +152,8 @@ export interface Actions {
 // ---------- feedback ----------
 // See feedback.ts
 export interface Feedback {
-  open(): void; close(): void; readonly on: boolean;   // closing keeps every word
-  place(mid: boolean, dim: boolean): void;     // in the menu it lies where the other sheets lie, everywhere else in the middle. dim = over the game itself, not over the pause menu
+  open(): void; close(stay?: boolean): void; readonly on: boolean;   // closing keeps every word. stay = the pause menu stays open
+  place(mid: boolean, dim: boolean, into?: HTMLElement | null): void;   // in the menu it lies where the other sheets lie, in the pause menu it is one of its pages (into), everywhere else it lies in the middle. dim = over the game itself, not over the pause menu
 }
 export interface ArmView { crates: number; split: Record<AmmoId, number>; rounds: Record<AmmoId, number>; gifts: Gifts }   // tonight: how many crates, how they are shared out, how many rounds that makes
 // The town from above. All places on the screen from 0 to 1, from the left and from the top. on = in the picture
@@ -163,6 +163,7 @@ export interface DayInfo { town: boolean; pick: number; hand: number; arm: ArmVi
 
 export interface Ui {
   chat: { add(who: string, text: string, kind: 'me' | 'friend' | 'info' | 'bad'): void; open(on: boolean): void; readonly typing: boolean };   // what the players write. who '' = a note from the game itself
+  naming(how: 'wait' | 'ask' | 'known'): void;   // on the title page: nothing yet, ask a guest for a name, or the menu
   menu(): void;
   day(s: GameState, i: DayInfo): void;                  // called about 8 times a second and after every action
   town(v: TownView | null): void;                       // every picture while the town is seen from above, has to be very cheap. null = the camera is down at the post
@@ -175,7 +176,7 @@ export interface Ui {
   pause(on: boolean): void; muted(): void;              // muted: the mute setting was changed from outside, show it
   director(d: DirectorView | null): void;               // F3 view
   fade(to: 'black' | 'clear', ms: number): Promise<void>;
-  together(v: TogetherView | null): void;               // the sheet "Play together", over the menu or the pause menu. null = put it away. Called again whenever something changes: must not wipe what somebody is typing
+  together(v: TogetherView | null): void;               // the sheet "Join game", over the menu or the pause menu. null = put it away. Called again whenever something changes: must not wipe what somebody is typing
   lobby(v: LobbyView | null): void;                     // called whenever something about it changes. null = there are no lobbies here, or this computer is a guest
   players(l: PlayerRow[] | null): void;                 // the list of all players, while Tab is held. null = away
   point(x: number, y: number, click: boolean): void;    // at night the mouse belongs to the game: a pointer of our own over that list, in pixels

@@ -10,21 +10,21 @@ export interface StructDef { name: string; text: string; w: number; d: number; h
 export const STRUCTS: Record<StructKind, StructDef> = {
   hq: { name: 'Post 7', text: 'The petrol station. If it falls, the game is over.', w: 8, d: 6, h: 3.6, hp: 3400, cost: {}, solid: true, power: 0, line: false, group: 'base' },
   wall: { name: 'Barricade', text: 'Planks and doors. You can shoot over it. A big enough crowd climbs over.', w: 1, d: 1, h: 1.25, hp: 240, cost: { wood: 2 }, solid: true, power: 0, line: true, group: 'defence' },
-  steel: { name: 'Steel wall', text: 'Three times as strong as a barricade and safe from gas. Goes right over one.', w: 1, d: 1, h: 1.25, hp: 720, cost: { scrap: 4 }, solid: true, power: 0, line: true, group: 'defence' },
+  steel: { name: 'Steel wall', text: 'Three times as strong as a barricade and safe from gas. Goes right over one.', w: 1, d: 1, h: 1.25, hp: 720, cost: { scrap: 1 }, solid: true, power: 0, line: true, group: 'defence' },
   gate: { name: 'Gate', text: 'Your people walk through it. The infected have to break it.', w: 3, d: 1, h: 1.25, hp: 520, cost: { wood: 6, scrap: 4 }, solid: true, power: 0, line: false, group: 'defence' },
   spikes: { name: 'Spikes', text: 'Hurts everything that stands on it. Put it right against a wall. Wears out.', w: 1, d: 1, h: 0, hp: 160, cost: { wood: 3 }, solid: false, power: 0, line: true, group: 'defence' },
   wire: { name: 'Barbed wire', text: 'Slows the infected to a crawl.', w: 1, d: 1, h: 0, hp: 140, cost: { scrap: 2 }, solid: false, power: 0, line: true, group: 'defence' },
   drum: { name: 'Fuel drum', text: 'Shoot it when they stand around it.', w: 1, d: 1, h: 1, hp: 30, cost: { scrap: 3, chem: 2 }, solid: true, power: 0, line: false, group: 'defence' },
   tower: { name: 'Watchtower', text: 'Two guards see further and shoot better from here. You can climb it.', w: 2, d: 2, h: 3.4, hp: 800, cost: { wood: 14, scrap: 4 }, solid: true, power: 0, line: false, group: 'defence' },
   turret: { name: 'Sentry gun', text: 'Shoots by itself as long as it has power.', w: 1, d: 1, h: 1.1, hp: 260, cost: { scrap: 16, parts: 5 }, solid: true, power: -2, line: false, group: 'defence' },
-  lamp: { name: 'Floodlight', text: 'In the dark guards see 17 m. What stands in this light they shoot from far away.', w: 1, d: 1, h: 3.6, hp: 130, cost: { scrap: 5, parts: 2 }, solid: true, power: -1, line: false, group: 'defence' },
+  lamp: { name: 'Floodlight', text: 'Guards shoot far at whatever stands in its light. Without it they see 17 m.', w: 1, d: 1, h: 3.6, hp: 130, cost: { scrap: 5, parts: 2 }, solid: true, power: -1, line: false, group: 'defence' },
   gen: { name: 'Generator', text: 'Power for six floodlights or three sentry guns. Protect it.', w: 2, d: 2, h: 1.3, hp: 320, cost: { scrap: 12, parts: 4 }, solid: true, power: 6, line: false, group: 'base' },
   farm: { name: 'Garden', text: 'Grows food if somebody looks after it for a few hours a day.', w: 4, d: 3, h: 0, hp: 120, cost: { wood: 8 }, solid: false, power: 0, line: false, group: 'base' },
   bunk: { name: 'Bunkhouse', text: 'Beds for four more people.', w: 5, d: 4, h: 3, hp: 700, cost: { wood: 20, scrap: 6 }, solid: true, power: 0, line: false, group: 'base' },
   shop: { name: 'Workshop', text: 'Crafting goes twice as fast. Needed for guns and upgrades.', w: 5, d: 4, h: 3, hp: 700, cost: { wood: 14, scrap: 12 }, solid: true, power: 0, line: false, group: 'base' },
-  armoury: { name: 'Armoury', text: 'Makes ammunition, petrol bombs and clock bombs every evening, by itself and for nothing. Click it to choose the ammunition.', w: 3, d: 3, h: 2.6, hp: 600, cost: { wood: 10, scrap: 10 }, solid: true, power: 0, line: false, group: 'base' },
-  clinic: { name: 'Clinic', text: 'Wounded people heal three times as fast. Packs first-aid kits every evening, for nothing.', w: 4, d: 4, h: 3, hp: 600, cost: { wood: 12, scrap: 6, chem: 6 }, solid: true, power: 0, line: false, group: 'base' },
-  mast: { name: 'Radio mast', text: 'More strangers hear you and come to the gate. At night it tells you early where a horde comes from.', w: 2, d: 2, h: 9, hp: 260, cost: { scrap: 12, parts: 3 }, solid: true, power: 0, line: false, group: 'base' },
+  armoury: { name: 'Armoury', text: 'Free ammunition and bombs every evening. Click it to choose which.', w: 3, d: 3, h: 2.6, hp: 600, cost: { wood: 10, scrap: 10 }, solid: true, power: 0, line: false, group: 'base' },
+  clinic: { name: 'Clinic', text: 'People heal three times as fast. Free first-aid kits every evening.', w: 4, d: 4, h: 3, hp: 600, cost: { wood: 12, scrap: 6, chem: 6 }, solid: true, power: 0, line: false, group: 'base' },
+  mast: { name: 'Radio mast', text: 'Brings more strangers. Tells you early where a horde comes from.', w: 2, d: 2, h: 9, hp: 260, cost: { scrap: 12, parts: 3 }, solid: true, power: 0, line: false, group: 'base' },
 };
 export const BUILD_ORDER: StructKind[] = ['wall', 'steel', 'gate', 'spikes', 'wire', 'drum', 'tower', 'turret', 'lamp', 'gen', 'farm', 'bunk', 'shop', 'armoury', 'clinic', 'mast'];
 export const BASE_BEDS = 5, BUNK_BEDS = 4, FARM_WORKERS = 2;
@@ -103,13 +103,13 @@ export const SITES: Record<PlaceId, { x: number; z: number; yaw: number; models:
 export const PLACE_ORDER: PlaceId[] = ['store', 'timber', 'garage', 'hillfarm', 'chemist', 'police', 'school', 'hospital', 'army'];
 
 export const ROLES: Record<RoleId, { name: string; text: string }> = {
-  soldier: { name: 'Soldier', text: 'Shoots a third better, but only as a guard' },
-  farmer: { name: 'Farmer', text: 'Gardens before anybody else and grows half as much again' },
-  mechanic: { name: 'Mechanic', text: 'Crafts before anybody else and half as fast again' },
-  carpenter: { name: 'Carpenter', text: 'Repairs before anybody else and twice as much' },
+  soldier: { name: 'Soldier', text: 'Shoots a third better as a guard' },
+  farmer: { name: 'Farmer', text: 'Gardens first, grows half as much again' },
+  mechanic: { name: 'Mechanic', text: 'Crafts first, half as fast again' },
+  carpenter: { name: 'Carpenter', text: 'Repairs first, twice as much' },
   scout: { name: 'Scout', text: 'Trips are safer and bring back more' },
-  medic: { name: 'Medic', text: 'Everybody heals faster, and gets up faster at night' },
-  none: { name: 'No trade', text: 'Does what nobody has a trade for' },
+  medic: { name: 'Medic', text: 'Everybody heals and gets up faster' },
+  none: { name: 'No trade', text: 'Does whatever is left' },
 };
 export const TRAITS: Record<TraitId, { name: string; text: string }> = {
   tough: { name: 'Tough', text: '30 more health' }, hungry: { name: 'Always hungry', text: 'Eats for two' }, sharp: { name: 'Sharp eyes', text: 'Shoots further as a guard' },

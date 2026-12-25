@@ -212,23 +212,25 @@ const ecoOver = (a: Struct, b: Struct): boolean => { const [w, d] = ecoSize(b); 
 const ecoFree = (s: GameState, q: Struct): boolean => !s.structs.some(o => o.hp > 0 && Math.abs(o.x - q.x) < 9 && Math.abs(o.y - q.y) < 9 && (o.kind === 'hq' && !o.rot ? ecoHits(q, o.x, o.y, 8, 4) || ecoHits(q, o.x + 4, o.y + 4, 4, 2) : ecoOver(o, q)));
 const ecoRound2 = (q: Struct): number => Math.atan2(q.y - 128, q.x - 128);   // one after another around the post, so that whoever repairs can walk along
 const ecoRank = (q: Struct): number => { const i = ECO_UP.indexOf(q.kind); return i < 0 ? ECO_UP.length + BUILD_ORDER.indexOf(q.kind) : i; };
+/** What it costs to put a fallen piece up again: walls half, rounded up. */
+export const raiseCost = (kind: StructKind): Cost => { const c = STRUCTS[kind].cost; return kind === 'wall' || kind === 'steel' ? Object.fromEntries(Object.entries(c).map(([r, n]) => [r, Math.ceil(n / 2)])) : c; };
 /** Fallen pieces that can stand again with what lies in store, as many as it lasts for: the ground is free. Walls first. */
 export const lostNow = (s: GameState): Struct[] => {
   const have = { ...s.stock }, out: Struct[] = [];
   for (const q of [...(s.lost ?? [])].sort((a, b) => ecoRank(a) - ecoRank(b) || ecoRound2(a) - ecoRound2(b))) {
-    const cost = STRUCTS[q.kind].cost;
+    const cost = raiseCost(q.kind);
     if (ECO_RES.some(r => have[r] < (cost[r] ?? 0)) || !ecoFree(s, q) || out.some(o => ecoOver(o, q))) continue;
     for (const r of ECO_RES) have[r] -= cost[r] ?? 0;
     out.push(q);
   }
   return out;
 };
-const ecoUp = (s: GameState): Struct | null => { let best: Struct | null = null; for (const q of s.lost ?? []) if ((!best || ecoRank(q) < ecoRank(best) || (ecoRank(q) === ecoRank(best) && ecoRound2(q) < ecoRound2(best))) && canPay(s, STRUCTS[q.kind].cost) && ecoFree(s, q)) best = q; return best; };   // the first of them, asked for many times a second
+const ecoUp = (s: GameState): Struct | null => { let best: Struct | null = null; for (const q of s.lost ?? []) if ((!best || ecoRank(q) < ecoRank(best) || (ecoRank(q) === ecoRank(best) && ecoRound2(q) < ecoRound2(best))) && canPay(s, raiseCost(q.kind)) && ecoFree(s, q)) best = q; return best; };   // the first of them, asked for many times a second
 // What is missing for the pieces that stay on the ground
 const ecoShort = (s: GameState, of = 0): string | null => {   // of = in the morning, right after "7 fallen pieces."
   const up = lostNow(s), rest = (s.lost ?? []).filter(q => !up.includes(q) && ecoFree(s, q)), have = { ...s.stock };
-  for (const q of up) for (const r of ECO_RES) have[r] -= STRUCTS[q.kind].cost[r] ?? 0;
-  const no = ECO_RES.filter(r => rest.some(q => (STRUCTS[q.kind].cost[r] ?? 0) > have[r]));
+  for (const q of up) for (const r of ECO_RES) have[r] -= raiseCost(q.kind)[r] ?? 0;
+  const no = ECO_RES.filter(r => rest.some(q => (raiseCost(q.kind)[r] ?? 0) > have[r]));
   const steel = no.length === 1 && no[0] === 'wood' && rest.some(q => q.kind === 'wall') && have.scrap >= 12 ? ' Steel walls need no wood.' : '';
   return no.length ? 'Not enough ' + ecoList(no.map(r => ecoLow(RES_NAMES[r]))) + ' for ' + (of ? rest.length < of ? rest.length + ' of them.' : of > 1 ? 'any of them.' : 'it.' : rest.length > 1 ? rest.length + ' fallen pieces.' : 'one fallen piece.') + steel : null;
 };
@@ -401,7 +403,7 @@ export function setScouts(s: GameState, plan: ScoutPlan): void {
 }
 const ecoGoal = (s: GameState): Record<ResId, number> => {   // so much of everything one would like to have
   const goal = { wood: 40, scrap: 45, food: 3 * eatPerDay(s), chem: 14, parts: 10 };
-  for (const q of s.lost ?? []) for (const r of ECO_RES) goal[r] += STRUCTS[q.kind].cost[r] ?? 0;
+  for (const q of s.lost ?? []) for (const r of ECO_RES) goal[r] += raiseCost(q.kind)[r] ?? 0;
   return goal;
 };
 const ecoNeed = (s: GameState): Record<ResId, number> => {   // what one more of each is worth today. Something is always wanted, only food can be enough
@@ -592,7 +594,7 @@ const ecoWork = (s: GameState, dt: number): void => {   // says nothing itself: 
     if (q) {
       const add = Math.min(hours, ECO_RAISE - x.raise); x.raise += add; hours -= add;
       if (x.raise < ECO_RAISE - ECO_EPS) break;
-      x.raise = 0; pay(s, STRUCTS[q.kind].cost); forget(s, q.id); s.structs.push({ ...q, hp: STRUCTS[q.kind].hp });
+      x.raise = 0; pay(s, raiseCost(q.kind)); forget(s, q.id); s.structs.push({ ...q, hp: STRUCTS[q.kind].hp });
       continue;
     }
     const b = ecoMend(s);

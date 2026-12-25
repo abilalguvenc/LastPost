@@ -149,7 +149,7 @@ function scouts() {
 
 // ---- Promise 3: nothing comes out of nothing ----
 // Everything there is: what lies in store, what stands, what is paid on the bench, and the levels a fallen piece keeps.
-const holding = s => { const sum = { ...s.stock }, add = (c, k = 1) => { for (const r of RES) sum[r] += (c[r] ?? 0) * k; }; for (const b of s.structs) add(E.refund(b)); for (const b of s.lost ?? []) { add(E.refund(b)); add(STRUCTS[b.kind].cost, -1); } for (const q of s.queue) add(RECIPES[q.recipe].cost); return sum; };
+const holding = s => { const sum = { ...s.stock }, add = (c, k = 1) => { for (const r of RES) sum[r] += (c[r] ?? 0) * k; }; for (const b of s.structs) add(E.refund(b)); for (const b of s.lost ?? []) { add(E.refund(b)); add(E.raiseCost(b.kind), -1); } for (const q of s.queue) add(RECIPES[q.recipe].cost); return sum; };
 function nothingFromNothing() {
   let up = 0, better = 0;
   for (let i = 0; i < 400; i++) {
@@ -183,8 +183,8 @@ function fallenPieces() {
     s.stock = poor ? { wood: 7, scrap: 9, food: 40, chem: 0, parts: 0 } : { wood: 300, scrap: 300, food: 40, chem: 300, parts: 300 }; s.phase = 'night'; E.startDay(s, night(s, { wallsLost: gone.length }));
     const start = { ...s.stock }, n = E.lostNow(s).length, order = [], known = new Set(s.structs.map(b => b.id));
     while (s.hour < 19) { E.tickDay(s, 0.05); for (const b of s.structs) if (!known.has(b.id)) { known.add(b.id); order.push(b); } check(s); }
-    const paid = {}; for (const b of order) for (const [k, v] of Object.entries(STRUCTS[b.kind].cost)) paid[k] = (paid[k] ?? 0) + v;
-    for (const k of RES) if (k !== 'food') assert.equal(start[k] - s.stock[k], paid[k] ?? 0, 'not the normal price');
+    const paid = {}; for (const b of order) for (const [k, v] of Object.entries(E.raiseCost(b.kind))) paid[k] = (paid[k] ?? 0) + v;
+    for (const k of RES) if (k !== 'food') assert.equal(start[k] - s.stock[k], paid[k] ?? 0, 'not the price for putting it up again');
     for (const b of order) { const old = gone.find(q => q.id === b.id); assert(old && old.kind === b.kind && old.x === b.x && old.y === b.y && old.rot === b.rot && old.lvl === b.lvl, 'something else came back'); }
     assert.equal(order.length + s.lost.length, gone.length, 'a piece got lost or came twice'); const wall = order.map(b => b.kind === 'wall' || b.kind === 'steel'); if (wall.includes(true) && wall.includes(false)) assert(wall.lastIndexOf(true) < wall.indexOf(false), 'walls do not come first');
     if (!poor) assert.equal(order.length, gone.length, 'not everything came back'); else assert(order.length >= Math.min(n, 1) && E.lostNow(s).length === 0, 'something could still be put up');
@@ -552,7 +552,7 @@ step('odd calls, bad saves, small promises', oddCalls);
 step('who does what: the trade first, then others, then rest', whoDoesWhat);
 step('the scout team goes by itself, together, by day, within the limit', scouts);
 step('nothing comes out of nothing, taking down gives back what was paid', nothingFromNothing);
-step('what fell comes back once, for the normal price, walls first, on free ground', fallenPieces);
+step('what fell comes back once, walls for half, walls first, on free ground', fallenPieces);
 step('the armoury makes what it promised', armoury);
 step('any size of step and any moment of saving give the same future', anyStep);
 step('old saves', oldSaves);

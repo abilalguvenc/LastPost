@@ -11,6 +11,7 @@ const world = (x, z) => g.ev('const p = LASTPOST.R.project([' + x + ', 0, ' + z 
 try {
   await g.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true }); await g.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await g.send('Page.reload');
   await g.wait(1500); await g.until('window.LASTPOST && LASTPOST.mode === "menu"', 60000); await g.wait(1200); ok('it knows the fingers from the start', await L('L.touch.on')); await shot('1menu');
+  await shot('0name'); await L('L.act.set({ name: "Sam" })'); await g.wait(200); 
   const room = await g.ev('return [...document.querySelectorAll(".ui-poster nav button")].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.height), r.bottom <= innerHeight] })'); ok('the whole menu is on the screen, big enough for a finger', room.every(r => r[0] >= 28 && r[1]), room);
   await text('Settings'); await shot('1settings'); await text('Controls'); await shot('1controls'); await text('New game'); await shot('1new'); await text('Easy'); await g.until('LASTPOST.mode === "day" && !LASTPOST.busy', 20000); await g.wait(1500); await L('L.day.speed(0)'); await g.wait(400); await shot('2day');
   // ---- the day

@@ -123,18 +123,14 @@ Up to four players, one post. You build together by day and fight together by ni
 
 On the website it takes one click:
 
-- **New game** and **Continue** ask who can join: everybody, friends only or nobody. You can change it at any time in the Esc menu.
-- **Play together** shows all open lobbies. Press **Join** and you are in.
+- **New game** and **Continue** ask who can join: public, friends only or solo. You can change it at any time in the Esc menu, under Who can join.
+- **Join game** shows all open lobbies. Press **Join** and you are in.
+- **Open a lobby** there, or in the Esc menu, and send friends the link.
 - **Shift and Tab** open the overlay of [games.bilalguvenc.com](https://games.bilalguvenc.com) over the game: your friends, invitations, lobbies and achievements. Lobbies for everybody need no account, friends do.
 
-Without a lobby, or with the file on your own disk, you send each other a code:
+The file on your own disk is for playing alone. Everybody needs the same version of the game. The number stands beside the name in the bar of games.bilalguvenc.com, and in the credits.
 
-1. Everybody starts the same version of the game. The number is on the start screen.
-2. One clicks **Play together**, then **Invite a friend**, and sends the code in any chat.
-3. The other clicks **Play together**, then **Join a friend**, pastes the code and sends the answer back.
-4. The first one pastes the answer and clicks **Connect**.
-
-The two PCs talk to each other directly. To find the way, the browser asks a public address server of Google or Cloudflare. Nothing of the game goes through it. The saved game stays with the one who invited. The code contains your internet address, so send it only to people you know. Some routers and most VPNs do not allow a direct line. The game then says "No contact". Switch the VPN off and try again.
+The PCs talk to each other directly. To find the way, the browser asks a public address server of Google or Cloudflare. Nothing of the game goes through it. The saved game stays with the one who opened the lobby. Some routers and most VPNs do not allow a direct line. The game then says "No contact". Switch the VPN off and try again.
 
 ## Start
 
@@ -145,7 +141,7 @@ The two PCs talk to each other directly. To find the way, the browser asks a pub
 
 There is nothing to install and no account. The game saves itself. It needs no internet, except to play with a friend or to write to me.
 
-Something is broken, or you wish for something? Press Shift+8, or Feedback in the menu. When you press Send, and never by itself, the form sends your words, a picture of the game and a few facts (version, night, weapon, graphics card, frame rate) to [EasyQA](https://easyqa.io), where I read them. It shows you all of it first. Only if you switch on **Play notes** in the settings does the game also send numbers for balancing: the night, what killed the post, what was built, the frame rate.
+Something is broken, or you wish for something? Press Shift+8, or Feedback in the menu. When you press Send, and never by itself, the form sends your words, a picture of the game and a few facts (version, night, weapon, graphics card, frame rate) to [EasyQA](https://easyqa.io), where I read them. You see the picture before, and can leave it out or send it without the UI. Only if you switch on **Play notes** in the settings does the game also send numbers for balancing: the night, what killed the post, what was built, the frame rate.
 
 ## Controls
 

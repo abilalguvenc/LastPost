@@ -1,8 +1,25 @@
 # Changelog
 
-The number is on the start screen. Everybody who plays together needs the same one.
+The number is in the credits, and on the website beside the name of the game. Everybody who plays together needs the same one.
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
+
+## 0.7.8, 25 December 2026
+
+New:
+
+- **A new logo**, the Lit Door, and a new icon for the browser tab.
+- **A guest gives a name first.** If you are signed in, the game takes the name of your account.
+- **The night shows how much time is left** in minutes and seconds.
+- **The picture in the feedback can show the UI.** A switch takes it away.
+
+Changed:
+
+- **Much less text** on the title page, in the menus and in the game. Controls are in the settings now.
+- **Play together is called Join game.** The codes to copy by hand are gone. Whoever runs a game changes in the pause menu who can join.
+- **The pause menu** looks like the title page and keeps its height. Feedback is one of its pages.
+- **Feedback is about four things:** bug, request, review, other.
+- **A steel wall costs 1 scrap, a wooden one 2 wood.** Putting a broken wall up again in the morning costs half, and at least 1. Taking it down gives the full price back.
 
 ## 0.7.7, 25 December 2026
 
