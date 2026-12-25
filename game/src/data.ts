@@ -121,4 +121,14 @@ export const START: Record<Difficulty, { stock: Record<'wood' | 'scrap' | 'food'
   normal: { stock: { wood: 50, scrap: 26, food: 14, chem: 8, parts: 7 }, people: 4, crowd: 1 },
   hard: { stock: { wood: 34, scrap: 16, food: 9, chem: 5, parts: 4 }, people: 3, crowd: 1.3 },
 };
-export const NAMES = ['Ada', 'Bram', 'Celia', 'Dov', 'Edda', 'Felix', 'Greta', 'Hollis', 'Ines', 'Jonah', 'Kaya', 'Lorne', 'Mabel', 'Niko', 'Odette', 'Pavel', 'Quinn', 'Rosa', 'Sully', 'Tilda', 'Umar', 'Vera', 'Wendell', 'Yara', 'Zeno', 'Agnes', 'Boris', 'Cleo', 'Dunya', 'Emil', 'Fern', 'Gus', 'Hana', 'Ivo', 'Judit', 'Kit', 'Leif', 'Marta', 'Nell', 'Otis', 'Petra', 'Rafe', 'Signe', 'Tomas', 'Ulla', 'Viggo', 'Willa', 'Xenia', 'Yusuf', 'Zelda'];
+// What the people in the game are called. The name of a player never goes in here, that is something else. Plain letters, seven at most, or the cards get too narrow
+export const NAMES = [
+  'Ada', 'Agnes', 'Alma', 'Anton', 'Arlo', 'Astrid', 'Beata', 'Birgit', 'Boris', 'Bram', 'Bruno', 'Celia', 'Clara', 'Cleo', 'Conrad',
+  'Cyril', 'Daria', 'Dennis', 'Dora', 'Dov', 'Dunya', 'Edda', 'Edith', 'Elias', 'Emil', 'Enid', 'Ezra', 'Farid', 'Felix', 'Fern',
+  'Flora', 'Floyd', 'Gerda', 'Gideon', 'Greta', 'Gus', 'Gwen', 'Hana', 'Harold', 'Hedda', 'Hollis', 'Hugo', 'Ida', 'Igor', 'Ines',
+  'Iris', 'Ivo', 'Jasper', 'Joan', 'Jonah', 'Judit', 'Juno', 'Karim', 'Kaya', 'Keith', 'Kit', 'Kurt', 'Lars', 'Leif', 'Lena',
+  'Lorne', 'Lotte', 'Luka', 'Mabel', 'Magda', 'Malik', 'Marta', 'Mina', 'Morris', 'Nadia', 'Nell', 'Niko', 'Nils', 'Nora', 'Odette',
+  'Olaf', 'Olga', 'Omar', 'Otis', 'Paula', 'Pavel', 'Percy', 'Petra', 'Pia', 'Quinn', 'Rafe', 'Ralph', 'Ramona', 'Rosa', 'Runa',
+  'Ruth', 'Selma', 'Signe', 'Silas', 'Sully', 'Sven', 'Tariq', 'Thea', 'Tilda', 'Tobias', 'Tomas', 'Ulla', 'Umar', 'Ursula', 'Vera',
+  'Victor', 'Viggo', 'Vilma', 'Walter', 'Wanda', 'Wendell', 'Willa', 'Xenia', 'Yara', 'Yusuf', 'Yvonne', 'Zelda', 'Zeno', 'Zora', 'Zygmunt',
+];

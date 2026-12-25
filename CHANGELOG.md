@@ -4,6 +4,16 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.14, 25 December 2026
+
+Changed:
+
+- **120 names for the people in the game** instead of 50.
+
+Repaired:
+
+- **Your name and the name of the person you play are two things.** A new game no longer calls that person what you are called. In a saved game they get a name of their own when you continue.
+
 ## 0.7.13, 25 December 2026
 
 Changed:

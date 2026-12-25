@@ -131,8 +131,8 @@ const ecoFreeName = (s: GameState): string => {
 };
 /** A name somebody typed or sent: one line, no odd signs, not too long. */
 export const plainName = (t: unknown): string => typeof t === 'string' ? [...t.replace(/[^\p{L}\p{M}\p{N} .'_-]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim() : '';
-/** The person you play gets your name. Somebody else who has it already gets another one. */
-export function nameYou(s: GameState, name: string): void { const p = s.people.find(q => q.id === s.you), n = plainName(name); if (!p || !n) return; p.name = n; for (const q of s.people) if (q !== p && q.name === n) q.name = ecoFreeName(s); }
+/** Is this a name from the list? Up to 0.7.13 the person you played was given the name of the player. */
+const ecoListed = (name: string): boolean => NAMES.includes(name) || /^Ada [0-9]+$/.test(name);
 /** A new stranger with a free name and id. The night can use it for people who are saved. */
 export function ecoPerson(s: GameState): Person {
   const roles: RoleId[] = ['soldier', 'farmer', 'mechanic', 'carpenter', 'scout', 'medic', 'none', 'none'];
@@ -816,6 +816,7 @@ export function load(text: string): GameState | null {
     if (g.people.length && !ecoFind(g, g.you)) return null;
     g.nextId = [...ids, ...g.trips.map(t => t.id), ...g.structs.map(b => b.id)].reduce((n, id) => Math.max(n, id + 1), g.nextId);   // never the same id twice
     for (const p of [...g.people, ...g.visitors]) p.hp = Math.max(1, p.hp);
+    for (const p of g.people) if (!ecoListed(p.name)) p.name = ecoFreeName(g);
     for (const b of g.structs) if (!LEVELS[b.kind] || !ecoInt(b.lvl, 1, 3)) delete b.lvl;
     if (!ecoArr(s.lost, b => ecoInt(b.id) && ecoKey(b.kind, STRUCTS) && b.kind !== 'hq' && ecoNum(b.x, -1e4, 1e4) && ecoNum(b.y, -1e4, 1e4) && ecoInt(b.rot, 0, 3))) delete g.lost;
     for (const b of g.lost ?? []) if (!LEVELS[b.kind] || !ecoInt(b.lvl, 1, 3)) delete b.lvl;

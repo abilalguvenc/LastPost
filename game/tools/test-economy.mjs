@@ -382,6 +382,9 @@ function oddCalls() {
   { let died = 0; for (let i = 0; i < 200; i++) { const g = quiet(E.newGame(i, 'normal')); g.people[0].hp = 40; g.people[1].hp = 40; E.sendTrip(g, 'army', [1, 2]); const ev = events(E.tickDay(g, 12)); check(g); if (g.fallen.some(f => f.name === ev.find(e => e.kind === 'lost')?.text.split(' ')[0]) && g.you !== 1) { died++; assert(ev.some(e => e.text.startsWith('You carry on as '))); } } assert(died > 20); }
   // Same seed, same game
   assert.equal(E.save(E.newGame(77, 'hard')), E.save(E.newGame(77, 'hard')));
+  // people are called what the list says, and a save in which somebody still has the name of the player is put right
+  assert(NAMES.length >= 100 && new Set(NAMES).size === NAMES.length && NAMES.every(n => /^[A-Z][a-z]{1,6}$/.test(n)), 'the list of names');
+  for (let i = 0; i < 60; i++) { const g = E.newGame(i, DIFFS[i % 3]); assert(g.people.every(p => NAMES.includes(p.name))); const own = g.people.map(p => p.name); g.people[0].name = 'player_one 7'; const text = E.save(g), l = E.load(text); check(l); assert(NAMES.includes(l.people[0].name) && !own.slice(1).includes(l.people[0].name)); assert.deepEqual(l.people.slice(1).map(p => p.name), own.slice(1)); assert.equal(E.save(l), E.save(E.load(text))); assert.equal(E.save(E.load(E.save(l))), E.save(l)); }
 }
 
 // ---- Thousands of senseless calls in a senseless order ----
