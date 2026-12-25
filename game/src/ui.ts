@@ -93,6 +93,7 @@ const uiIcons: Record<string, string[]> = {
   turn: ['M12 2.500a9.500 9.500 0 108.800 13l-3-1.100A6.300 6.300 0 1112 5.700V9.500l7-5.500L12-1z'],
   check: ['M1.500 13l3.300-3.300 4.700 4.500L19.300 3.500l3.200 3L9.700 20.500z'],
   pin: ['M12 0a8 8 0 00-8 8c0 6 8 16 8 16s8-10 8-16a8 8 0 00-8-8zM12 5a3.200 3.200 0 110 6.400 3.200 3.200 0 010-6.400z'], shield: ['M12 1l9.500 3v7.500c0 6-4 9.500-9.500 11.500-5.500-2-9.500-5.500-9.500-11.500V4z'],
+  push: ['M3.500 7h3.200v7H3.500zM7.500 3h3.300v11H7.500zM11.600 1.500h3.300V14h-3.300zM15.700 3.500h3.200V14h-3.200z', 'M3.500 13h15.400l2-3.500 2.800 1.500-3.200 7.500-3.500 5H8L3.500 18z'],
   arrow: ['M12 1l10 13h-6.500v9h-7v-9H2z'], tri: ['M12 3l11 18H1z'], warn: ['M12 1.500L23.500 22H.5zM10.700 8.500v7h2.600v-7zM10.700 17v2.500h2.600V17z'],
   pause: ['M4 3h5.500v18H4zM14.500 3H20v18h-5.500z'], play: ['M5 2l16 10L5 22z'], fast: ['M0 4l8 8-8 8zM8 4l8 8-8 8zM16 4l8 8-8 8z'],
   aim: ['M10.800 0h2.400v8h-2.400zM10.800 16h2.400v8h-2.400zM0 10.800h8v2.400H0zM16 10.800h8v2.400h-8z', uiDisc(12, 12, 9.500) + uiDisc(12, 12, 7.200)], mouse: ['M11 1v9.500H4V8c0-4 3-7 7-7zM13 1c4 0 7 3 7 7v2.500h-7zM4 12.500h16V15c0 5-3.500 8-8 8s-8-3-8-8z'],
@@ -124,7 +125,7 @@ export const uiTx = (e: Element, v: string | number): void => { if (uiNew(e, 't'
 export const uiCl = (e: Element, cls: string, on: boolean): void => { if (uiNew(e, cls, on)) e.classList.toggle('ui-' + cls, on); };
 const uiSt = (e: HTMLElement | SVGElement, prop: string, v: string): void => { if (uiNew(e, prop, v)) e.style.setProperty(prop, v); };
 export const uiSh = (e: HTMLElement | SVGElement, on: boolean): void => uiSt(e, 'display', on ? '' : 'none');
-const uiUse = (s: SVGSVGElement, name: string): void => { if (uiNew(s, 'use', name)) { (s.firstChild as Element).setAttribute('href', '#ui-i-' + name); s.classList.toggle('ui-icw', !!uiWide[name]); } };
+export const uiUse = (s: SVGSVGElement, name: string): void => { if (uiNew(s, 'use', name)) { (s.firstChild as Element).setAttribute('href', '#ui-i-' + name); s.classList.toggle('ui-icw', !!uiWide[name]); } };
 const uiOff = (b: HTMLButtonElement, off: boolean): void => { if (uiNew(b, 'off', off)) b.disabled = off; };
 // Keeps one element per key: nothing that is still there is ever built again or moved without need.
 const uiList = <T,>(box: HTMLElement, items: T[], key: (t: T) => string | number, make: (t: T) => HTMLElement, update: (e: HTMLElement, t: T, i: number) => void): void => {

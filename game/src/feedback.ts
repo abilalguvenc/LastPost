@@ -13,6 +13,7 @@ type FbFacts = Record<string, string | number | boolean>;
 export interface FbGame {
   stop(): boolean;                             // the form opens: the game stands still as for the menu. false = not at this moment
   go(stay: boolean): void;                     // and it goes on, if the form was what stopped it. stay = the player went on to something else in the pause menu
+  who(): { id: string; name: string } | null;  // the account on games.bilalguvenc.com. null = a guest, who stays without a name
   facts(): FbFacts;                            // where the player is right now. Goes with every message
   sound(name: 'click' | 'paper' | 'stamp' | 'deny'): void;
   say(text: string, kind: 'info' | 'good' | 'bad'): void;
@@ -51,7 +52,7 @@ const fbCss = `
 
 export function createFeedback(version: string, build: string, canvas: HTMLCanvasElement): FbForm | null {
   if (!FEEDBACK_KEY) return null;
-  let game: FbGame = { stop: () => true, go: () => {}, facts: () => ({ screen: 'the game did not start' }), sound: () => {}, say: () => {}, placed: () => {}, busy: false };
+  let game: FbGame = { stop: () => true, go: () => {}, who: () => null, facts: () => ({ screen: 'the game did not start' }), sound: () => {}, say: () => {}, placed: () => {}, busy: false };
   const qa: Line = EasyQA.init({ key: FEEDBACK_KEY, endpoint: FEEDBACK_ADDRESS, game: 'LastPost', build: { version, changelist: build, engine: 'Last Post' }, connect: 'send', consent: 'game', hotkey: null, errors: false, clip: false, canvas: () => canvas, locale: 'en', context: () => ({ ...game.facts() }) });
 
   // kind, bad, withPic and the words stay until the message is out, also when the form is closed. They are only in the memory of this page
@@ -77,7 +78,7 @@ export function createFeedback(version: string, build: string, canvas: HTMLCanva
     const show = (): void => {
       const k = FB_KINDS.find(q => q.id === kind), shot = cap ? cap.screenshot : null; kinds.set(kind); levels.set(bad); uiSh(levelR, !!k?.bad); words.placeholder = k ? k.hint : FB_HINT; words.readOnly = sending; uiSh(brokeT, !!trouble); uiTx(brokeT, trouble ? 'The game broke. ' + fbText(trouble).slice(0, 160) : '');
       if (shot && img.getAttribute('src') !== shot.url) img.setAttribute('src', shot.url); uiSh(img, !!shot); uiTx(picT, taking ? 'One moment' : !shot ? 'There is no picture of this moment.' : withPic ? '' : 'Stays here'); uiCl(pic, 'fbout', !withPic); pic.disabled = !shot; uiCl(tick, 'sel', withPic); uiCl(tickUi, 'sel', withUi); uiSh(tick, !!shot || !!taking); uiSh(tickUi, !!shot && !!full && withPic); uiSh(again, !!shot && draft() && !blind); tick.disabled = tickUi.disabled = again.disabled = sending;
-      uiSh(wait, sending); uiSh(hint, !sending && !err.textContent); send.disabled = sending || !!taking;
+      const me = game.who(); uiTx(hint, 'Nothing leaves this computer before you press Send.' + (me ? ' Your username goes with it: ' + me.name + '.' : '')); uiSh(wait, sending); uiSh(hint, !sending && !err.textContent); send.disabled = sending || !!taking;
     };
     const finish = (r: SendResult): void => {
       const ok = r.state === 'sent'; uiSh(stamp, ok); uiTx(num, ok && r.displayId ? 'Number ' + r.displayId : ''); uiTx(endH, ok ? 'We read you, loud and clear.' : r.state === 'queued' ? 'The line is dead right now.' : 'It did not go out.');
@@ -111,8 +112,10 @@ export function createFeedback(version: string, build: string, canvas: HTMLCanva
     const f = form, c = cap; if (!f || !c || sending || taking) return; const text = f.words.value.trim(), e = trouble, k = FB_KINDS.find(q => q.id === kind);
     if (!text && !e) { game.sound('deny'); uiTx(f.err, 'Write a few words first.'); f.show(); f.words.focus({ preventScroll: true }); setTimeout(() => { uiTx(f.err, ''); f.show(); }, 4000); return; }
     sending = true; uiTx(f.err, ''); game.sound('click'); f.show();
-    const r = await qa.send(c, { description: text || 'The game broke. No words from the player.', tags: [kind || (e ? 'bug' : 'other')], severity: k?.bad ? bad || null : null, contact: f.who.value.trim(), includeScreenshot: withPic, ...(e ? { title: fbText(e).slice(0, 200) } : {}), fields: { ...(k ? { about: k.name } : {}), ...(e ? { error: fbText(e).slice(0, 1000), where: String((e as Error).stack || '').replace(/\bfile:\S*\//g, '').slice(0, 1000) } : {}) } });
-    sending = false; sent = r.state !== 'rejected'; if (sent) { f.words.value = ''; kind = bad = ''; trouble = null; withPic = withUi = true; drop(); } f.show(); if (on) { f.finish(r); return; }
+    // only while the message goes out: the play notes stay without a name
+    const me = game.who(), how = f.who.value.trim(), both = me && how ? me.name + ', ' + how : how; qa.setPlayer(me ? { id: me.id, displayName: me.name } : null);
+    const r = await qa.send(c, { description: text || 'The game broke. No words from the player.', tags: [kind || (e ? 'bug' : 'other')], severity: k?.bad ? bad || null : null, contact: both.length > 64 ? how : both, includeScreenshot: withPic, ...(e ? { title: fbText(e).slice(0, 200) } : {}), fields: { ...(k ? { about: k.name } : {}), ...(e ? { error: fbText(e).slice(0, 1000), where: String((e as Error).stack || '').replace(/\bfile:\S*\//g, '').slice(0, 1000) } : {}) } });
+    qa.setPlayer(null); sending = false; sent = r.state !== 'rejected'; if (sent) { f.words.value = ''; kind = bad = ''; trouble = null; withPic = withUi = true; drop(); } f.show(); if (on) { f.finish(r); return; }
     game.say(r.state === 'sent' ? 'Your message has arrived. Thank you.' : r.state === 'queued' ? 'The line is dead. Your message goes out later.' : 'Your message did not go out. Shift+8 opens it again.', r.state === 'rejected' ? 'bad' : 'info'); sent = false;
   }
   const open = (): void => {

@@ -141,7 +141,7 @@ The PCs talk to each other directly. To find the way, the browser asks a public 
 
 There is nothing to install and no account. The game saves itself. It needs no internet, except to play with a friend or to write to me.
 
-Something is broken, or you wish for something? Press Shift+8, or Feedback in the menu. When you press Send, and never by itself, the form sends your words, a picture of the game and a few facts (version, night, weapon, graphics card, frame rate) to [EasyQA](https://easyqa.io), where I read them. You see the picture before, and can leave it out or send it without the UI. Only if you switch on **Play notes** in the settings does the game also send numbers for balancing: the night, what killed the post, what was built, the frame rate.
+Something is broken, or you wish for something? Press Shift+8, or Feedback in the menu. When you press Send, and never by itself, the form sends your words, a picture of the game and a few facts (version, night, weapon, graphics card, frame rate) to [EasyQA](https://easyqa.io), where I read them. You see the picture before, and can leave it out or send it without the UI. If you are signed in on games.bilalguvenc.com, your username and the number of your account go with it, so I know who wrote. Without an account it comes without a name, unless you write one down. Only if you switch on **Play notes** in the settings does the game also send numbers for balancing: the night, what killed the post, what was built, the frame rate.
 
 ## Controls
 
@@ -213,7 +213,7 @@ On Android the game fills the screen by itself. Safari on the iPhone does not al
 | **Night, right thumb** | Look around |
 | **Fire**, right or left | Shoot, throw, use. Keep the finger on it and move it to aim |
 | **Aim, Reload, Shove, Jump** | One tap each. Aim stays on until the next tap |
-| **Use** | Comes when there is something to do: hold to repair or to help somebody up, tap to climb |
+| **The amber button** | Comes when there is something to do and says what: hold to repair or to help somebody up, tap to climb |
 | **Guns and bombs, at the bottom** | Tap one to take it |
 | **Orders** | Opens the wheel. Tap an order, or the middle to close it |
 | **Menu** | Stops the game. **Feedback** is in there |

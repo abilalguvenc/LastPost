@@ -4,6 +4,16 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.11, 25 December 2026
+
+New:
+
+- **Feedback knows who wrote it.** Signed in on games.bilalguvenc.com, your username goes with your message. The form says so before you send. Guests stay without a name.
+
+Changed:
+
+- **On a phone the amber button says what it does**: Repair, Rebuild, Help, Climb. Before it always said Use. Shove has a new icon, an open hand.
+
 ## 0.7.10, 25 December 2026
 
 New:

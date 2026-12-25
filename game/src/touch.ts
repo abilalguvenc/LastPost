@@ -1,7 +1,7 @@
 // Playing with fingers. Everything here ends in the same keys and the same mouse the rest of the game listens to, only the stick and the two-finger grip are new.
 import { clamp } from './math.ts';
 import { tapState } from './taps.ts';
-import { uiBtn, uiCl, uiEl, uiIcon, uiLook, uiSh } from './ui.ts';
+import { uiBtn, uiCl, uiEl, uiIcon, uiLook, uiSh, uiTx, uiUse } from './ui.ts';
 import type { Hud } from './types.ts';
 
 export interface TouchGame {
@@ -15,6 +15,8 @@ export interface Touch {
   readonly on: boolean; readonly stick: { x: number; z: number } | null; readonly at: { x: number; y: number } | null; readonly grab: boolean; readonly twist: number;
   step(dt: number): void; after(): void; hud(h: Hud): void; wide(): void; clear(): void;
 }
+// the button that does what stands in the prompt: its beginning, the word on the button, the icon
+const TCH_DO: [string, string, string][] = [['Help', 'Help', 'medic'], ['Repair', 'Repair', 'repair'], ['Rebuild', 'Rebuild', 'repair'], ['Climb down', 'Down', 'arrow'], ['Climb', 'Climb', 'arrow'], ['Tap fast', 'Push', 'push']];
 const TCH_R = 46, TCH_LOOK = 2.5, TCH_AGAIN = 0.2;   // the stick, how far the view turns for a finger, and how fast a held trigger pulls a pistol
 
 const tchCss = `
@@ -30,7 +32,7 @@ const tchCss = `
 .ui-tkb>span{display:none}.ui-tknew .ui-tkb>span{display:block}.ui-tknew .ui-tkb .ui-ic{width:17k;height:17k}
 .ui-tkfire{right:64k;bottom:56k;width:80k;height:80k}.ui-tkfire .ui-ic,.ui-tknew .ui-tkfire .ui-ic{width:32k;height:32k}.ui-tkfire:before{background:rgba(18,22,28,.5)}
 .ui-tkaim{right:12k;bottom:124k;width:56k;height:56k}.ui-tkjump{right:11k;bottom:35k}.ui-tkload{right:66k;bottom:3k;width:54k;height:54k}.ui-tkpush{right:146k;bottom:37k;width:50k;height:50k}.ui-tkfir2{left:14k;bottom:124k;width:56k;height:56k}.ui-tkfir2>span{display:none!important}
-.ui-tk .ui-tkuse{right:142k;bottom:104k;width:72k;height:44k;color:var(--ink);font-size:15px}.ui-tkuse>span{display:block}.ui-tkuse:before{background:var(--amber);clip-path:none}.ui-tkuse:after{display:none}
+.ui-tk .ui-tkuse{right:142k;bottom:104k;width:72k;height:44k;color:var(--ink);font-size:14px}.ui-tk .ui-tkuse>span{display:block}.ui-tk .ui-tkuse .ui-ic{width:18k;height:18k;opacity:1}.ui-tkuse.ui-tkdown .ui-ic{transform:rotate(180deg)}.ui-tkuse:before{background:var(--amber);clip-path:none}.ui-tkuse:after{display:none}
 .ui-tkrow{position:absolute;left:50%;top:4px;transform:translateX(-50%);display:flex;gap:0}.ui-tkrow .ui-tkb{position:relative;width:42k;height:42k}.ui-tkrow .ui-tkb .ui-ic{width:16k!important;height:16k!important}.ui-tkrow .ui-tkb>span{display:none}
 .ui-tkcro .ui-ic{transform:rotate(180deg)}
 .ui-tkday .ui-tkrow{left:auto;right:calc(326u + 20px);top:calc(62u + 8px);transform:none;flex-direction:column}
@@ -77,8 +79,8 @@ export function createTouch(G: TouchGame): Touch {
   const but = (key: string, cls: string, icon: string, text: string): HTMLElement => { const e = uiEl('div.tkb' + (cls ? '.' + cls : ''), icon ? uiIcon(icon) : null, text ? uiEl('span', text) : null); e.dataset.tk = key; return e; };
   const make = (): NonNullable<typeof all> => {
     if (all) return all; const css = document.createElement('style'); css.textContent = uiLook(tchCss).replace(/(?<![\w.])(\d+)k\b/g, 'calc(var(--k)*$1px)'); G.frame.append(css);
-    const knob = uiEl('i'), st = uiEl('div.tkst', knob), use = but('KeyE', 'tkuse', '', 'Use'), aim = but('aim', 'tkaim', 'aim', 'Aim'), load = but('KeyR', 'tkload', 'mags', 'Reload'), mates = (): HTMLElement[] => [but('talk', '', 'radio', 'Talk'), but('KeyT', '', 'copy', 'Write'), but('Tab', '', 'crowd', 'Players')], m1 = mates(), m2 = mates();
-    const night = uiEl('div.tk', st, but('fire', 'tkfire', 'light', 'Fire'), but('fire', 'tkfir2', 'light', ''), aim, but('Space', 'tkjump', 'arrow', 'Jump'), load, but('KeyX', 'tkpush', 'crowd', 'Shove'), use, uiEl('div.tkrow', but('pause', '', 'pause', 'Menu'), but('KeyC', '', 'shield', 'Orders'), but('KeyF', '', 'lamp', 'Torch'), but('KeyZ', 'tkcro', 'arrow', 'Crouch'), ...m1));
+    const knob = uiEl('i'), st = uiEl('div.tkst', knob), use = but('KeyE', 'tkuse', 'repair', 'Repair'), aim = but('aim', 'tkaim', 'aim', 'Aim'), load = but('KeyR', 'tkload', 'mags', 'Reload'), mates = (): HTMLElement[] => [but('talk', '', 'radio', 'Talk'), but('KeyT', '', 'copy', 'Write'), but('Tab', '', 'crowd', 'Players')], m1 = mates(), m2 = mates();
+    const night = uiEl('div.tk', st, but('fire', 'tkfire', 'light', 'Fire'), but('fire', 'tkfir2', 'light', ''), aim, but('Space', 'tkjump', 'arrow', 'Jump'), load, but('KeyX', 'tkpush', 'push', 'Shove'), use, uiEl('div.tkrow', but('pause', '', 'pause', 'Menu'), but('KeyC', '', 'shield', 'Orders'), but('KeyF', '', 'lamp', 'Torch'), but('KeyZ', 'tkcro', 'arrow', 'Crouch'), ...m1));
     const drop = uiBtn('slab', () => G.drop(), uiIcon('check'), uiEl('span', 'Done')), undo = uiBtn('slab', () => G.drop(), uiIcon('remove'), uiEl('span', 'Cancel')), bar = uiEl('div.tkbar', uiBtn('slab', () => G.turn(), uiIcon('turn'), uiEl('span', 'Turn')), drop, undo), menu = uiBtn('tkmenu', () => G.pause(), uiEl('i')); menu.setAttribute('aria-label', 'Menu');
     const day = uiEl('div.tk.tkday', uiEl('div.tkrow', ...m2), bar, menu); uiSh(st, false); uiSh(use, false); uiSh(night, false); uiSh(day, false);
     const over = G.frame.querySelector('.ui-pause'); G.frame.insertBefore(night, over); G.frame.insertBefore(day, over); G.frame.append(uiEl('div.tkrot', uiIcon('turn'), uiEl('b', 'Turn your phone'), uiEl('span', 'Last Post is played sideways.')));
@@ -149,7 +151,7 @@ export function createTouch(G: TouchGame): Touch {
       }
     },
     after() { off = false; if (o.at && !count('wheel').length && !order) o.at = null; },
-    hud(h) { last = h; if (!all) return; uiCl(all.night, 'tkpick', !!h.wheel);   /* the wheel of orders needs the whole screen. A tap beside it or in its middle closes it */ const held = [...F.values()].some(f => f.key === 'KeyE'); uiSh(all.use, held || (!!h.prompt && /^E {2}/.test(h.prompt))); uiCl(all.load, 'sel', h.holding === 'gun' && h.reload === null && h.mag <= h.magSize * 0.2 && h.reserve !== 0); if (h.prompt) h.prompt = h.prompt.replace(/^E {2}/, 'Use  '); },
+    hud(h) { last = h; if (!all) return; uiCl(all.night, 'tkpick', !!h.wheel);   /* the wheel of orders needs the whole screen. A tap beside it or in its middle closes it */ const held = [...F.values()].some(f => f.key === 'KeyE'); uiSh(all.use, held || (!!h.prompt && /^E {2}/.test(h.prompt))); uiCl(all.load, 'sel', h.holding === 'gun' && h.reload === null && h.mag <= h.magSize * 0.2 && h.reserve !== 0); if (h.prompt && /^E {2}/.test(h.prompt)) { h.prompt = h.prompt.slice(3); const d = TCH_DO.find(q => h.prompt!.startsWith(q[0])) || ['', 'Use', 'check']; uiTx(all.use.lastElementChild as HTMLElement, d[1]); uiUse(all.use.firstElementChild as SVGSVGElement, d[2]); uiCl(all.use, 'tkdown', d[1] === 'Down'); }   /* the button says the word, so the prompt needs no key */ },
     wide() {   // a phone has no room to give away. An iPhone does not allow it, then it stays as it is
       if (!tapState.on || document.fullscreenElement || askWide) return; askWide = true; const d = document.documentElement, turn = (): void => { const s = screen.orientation as unknown as { lock?: (w: string) => Promise<void> }; try { if (s && s.lock) s.lock('landscape').catch(() => {}); } catch { /* not here */ } };
       try { const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : null; if (p) p.then(turn, () => {}).finally(() => { askWide = false; }); else askWide = false; } catch { askWide = false; }

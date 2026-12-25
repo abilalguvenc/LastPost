@@ -307,6 +307,7 @@ export async function boot(): Promise<void> {
       get busy() { return busy || mode === 'dusk' || mode === 'wait' || voice.asking || ui.asking || !!(mode === 'night' && night && night.over); },
       stop() { if (fg.busy) return false; if (ui.chat.typing) ui.chat.open(false); if (listOpen) list(false); if (togOpen) act.closeTogether(); froze = !paused && (mode === 'day' || mode === 'night'); if (froze) pause(true); return true; },
       go(stay) { if (froze && paused && !stay) pause(false); froze = false; }, sound: n => audio.play(n, null, 0.7), say: (t, k) => ui.say(t, k), placed: () => ui.place(),
+      who: () => { const p = hub?.player; return p && p.signedIn && p.id ? { id: p.id, name: p.username || p.name } : null; },
       facts() {
         const s = mode === 'menu' ? null : state, h = mode === 'night' && night ? night.hud() : null, q = R.getQuality(); return { screen: mode, graphics: set.quality === 'auto' ? level + ', automatic' : set.quality, scale: Math.round(q.scale * 100) / 100, frameLimit: set.fps, fieldOfView: set.fov, players: 1 + others().length, ...(online() ? { part: role || 'alone' } : {}),
           ...(s ? { day: s.day, hour: Math.round(s.hour * 10) / 10, difficulty: s.difficulty, town: s.town ?? s.seed, people: s.people.length, built: s.structs.length, speed: day ? day.info.speed : 1 } : {}),
