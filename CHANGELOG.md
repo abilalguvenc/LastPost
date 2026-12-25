@@ -4,6 +4,16 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.4, 25 December 2026
+
+Fixed:
+
+- **Turning the phone in Chrome on an iPhone** no longer leaves a grey strip. If Chrome keeps the wrong size, the menu loads itself again. In a running game a button offers it.
+
+Changed:
+
+- **Continue** instead of Go on, in the pause menu.
+
 ## 0.7.3, 25 December 2026
 
 Fixed:
