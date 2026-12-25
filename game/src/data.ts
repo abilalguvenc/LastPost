@@ -117,8 +117,8 @@ export const TRAITS: Record<TraitId, { name: string; text: string }> = {
   cheerful: { name: 'Cheerful', text: 'Lifts everybody a little' }, plain: { name: 'Quiet', text: 'Says little' },
 };
 export const START: Record<Difficulty, { stock: Record<'wood' | 'scrap' | 'food' | 'chem' | 'parts', number>; people: number; crowd: number }> = {
-  easy: { stock: { wood: 70, scrap: 36, food: 20, chem: 12, parts: 10 }, people: 5, crowd: 0.75 },
+  easy: { stock: { wood: 70, scrap: 36, food: 20, chem: 12, parts: 10 }, people: 5, crowd: 0.95 },
   normal: { stock: { wood: 50, scrap: 26, food: 14, chem: 8, parts: 7 }, people: 4, crowd: 1 },
-  hard: { stock: { wood: 34, scrap: 16, food: 9, chem: 5, parts: 4 }, people: 3, crowd: 1.45 },
+  hard: { stock: { wood: 34, scrap: 16, food: 9, chem: 5, parts: 4 }, people: 3, crowd: 1.3 },
 };
 export const NAMES = ['Ada', 'Bram', 'Celia', 'Dov', 'Edda', 'Felix', 'Greta', 'Hollis', 'Ines', 'Jonah', 'Kaya', 'Lorne', 'Mabel', 'Niko', 'Odette', 'Pavel', 'Quinn', 'Rosa', 'Sully', 'Tilda', 'Umar', 'Vera', 'Wendell', 'Yara', 'Zeno', 'Agnes', 'Boris', 'Cleo', 'Dunya', 'Emil', 'Fern', 'Gus', 'Hana', 'Ivo', 'Judit', 'Kit', 'Leif', 'Marta', 'Nell', 'Otis', 'Petra', 'Rafe', 'Signe', 'Tomas', 'Ulla', 'Viggo', 'Willa', 'Xenia', 'Yusuf', 'Zelda'];

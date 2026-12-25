@@ -61,7 +61,7 @@ The whole town lies around you. Press **M** to see it from above.
 
 <img src="docs/evening.jpg" width="100%" alt="Four people at the fire in the last light">
 
-Then it gets dark, and you stand on the wall yourself. A night takes four to five and a half minutes.
+Then it gets dark, and you stand on the wall yourself. A night takes two and a half to four minutes.
 
 <img src="docs/night.jpg" width="100%" alt="The infected break through the wall beside the gate, seen from the station roof">
 

@@ -4,6 +4,15 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.1, 25 December 2026
+
+Changed:
+
+- **Shorter nights.** Two and a half to four minutes instead of four to five and a half, with as many infected as before. The hordes follow each other faster, and the rests between them are shorter.
+- **Easy is no longer a walk.** The crowd is almost as big as on Normal. You still have more people and fuller shelves.
+- **It notices sooner when you cope well**, and then sends more. This counts on every level.
+- **Hard** starts with a slightly smaller crowd than before, because it now arrives in less time.
+
 ## 0.7.0, 25 December 2026
 
 New:
