@@ -1,6 +1,7 @@
 // The rules of the day: people, food, crafting, trips, strangers, saving. Plain functions on GameState, no drawing.
 // Everything random goes through s.seed, so a loaded game goes on exactly as it would have.
 import type { Gifts, AmmoId, ArmPlan, ArmView, Cost, DayEvent, Difficulty, GameState, JobId, LogLine, MorningReport, NightResult, Person, PlaceId, RecipeId, ResId, RoleId, ScoutPlan, Struct, StructKind, TaskId, TraitId, Trip, TripForecast, UpgradeId, WeaponId } from './types.ts';
+import { SHIP_CAP, shipCrew, shipNews, shipWork, storyOk } from './ship.ts';
 import { ARM_CRATE, FREE_BOMBS, BASE_BEDS, BUILD_ORDER, DAY_END, DAY_START, FARM_WORKERS, HURT_LIMIT, LEVELS, NAMES, PLACES, PLACE_ORDER, RECIPES, RES_NAMES, ROLES, START, STRUCTS, TRAITS, UPGRADES, WEAPONS, levelGain } from './data.ts';
 
 // ---- Numbers of the day ----
@@ -27,7 +28,7 @@ const ECO_DRAIN = 0.66;                // what is left in a place after a visit,
 const ECO_RES: ResId[] = ['wood', 'scrap', 'food', 'chem', 'parts'];
 const ECO_AMMO: AmmoId[] = ['shell', 'light', 'heavy'];
 const ECO_AMMO_NAMES: Record<AmmoId, string> = { shell: 'shells', light: 'light rounds', heavy: 'heavy rounds' };
-const ECO_JOBS: JobId[] = ['rest', 'farm', 'craft', 'repair', 'trip'];
+const ECO_JOBS: JobId[] = ['rest', 'farm', 'craft', 'repair', 'trip', 'ship'], ECO_TRUCK_BEDS = 24, ECO_TRUCK_CRATES = 6;   // act 2: the trucks have room for so many, and bring so many crates every evening
 const ECO_TASKS: TaskId[] = ['auto', 'rest', 'farm', 'craft', 'repair', 'scout'];
 const ECO_WORK = ['repair', 'craft', 'farm'] as const;     // in this order: walls first, a garden can wait
 const ECO_HUNGRY = ['farm', 'repair', 'craft'] as const;   // unless there is hardly anything left to eat
@@ -176,9 +177,10 @@ const ecoMissing = (s: GameState, cost: Cost): string =>
   'Needs ' + ecoList(ECO_RES.filter(r => s.stock[r] < (cost[r] ?? 0)).map(r => { const n = Math.ceil((cost[r] ?? 0) - s.stock[r]); return n + ' more ' + ecoRes(r, n); })) + '.';
 
 export function built(s: GameState, kind: StructKind): number { return s.structs.reduce((n, b) => n + (b.kind === kind && b.hp > 0 ? 1 : 0), 0); }
-export function beds(s: GameState): number { return s.structs.reduce((n, b) => n + (b.kind === 'bunk' && b.hp > 0 ? levelGain(b) : 0), BASE_BEDS); }
+const ecoRoad = (s: GameState): boolean => s.story?.act === 2;   // on the way to the ship
+export function beds(s: GameState): number { if (ecoRoad(s)) return ECO_TRUCK_BEDS; return s.structs.reduce((n, b) => n + (b.kind === 'bunk' && b.hp > 0 ? levelGain(b) : 0), BASE_BEDS); }
 export function power(s: GameState): { made: number; used: number } {
-  let made = 0, used = 0;
+  let made = ecoRoad(s) ? 2 : 0, used = 0;   // in act 2 the trucks feed two floodlights
   for (const b of s.structs) if (b.hp > 0) { const w = b.kind === 'gen' ? levelGain(b) : STRUCTS[b.kind].power; if (w > 0) made += w; else used -= w; }
   return { made, used };
 }
@@ -270,9 +272,9 @@ export function planWork(s: GameState): void {
   // hands wanted: walls and the bench as soon as possible, the garden until the evening, so the farmer can do it alone
   const hands = { repair: some(left.repair, 3), craft: Math.min(4, some(left.craft, 3)), farm: ecoFull(s) ? 0 : Math.min(ecoGardens(s).length * FARM_WORKERS, some(left.farm, light)) };
   const days = s.stock.food / Math.max(1, eatPerDay(s)), order = days < 2 ? ECO_HUNGRY : ECO_WORK, free: Person[] = [], was = new Map<number, JobId>();
-  let diggers = 0;
+  let diggers = 0; const ship = shipCrew(s);
   for (const p of s.people) {
-    if (p.job === 'trip') continue;
+    if (p.job === 'trip') continue; if (ship.includes(p)) { p.job = 'ship'; continue; }
     const t = ecoTask(p), auto = t === 'auto' || t === 'scout'; was.set(p.id, p.job);
     if (t === 'rest' || !ecoFit(p) || (auto && ecoWeary(s, p))) p.job = 'rest';
     else if (auto) free.push(p);
@@ -290,7 +292,7 @@ export function planWork(s: GameState): void {
 /** What it makes tonight. Crates nobody has decided about go where the least lies, and only to guns there are. */
 export function armView(s: GameState): ArmView {
   const plan = s.arm ?? ecoArmPlan(), split: Record<AmmoId, number> = { shell: 0, light: 0, heavy: 0 }, rounds = { ...split };
-  const crates = s.structs.reduce((n, b) => n + (b.kind === 'armoury' && b.hp > 0 ? levelGain(b) : 0), 0);
+  const crates = s.structs.reduce((n, b) => n + (b.kind === 'armoury' && b.hp > 0 ? levelGain(b) : 0), ecoRoad(s) ? ECO_TRUCK_CRATES : 0);
   let left = crates;
   if (!plan.auto) for (const a of ECO_AMMO) { split[a] = Math.min(left, Math.max(0, Math.floor(plan.want[a]) || 0)); left -= split[a]; }
   const guns = ECO_AMMO.filter(a => s.weapons.some(w => WEAPONS[w].ammo === a)), full = (a: AmmoId): number => (s.ammo[a] / ARM_CRATE[a] + split[a]) / ECO_AMMO_TASTE[a];
@@ -300,7 +302,7 @@ export function armView(s: GameState): ArmView {
 }
 /** What comes for nothing every evening: bombs out of the armoury, first-aid kits out of the clinic (one also without). More with every level and for every player, until the shelf is full. */
 export function gifts(s: GameState): Gifts {
-  const more = s.mates?.length ?? 0, room = (have: number): number => Math.max(0, 8 + 3 * more - have), sum = (kind: StructKind, n: readonly number[]): number => { const l = s.structs.filter(b => b.kind === kind && b.hp > 0); return l.length ? l.reduce((m, b) => m + n[(b.lvl ?? 1) - 1], more) : 0; };
+  const more = s.mates?.length ?? 0, room = (have: number): number => Math.max(0, 8 + 3 * more - have), sum = (kind: StructKind, n: readonly number[]): number => { const l = s.structs.filter(b => b.kind === kind && b.hp > 0); return l.length ? l.reduce((m, b) => m + n[(b.lvl ?? 1) - 1], more) : ecoRoad(s) ? n[0] + more : 0; };
   return { molotov: Math.min(room(s.molotov), sum('armoury', FREE_BOMBS.molotov)), clock: Math.min(room(s.clock), sum('armoury', FREE_BOMBS.clock)), medkit: Math.min(room(s.medkit), sum('clinic', FREE_BOMBS.medkit) || 1 + more) };
 }
 export function setArm(s: GameState, plan: ArmPlan): void { const n = (a: AmmoId): number => ecoClamp(Math.floor(Number(plan?.want?.[a])) || 0, 0, 99); s.arm = { auto: !!plan?.auto, want: { shell: n('shell'), light: n('light'), heavy: n('heavy') } }; }
@@ -324,9 +326,9 @@ export function refund(b: Struct): Cost {
 const ecoFill = (s: GameState, ev: DayEvent[]): void => {
   const v = armView(s), what = ecoLootText({}, v.rounds);
   if (!v.crates) ev.push({ kind: 'bad', text: 'No armoury, so no new ammunition.' });
-  else if (what) { for (const a of ECO_AMMO) s.ammo[a] += v.rounds[a]; ev.push({ kind: 'crafted', text: 'The armoury filled ' + v.crates + ' crates: ' + what + '.' }); }
+  else if (what) { for (const a of ECO_AMMO) s.ammo[a] += v.rounds[a]; ev.push({ kind: 'crafted', text: (ecoRoad(s) && !built(s, 'armoury') ? 'Out of the trucks came ' : 'The armoury filled ') + v.crates + ' crates: ' + what + '.' }); }
   const g = v.gifts, n = (k: number, one: string, more: string): string[] => k ? [k + ' ' + (k > 1 ? more : one)] : [], bombs = [...n(g.molotov, 'petrol bomb', 'petrol bombs'), ...n(g.clock, 'clock bomb', 'clock bombs')], kits = n(g.medkit, 'first-aid kit', 'first-aid kits'); s.molotov += g.molotov; s.clock += g.clock; s.medkit += g.medkit;
-  if (bombs.length) ev.push({ kind: 'crafted', text: 'The armoury also made ' + bombs.join(' and ') + '.' }); if (kits.length) ev.push({ kind: 'crafted', text: (built(s, 'clinic') ? 'The clinic packed ' : 'Somebody packed ') + kits[0] + '.' });
+  if (bombs.length) ev.push({ kind: 'crafted', text: (ecoRoad(s) && !built(s, 'armoury') ? 'Somebody made ' : 'The armoury also made ') + bombs.join(' and ') + '.' }); if (kits.length) ev.push({ kind: 'crafted', text: (built(s, 'clinic') ? 'The clinic packed ' : 'Somebody packed ') + kits[0] + '.' });
 };
 
 // ---- Trips ----
@@ -414,7 +416,7 @@ const ecoNeed = (s: GameState): Record<ResId, number> => {   // what one more of
 // Who of the scouts can go right now. One person always stays at the post: first of all you, then whoever is hurt most.
 const ecoReady = (s: GameState): Person[] => {
   const x = ecoRest(s), home = s.people.filter(p => p.job !== 'trip').length, last = (p: Person): number => played(s, p.id) ? -1 : p.hp / p.maxHp;
-  const team = ecoScouts(s).filter(p => p.job !== 'trip' && ecoFit(p) && !x.weary.includes(p.id));
+  const ship = shipCrew(s), team = ecoScouts(s).filter(p => p.job !== 'trip' && ecoFit(p) && !x.weary.includes(p.id) && !ship.includes(p) && !(s.story?.map === 'port' && played(s, p.id)));   // who works at the ship does not walk off
   while (team.length && (team.length >= home || team.length > ECO_TEAM)) team.splice(team.indexOf(team.reduce((a, b) => last(b) < last(a) ? b : a)), 1);
   return team;
 };
@@ -551,7 +553,7 @@ const ecoArrive = (s: GameState, ev: DayEvent[], tail: string): void => {
 };
 const ecoLetIn = (s: GameState, p: Person): string | null => {
   if (s.people.length && s.people.every(q => q.job === 'trip')) return 'Nobody is home to open the gate.';
-  if (s.people.length >= beds(s)) return 'No free bed. Build a bunkhouse first.';
+  if (s.people.length >= beds(s)) return ecoRoad(s) ? 'The trucks are full. There is no room for anybody else.' : 'No free bed. Build a bunkhouse first.';
   p.job = 'rest';
   p.task = p.role === 'scout' && ecoScouts(s).length < ECO_TEAM ? 'scout' : 'auto';
   s.people.push(p);
@@ -603,6 +605,7 @@ const ecoWork = (s: GameState, dt: number): void => {   // says nothing itself: 
     x.fix = b.id; b.hp += add; hours -= add / ECO_REPAIR_RATE;
     if (full - b.hp < 1e-6) b.hp = full;
   }
+  shipWork(s, dt);
   // Rest heals.
   for (const p of s.people) if (p.job === 'rest') {
     const h = (x.heal[p.id] ?? 0) + heal * dt, m = (x.mood[p.id] ?? 0) + ECO_REST_MOOD * dt;
@@ -641,17 +644,17 @@ const ecoLook = (s: GameState, ev: DayEvent[], from: number): void => {
   if (s.gate) for (const v of [...s.visitors]) {
     const came = ev.slice(from).find(e => e.kind === 'visitor' && e.people?.[0] === v.id);
     if (ecoLetIn(s, v)) {
-      if (!came) ecoOnce(s, ev, 'bed', 'info', v.name + ' finds the gate open, but no free bed. Build a bunkhouse.');
-      else { came.text = came.text.slice(0, -1) + ', but no bed is free.' + (x.told.includes('bed') ? '' : ' Build a bunkhouse.'); x.told.push('bed'); }
+      if (!came) ecoOnce(s, ev, 'bed', 'info', v.name + (ecoRoad(s) ? ' finds the gate open, but the trucks are full.' : ' finds the gate open, but no free bed. Build a bunkhouse.'));
+      else { came.text = came.text.slice(0, -1) + ', but no bed is free.' + (ecoRoad(s) || x.told.includes('bed') ? '' : ' Build a bunkhouse.'); x.told.push('bed'); }
       continue;
     }
     if (came) { came.kind = 'good'; came.text = came.text.replace(' is at the gate.', ' came to the gate.').replace(/\.$/, ' and is one of us now.'); } else ev.push({ kind: 'good', text: v.name + ' is one of us now.', people: [v.id] });
   }
-  ecoScoutsGo(s, ev, from); planWork(s);
+  ecoScoutsGo(s, ev, from); ev.push(...shipNews(s)); planWork(s);
   const left = workLeft(s), was = x.open;
   x.open = s.lost?.length ? 2 : left.repair > ECO_EPS ? 1 : 0;
   if (x.open === 2 && !ecoUp(s)) ecoOnce(s, ev, 'short', 'bad', ecoShort(s));
-  if (!x.open && left.craft <= ECO_EPS && (left.farm <= ECO_EPS || ecoFull(s)) && s.people.some(p => p.job === 'rest')) ecoOnce(s, ev, 'done', 'good', 'All work is done for today. Everybody rests.');
+  if (!x.open && left.craft <= ECO_EPS && (left.farm <= ECO_EPS || ecoFull(s)) && s.people.some(p => p.job === 'rest')) ecoOnce(s, ev, 'done', 'good', !shipCrew(s).length ? 'All work is done for today. Everybody rests.' : shipCrew(s).length <= SHIP_CAP ? 'Nothing is left to repair here. Whoever is free can help at the ship.' : 'Only the ship is left to do. The others rest.');
   else if (was === 2 && x.open < 2 && s.hour >= 8) ecoOnce(s, ev, 'fixed', 'good', x.open ? 'What fell in the night stands again.' : 'Everything is repaired.');   // what is done before eight is not worth a word
 };
 // Goes forward from event to event and writes the log, so one big step and many small ones give the same day.
@@ -751,7 +754,7 @@ export function startDay(s: GameState, night: NightResult): MorningReport {
   if (hungry) lines.push({ kind: 'bad', text: ate ? 'Not enough food for everybody.' : 'There is nothing to eat.' });
   else if (need && s.stock.food < need) lines.push({ kind: 'bad', text: 'That was the last full meal.' });
   // Mood and health.
-  const cheer = s.people.some(p => p.trait === 'cheerful') ? 3 : 0, noBed = s.people.length > beds(s), care = ecoCare(s), healed: string[] = [];
+  const cheer = s.people.some(p => p.trait === 'cheerful') ? 3 : 0, noBed = !ecoRoad(s) && s.people.length > beds(s), care = ecoCare(s), healed: string[] = [];
   const warned = new Set(s.people.filter(p => p.mood < ECO_LEAVE_MOOD));   // only somebody who was already low the day before
   for (const p of s.people) {
     ecoMood(p, -ECO_TIRED - (hungry ? 4 + 10 * short : 0) + cheer - Math.min(18, 8 * dead) - (noBed ? 5 : 0) - (ecoFit(p) ? 0 : 4) + (count(night.wallsLost) ? 0 : 2) + (dead ? 0 : 1));
@@ -773,7 +776,7 @@ export function startDay(s: GameState, night: NightResult): MorningReport {
   }
   const sad = s.people.filter(p => !played(s, p.id) && p.mood < ECO_LEAVE_MOOD).map(p => p.name);
   if (sad.length) lines.push({ kind: 'bad', text: ecoList(sad) + (sad.length > 1 ? ' are' : ' is') + ' thinking about leaving.' });
-  if (s.people.length && !dead && !left.length) lines.unshift({ kind: 'good', text: 'Post 7 holds.' });
+  if (s.people.length && !dead && !left.length) lines.unshift({ kind: 'good', text: ecoRoad(s) ? 'We held.' : 'Post 7 holds.' });
   ecoLog(s, lines);
   planWork(s);
   return { night, salvage, ate, hungry, left, lines: lines.map(l => l.text) };
@@ -788,7 +791,7 @@ const ecoInt = (x: unknown, a = 0, b = 1e12): x is number => ecoNum(x, a, b) && 
 const ecoArr = (x: unknown, ok: (v: EcoAny) => boolean): boolean => Array.isArray(x) && x.every(v => ecoObj(v) && ok(v));
 const ecoKey = (x: unknown, table: object): boolean => typeof x === 'string' && Object.hasOwn(table, x);
 const ecoIsPerson = (p: EcoAny): boolean => ecoInt(p.id) && typeof p.name === 'string' && ecoKey(p.role, ROLES) && ecoKey(p.trait, TRAITS)
-  && (p.task === undefined || ECO_TASKS.includes(p.task as TaskId)) && ecoNum(p.maxHp, 1) && ecoNum(p.hp, 0, p.maxHp) && ecoNum(p.mood, 0, 100) && ECO_JOBS.includes(p.job as JobId) && ecoNum(p.look) && ecoNum(p.kills) && ecoNum(p.nights);
+  && (p.task === undefined || ECO_TASKS.includes(p.task as TaskId)) && ecoNum(p.maxHp, 1) && ecoNum(p.hp, 0, p.maxHp) && ecoNum(p.mood, 0, 100) && ECO_JOBS.includes(p.job as JobId) && ecoNum(p.look) && ecoNum(p.kills) && ecoNum(p.nights) && (p.kit === undefined || p.kit === 'engineer' || p.kit === 'pilot' || p.kit === 'trooper');
 export function load(text: string): GameState | null {
   try {
     const s: unknown = JSON.parse(text);
@@ -807,7 +810,7 @@ export function load(text: string): GameState | null {
     if (!ecoArr(s.structs, b => ecoInt(b.id) && ecoKey(b.kind, STRUCTS) && ecoNum(b.x, -1e4, 1e4) && ecoNum(b.y, -1e4, 1e4) && ecoInt(b.rot, 0, 3) && ecoNum(b.hp))) return null;
     if (!ecoArr(s.log, l => ecoNum(l.day) && ecoNum(l.hour) && (l.kind === 'info' || l.kind === 'good' || l.kind === 'bad') && typeof l.text === 'string')) return null;
     if (!ecoArr(s.trips, t => ecoInt(t.id) && ecoKey(t.place, PLACES) && ecoNum(t.left, 0, DAY_END) && ecoNum(t.back, t.left, ECO_LATEST_BACK) && Array.isArray(t.people) && t.people.length > 0 && t.people.length <= 4)) return null;
-    const g = s as unknown as GameState;
+    const g = s as unknown as GameState; if (!storyOk(g)) return null;
     if (g.phase === 'night' && g.trips.length) return null;
     // Everybody once, and on a trip exactly if a trip lists them.
     const ids = [...g.people, ...g.visitors].map(p => p.id), out = g.trips.flatMap(t => t.people);

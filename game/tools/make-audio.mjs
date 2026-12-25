@@ -1,5 +1,5 @@
-// Repeats every edit from audio/raw to audio/out. Needs ffmpeg. Usage: node tools/make-audio.mjs [part of a name]
-// Every layer below is a real recording. ffmpeg decodes, filters and encodes. This file only cuts, places and mixes.
+// Repeats every edit from audio/raw to audio/out. Needs ffmpeg. Usage: node tools/make-audio.mjs [part of a name, or story]
+// Every layer below is a real recording, only the sounds of the story mode (STORY) are made by the computer. ffmpeg decodes, filters and encodes. This file only cuts, places and mixes.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -322,6 +322,159 @@ async function crowd(c) {
   return m;
 }
 
+// ---------- story mode: these sounds are made by the computer, no recording is behind them ----------
+// Every recipe gives plain samples. db = the same loudness scale as above, loop = whole seconds that fit end to end (everything in it is laid round the ring)
+const stRnd = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+const stNew = sec => new Float32Array(Math.round(sec * SR));
+const stNoise = (sec, r) => { const x = stNew(sec); for (let i = 0; i < x.length; i++) x[i] = r() * 2 - 1; return x; };
+const stUnit = x => { let s = 0; for (const v of x) s += v * v; const g = 1 / Math.sqrt(s / x.length || 1); for (let i = 0; i < x.length; i++) x[i] *= g; return x; };   // to loudness 1
+const stShape = (x, f) => { for (let i = 0; i < x.length; i++) x[i] *= f(i / SR); return x; };
+const stEnv = (...p) => t => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (t - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); return p[p.length - 1][1]; };
+function stAdd(m, x, g = 1, at = 0, ring = false) { let o = Math.round(at * SR); const n = m.length; if (ring) o = ((o % n) + n) % n; for (let i = 0; i < x.length; i++) { const k = o + i; if (ring) m[k % n] += x[i] * g; else if (k >= 0 && k < n) m[k] += x[i] * g; } return m; }
+// one filter: lp, hp, bp. f may move with the time. ring = go round twice and keep the second time, so that the seam is clean
+function stFilt(x, type, f, q = 0.71, ring = false) {
+  const n = x.length, y = new Float32Array(n); let a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < n * (ring ? 2 : 1); i++) {
+    const k = i % n; if (i === 0 || (typeof f === 'function' && i % 32 === 0)) {
+      const w = 2 * Math.PI * Math.min(SR * 0.45, Math.max(10, typeof f === 'function' ? f(k / SR) : f)) / SR, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al;
+      if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; } else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -1 - c; b2 = b0; } else { b0 = al; b1 = 0; b2 = -al; }
+      b0 /= a0; b1 /= a0; b2 /= a0; a1 = -2 * c / a0; a2 = (1 - al) / a0;
+    }
+    const v = b0 * x[k] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[k]; y2 = y1; y1 = v; y[k] = v;
+  }
+  return y;
+}
+// a tone whose pitch moves, with a list of harmonics [number, level]. On a ring the pitch must fit whole turns
+function stTone(sec, f, parts = [[1, 1]]) { const x = stNew(sec); let p = 0; for (let i = 0; i < x.length; i++) { const w = typeof f === 'function' ? f(i / SR) : f; p += 2 * Math.PI * w / SR; let v = 0; for (const [h, g] of parts) if (h * w < 18000) v += Math.sin(p * h) * g; x[i] = v; } return x; }
+// struck steel: a few crooked tones that die away, the high ones first, and the knock itself
+function stSteel(sec, f, r, ring = 0.25, knock = 0.6) {
+  const x = stNew(sec), hs = [1, 1.51, 2.13, 2.76, 3.62, 4.7, 5.9, 7.3]; for (const h of hs) { const w = 2 * Math.PI * f * h * (0.97 + r() * 0.06) / SR, d = ring / (0.6 + h * 0.4) * SR, g = (0.5 + r() * 0.7) / Math.sqrt(h), p = r() * 6; if (f * h < 14000) for (let i = 0; i < x.length; i++) x[i] += Math.sin(w * i + p) * g * Math.exp(-i / d) * Math.min(1, i / 40); }
+  const n = stFilt(stNoise(Math.min(sec, 0.08), r), 'bp', Math.min(5000, f * 3), 0.6); stShape(n, t => Math.exp(-t / 0.012)); return stAdd(x, n, knock * 4);
+}
+// the place around it: a tail of noise from many echoes. wet = how much, tail = how long (s)
+function stRoom(x, wet, tail, dark = 3000, ring = false, seed = 5) {
+  const r = stRnd(seed), dry = x, n = x.length, y = new Float32Array(n), src = stFilt(x, 'lp', dark, 0.6, ring), taps = 260;
+  for (let k = 0; k < taps; k++) { const at = 0.012 + r() * tail, g = Math.exp(-at / tail * 3) * (r() < 0.5 ? -1 : 1), o = at * SR | 0; for (let i = ring ? 0 : o; i < n; i++) y[i] += src[(i - o + n) % n] * g; }
+  const k = wet / Math.sqrt(taps / 8); for (let i = 0; i < n; i++) y[i] = dry[i] + y[i] * k; return y;
+}
+const stBite = (x, k) => { const p = peak(x) || 1; for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] / p * k); return x; };
+// a throat: pulses of the vocal cords with a rough edge, breath, and four hollows of the mouth that move. v = [time, f1, f2, f3] over the length, pitch in Hz
+function stVoice(sec, pitch, vowels, loudAt, r, rough = 0.5, breath = 0.25) {
+  const n = sec * SR | 0, src = new Float32Array(n), air = stFilt(stNoise(sec, r), 'hp', 700); let p = 0, jit = 0, sub = 0, turn = 1, y1 = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / SR; if (i % 64 === 0) jit += (r() * 2 - 1) * 0.02 - jit * 0.1; p += pitch(t) * (1 + jit * (0.4 + rough)) / SR; if (p >= 1) { p -= 1; sub = 1 - sub; turn = 1 - rough * (sub * 0.45 + r() * 0.4); }
+    const open = 0.55, g = p < open ? Math.sin(Math.PI * p / open) ** 2 * (1 + 0.8 * p / open) : 0, raw = g * turn, d = raw - y1; y1 = raw; src[i] = d * 14 + raw * 0.12 + air[i] * breath * (0.25 + g);
+  }
+  stShape(src, loudAt); const m = new Float32Array(n), lane = k => stEnv(...vowels.map(v => [v[0], v[k]]));
+  for (const [k, q, g] of [[1, 4, 0.9], [2, 6, 1.7], [3, 7, 1.9]]) stAdd(m, stFilt(src, 'bp', lane(k), q), g * 3);
+  stAdd(m, stFilt(src, 'bp', 3900, 4), 5); stAdd(m, src, 0.12); return m;
+}
+// strokes of an engine on a ring or on a line: list of [time, strength], each one a thump of the pipe and a rattle of the valves
+function stStrokes(m, list, r, o, ring) {
+  for (const [t, g] of list) {
+    const a = stNew(o.len), w = 2 * Math.PI * o.f * (0.97 + r() * 0.06) / SR; for (let i = 0; i < a.length; i++) { const s = i / SR; a[i] = (Math.sin(w * i) + 0.5 * Math.sin(w * i * 2.03) + 0.25 * Math.sin(w * i * 3.1)) * Math.exp(-s / o.len * 5) * Math.min(1, s / 0.002); }
+    stAdd(m, a, g, t, ring); const b = stFilt(stNoise(Math.min(o.len, 0.09), r), 'bp', o.tick, 0.9); stShape(b, s => Math.exp(-s / o.dry)); stAdd(m, b, g * o.rattle * (0.6 + r() * 0.8), t, ring);
+    const c = stFilt(stNoise(o.len, r), 'lp', o.f * 6); stShape(c, s => Math.exp(-s / o.len * 6)); stAdd(m, c, g * (o.puff || 1), t, ring);
+  }
+  return m;
+}
+// n blades a second beat the air. slap = how hard, whine = how much of the turbine is heard
+function stRotor(sec, hz, slap, whine, r) {
+  const m = stNew(sec), n = Math.round(hz * sec), air = stUnit(stFilt(stFilt(stNoise(sec, r), 'bp', 420, 0.6, true), 'lp', 1800, 0.7, true));
+  stShape(air, t => { const p = (t * n / sec) % 1; return 0.25 + 0.95 * Math.exp(-p * 5); }); stAdd(m, air, 0.5);
+  for (let i = 0; i < n; i++) {
+    const g = (i % 2 ? 0.86 : 1) * (0.93 + r() * 0.14), a = stNew(0.085); for (let k = 0; k < a.length; k++) { const s = k / SR, u = (s - 0.012) / 0.0075; a[k] = -u * Math.exp(-u * u / 2) * 1.6 + Math.sin(2 * Math.PI * 62 * s) * Math.exp(-s / 0.028) * 0.9 * Math.min(1, s / 0.004); }
+    stAdd(m, a, g, i / n * sec, true); const c = stFilt(stNoise(0.05, r), 'bp', 900, 0.7); stShape(c, s => Math.exp(-s / 0.011) * Math.min(1, s / 0.002)); stAdd(m, c, g * slap * 5, i / n * sec + 0.006, true);
+  }
+  const whole = f => Math.round(f * sec) / sec;   // so that it fits the ring
+  if (whine) { stAdd(m, stTone(sec, whole(58), [[1, 1], [2, 0.8], [3, 0.55], [4, 0.4], [6, 0.25], [8, 0.15]]), 0.11); for (const [f, g] of [[2890, 1], [3410, 0.7], [5780, 0.35], [7230, 0.22]]) stAdd(m, stShape(stTone(sec, whole(f)), t => 0.8 + 0.2 * Math.sin(2 * Math.PI * t * n / sec)), 0.07 * g * whine); stAdd(m, stUnit(stFilt(stNoise(sec, r), 'bp', 3300, 1.4, true)), 0.12 * whine); }
+  return m;
+}
+function stBoom(sec, r, low = 48) { const x = stFilt(stNoise(sec, r), 'lp', t => 3800 * Math.exp(-t * 3.2) + 130); stUnit(x); stShape(x, t => Math.exp(-t / (sec * 0.2)) * Math.min(1, t / 0.002)); stAdd(x, stTone(sec, t => low + 70 * Math.exp(-t * 14)).map((v, i) => v * Math.exp(-i / SR / 0.35)), 1.6); return x; }
+// steel that is torn: a dry squeal that jumps, under it the rasp
+function stTear(sec, r, f = 620) {
+  const pts = []; for (let t = 0; t < sec + 0.1; t += 0.03 + r() * 0.09) pts.push([t, f * (0.7 + r() * 0.9)]); const w = stEnv(...pts), x = stTone(sec, w, [[1, 1], [2.02, 0.7], [3.05, 0.6], [4.4, 0.45], [6.1, 0.3]]), gr = stFilt(stNoise(sec, r), 'lp', 55); stUnit(gr);
+  for (let i = 0; i < x.length; i++) x[i] *= Math.min(1.6, Math.abs(gr[i])); return stAdd(x, stUnit(stFilt(stNoise(sec, r), 'bp', t => w(t) * 2.6, 1.6)).map((v, i) => v * Math.min(1.5, Math.abs(gr[i]))), 0.9);
+}
+const stShout = (seed, sec, p, v, e, room = 0.35) => () => { const r = stRnd(seed), m = stNew(sec + 0.35), x = stVoice(sec, stEnv(...p), v, stEnv(...e), r, 0.75, 0.32); stAdd(m, stBite(x, 1.9)); return stRoom(stFilt(stFilt(m, 'hp', 170), 'lp', 5200), room, 0.3, 2200, false, seed); };
+const stCrack = (seed, side, len) => () => { const r = stRnd(seed), m = stNew(len), c = stNew(0.004); for (let i = 0; i < c.length; i++) c[i] = 1 - 2 * i / c.length; stAdd(m, c, 1.1); const k = stFilt(stNoise(0.05, r), 'hp', 1500); stAdd(m, stShape(k, t => Math.exp(-t / 0.006)), 1.2, 0.0005); const z = stUnit(stFilt(stNoise(len, r), 'bp', t => side * (0.4 + 0.6 * Math.exp(-t * 11)), 3)); stAdd(m, stShape(z, t => Math.min(1, t / 0.004) * Math.exp(-t / (len * 0.22))), 0.2); return stRoom(m, 0.22, 0.16, 4000, false, seed); };
+const stRico = (seed, f, len) => () => { const r = stRnd(seed), m = stNew(len); stAdd(m, stSteel(0.3, 1350, r, 0.07, 0.9), 0.5); const w = t => f * (0.42 + 0.58 * Math.exp(-t * 4.2)) * (1 + 0.012 * Math.sin(2 * Math.PI * 47 * t)), z = stTone(len, w, [[1, 1], [2, 0.3], [3, 0.12]]); stAdd(z, stUnit(stFilt(stNoise(len, r), 'bp', w, 9)), 0.8); stAdd(m, stShape(z, t => Math.min(1, t / 0.02) * Math.exp(-t / (len * 0.26)) * (0.75 + 0.25 * Math.sin(2 * Math.PI * 31 * t))), 0.42); return stRoom(m, 0.3, 0.3, 4000, false, seed); };
+const ST_MOUTH = { a: [760, 1250, 2500], o: [520, 900, 2450], e: [500, 1750, 2500], i: [340, 2100, 2800], u: [360, 800, 2300], n: [280, 1300, 2300] };
+// somebody talks on a bad radio: syllables of no language, first the click, at the end the noise falls shut
+const stCall = (seed, base, says) => () => {
+  const r = stRnd(seed), sec = 2, end = 1.8, m = stNew(sec), v = stNew(sec); let t = 0.2;
+  const n = says.length, one = (end - 0.24) / n; for (const s of says) { if (s !== ' ') { const len = one * (0.75 + r() * 0.35), a = ST_MOUTH[s], b = ST_MOUTH['aeoiun'[r() * 6 | 0]], p = base * (0.9 + r() * 0.3) * (1.08 - 0.12 * t), x = stVoice(len, stEnv([0, p], [len * 0.4, p * 1.08], [len, p * 0.86]), [[0, ...ST_MOUTH.n], [len * 0.25, ...a], [len * 0.7, ...a], [len, ...b]], stEnv([0, 0], [0.02, 1], [len * 0.7, 0.8], [len, 0]), r, 0.25, 0.2); stAdd(v, x, 1 / peak(x), t); if (r() < 0.6) { const h = stFilt(stNoise(0.05, r), 'hp', 1900); stAdd(v, stShape(h, q => Math.sin(q / 0.05 * Math.PI)), 0.35, t - 0.03); } } t += one; }
+  stAdd(m, stBite(v, 2.6), 1); const hiss = stUnit(stNoise(sec, r)), drop = stEnv([0, 0], [0.004, 1], [0.13, 0.8], [0.17, 0.12], [0.7, 0.1], [0.74, 0.34], [0.8, 0.1], [end - 0.06, 0.12], [end - 0.05, 0.9], [end + 0.09, 0.8], [end + 0.1, 0], [sec, 0]); stAdd(m, stShape(hiss, drop), 0.42);
+  let y = stFilt(stFilt(stFilt(stFilt(m, 'hp', 480), 'hp', 420), 'lp', 2700), 'lp', 3000); y = stBite(y, 2); for (const at of [0.0, end + 0.1]) stAdd(y, stShape(stFilt(stNoise(0.02, r), 'bp', 1700, 1), q => Math.exp(-q / 0.003)), 2.2, at); return y;
+};
+const STORY = {
+  heli_loop: { loop: 3, db: -17, make() { const r = stRnd(11); return stRotor(3, 11, 1, 1, r); } },
+  heli_far: { loop: 4, db: -23, k: 40, make() { const r = stRnd(12), m = stFilt(stRotor(4, 11, 0.8, 0, r), 'hp', 45, 0.7, true); return stShape(stRoom(stFilt(stFilt(m, 'lp', 520, 0.7, true), 'lp', 900, 0.7, true), 0.6, 0.35, 500, true), t => 0.85 + 0.15 * Math.sin(2 * Math.PI * t / 4) + 0.08 * Math.sin(2 * Math.PI * t / 4 * 3)); } },
+  heli_hit: { db: -13, fo: 0.4, k: 64, make() {
+    const r = stRnd(13), m = stNew(2); for (const [t, f, g] of [[0, 520, 1], [0.085, 690, 0.8], [0.17, 430, 1], [0.27, 810, 0.7], [0.36, 560, 0.95]]) { stAdd(m, stSteel(0.4, f, r, 0.1, 1.1), g * 0.75, t); stAdd(m, stShape(stFilt(stNoise(0.12, r), 'lp', 900), s => Math.exp(-s / 0.03)), g * 2.6, t); }
+    const w = t => 3300 * Math.exp(-Math.max(0, t - 0.3) * 0.85) * (1 + 0.03 * Math.sin(2 * Math.PI * 13 * t) + 0.02 * Math.sin(2 * Math.PI * 31 * t)); stAdd(m, stShape(stTone(2, w, [[0.5, 0.6], [1, 1], [1.5, 0.35], [2, 0.35]]), stEnv([0, 0], [0.3, 0.6], [0.6, 1], [1.5, 0.8], [2, 0])), 0.13);
+    stAdd(m, stShape(stUnit(stFilt(stNoise(2, r), 'bp', w, 2)), t => stEnv([0, 0], [0.4, 0.8], [1.4, 0.8], [2, 0])(t) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 17 * t))), 0.2); stAdd(m, stShape(stTear(1.3, r, 380), stEnv([0, 0], [0.2, 1], [0.8, 0.7], [1.3, 0])), 0.13, 0.5);
+    for (const t of [0.62, 0.86, 1.02, 1.31]) stAdd(m, stShape(stBoom(0.4, r, 70), s => 1), 0.3, t); return stRoom(m, 0.2, 0.25, 2500); } },
+  heli_crash: { db: -8.5, fo: 0.8, k: 64, make() {
+    const r = stRnd(14), m = stNew(4); for (const [t, g] of [[0, 0.7], [0.07, 0.8], [0.15, 0.6]]) stAdd(m, stSteel(0.5, 260 + r() * 200, r, 0.14, 1.3), g, t);
+    stAdd(m, stBoom(3, r, 42), 1.25, 0.16); stAdd(m, stBoom(1.4, r, 60), 0.7, 0.62); stAdd(m, stShape(stTear(1.9, r, 430), stEnv([0, 0], [0.1, 1], [0.9, 0.8], [1.9, 0])), 0.42, 0.24); stAdd(m, stShape(stTear(1.1, r, 880), stEnv([0, 0], [0.05, 0.8], [1.1, 0])), 0.2, 1.1);
+    for (let i = 0; i < 34; i++) { const t = 0.45 + 2.7 * r() ** 1.5; stAdd(m, stSteel(0.6, 240 + r() * r() * 2300, r, 0.05 + r() * 0.15, 1), (0.12 + 0.4 * r()) * Math.exp(-(t - 0.4) * 0.65), t); } stAdd(m, stSteel(1, 150, r, 0.3, 1), 0.55, 1.75); stAdd(m, stSteel(0.9, 190, r, 0.24, 1), 0.35, 2.25);
+    const sand = stUnit(stFilt(stNoise(3.4, r), 'hp', 1800)); stAdd(m, stShape(sand, t => (r() < 0.02 ? 3 : 0.35) * Math.exp(-t / 0.9)), 0.16, 0.5); return stRoom(m, 0.35, 0.7, 2200); } },
+  truck_loop: { loop: 4, db: -20, make() {
+    const r = stRnd(15), m = stNew(4), n = 46 * 6, own = [1, 0.82, 0.94, 0.75, 1.05, 0.86], list = []; for (let i = 0; i < n; i++) list.push([(i + (r() - 0.5) * 0.1) / n * 4, own[i % 6] * (0.9 + r() * 0.2) * 0.4]); stStrokes(m, list, r, { f: 72, len: 0.06, tick: 2300, dry: 0.006, rattle: 4.5, puff: 2 }, true);
+    stAdd(m, stTone(4, 11.5, [[1, 0.3], [3, 0.5], [6, 0.7], [9, 0.25], [12, 0.4], [18, 0.2]]), 0.25); stAdd(m, stShape(stTone(4, t => 612 + 5 * Math.sin(2 * Math.PI * t / 2), [[1, 1], [2, 0.5], [3, 0.25]]), t => 0.7 + 0.3 * Math.sin(2 * Math.PI * t * 11.5)), 0.08);   // the gearbox sings
+    stAdd(m, stShape(stUnit(stFilt(stFilt(stNoise(4, r), 'lp', 900, 0.7, true), 'hp', 90, 0.7, true)), t => 0.8 + 0.25 * Math.sin(2 * Math.PI * t / 4 * 3)), 0.3); for (let i = 0; i < 15; i++) stAdd(m, stSteel(0.25, 350 + r() * 900, r, 0.035, 1), 0.08 + 0.16 * r(), r() * 4, true); return stFilt(m, 'lp', 5500, 0.7, true); } },
+  truck_start: { db: -16, fo: 0.7, make() {
+    const r = stRnd(16), m = stNew(3.2), crank = stShape(stTone(1.35, t => 175 + 26 * Math.sin(2 * Math.PI * 5.2 * t) + 18 * t, [[1, 1], [2, 0.7], [3, 0.6], [4, 0.4], [6, 0.3], [9, 0.2]]), t => (0.65 + 0.35 * Math.sin(2 * Math.PI * 5.2 * t)) * stEnv([0, 0], [0.03, 1], [1.2, 1], [1.35, 0])(t)); stAdd(m, stSteel(0.2, 480, r, 0.04, 1), 0.5); stAdd(m, crank, 0.16, 0.03); stAdd(m, stShape(stUnit(stFilt(stNoise(1.3, r), 'bp', 1500, 0.8)), t => (0.6 + 0.4 * Math.sin(2 * Math.PI * 5.2 * t)) * stEnv([0, 0], [0.03, 1], [1.15, 1], [1.3, 0])(t)), 0.13, 0.03);
+    const list = []; let t = 0.12, i = 0; while (t < 1.1) { list.push([t, 0.35]); t += 0.19; } t = 1.02; while (t < 3.2) { const run = Math.min(1, (t - 1) / 0.6), hz = 11 + 62 * run * run - 22 * Math.max(0, Math.min(1, (t - 1.7) / 0.7)); list.push([t, (i++ % 3 ? 0.55 : 0.75) * (0.8 + r() * 0.4) * (t < 1.4 ? 1.2 : 0.8)]); t += 1 / hz * (0.93 + r() * 0.14); }
+    stStrokes(m, list, r, { f: 70, len: 0.075, tick: 2100, dry: 0.007, rattle: 3.5, puff: 2 }, false); return stFilt(stRoom(m, 0.12, 0.2, 2000), 'lp', 6000); } },
+  ship_horn: { db: -11, fo: 0.8, k: 64, make() {
+    const r = stRnd(17), m = stNew(4), hs = []; for (let h = 1; h < 26; h++) hs.push([h, (h < 7 ? 1 : (7 / h) ** 1.6) / h ** 0.45 * (h % 2 ? 1 : 0.8)]);
+    for (const [f, g, at, d] of [[87.3, 1, 0, 2.95], [116.5, 0.85, 0.12, 2.78]]) { const x = stTone(d, t => f * (1 - 0.06 * Math.exp(-t * 16)) * (1 + 0.0015 * Math.sin(2 * Math.PI * 5 * t)), hs); stAdd(m, stShape(x, stEnv([0, 0], [0.09, 0.7], [0.3, 1], [d - 0.16, 0.93], [d, 0])), g * 0.2, at); }
+    stAdd(m, stShape(stUnit(stFilt(stNoise(3, r), 'bp', 700, 0.7)), stEnv([0, 0], [0.05, 1], [0.4, 0.5], [2.8, 0.5], [3, 0])), 0.07); let y = stFilt(m, 'lp', 1900); y = stRoom(y, 0.45, 0.9, 1000); return stAdd(y, stFilt(m, 'lp', 600), 0.2, 0.62); } },
+  ship_loop: { loop: 4, db: -20, make() {
+    const r = stRnd(18), m = stNew(4), n = 24, list = []; for (let i = 0; i < n; i++) list.push([i / n * 4 + (r() - 0.5) * 0.006, [1, 0.8, 0.92, 0.76, 0.97, 0.84][i % 6]]); stStrokes(m, list, r, { f: 47, len: 0.2, tick: 1300, dry: 0.016, rattle: 3, puff: 2.6 }, true); for (const [t, g] of list) stAdd(m, stSteel(0.12, 900, r, 0.02, 1), 0.2 * g, t + 0.07, true);
+    stAdd(m, stTone(4, 24, [[1, 0.6], [2, 1], [3, 0.5], [4, 0.35], [6, 0.3], [8, 0.2]]), 0.16); stAdd(m, stTone(4, 395, [[1, 1], [2, 0.4]]), 0.04); stAdd(m, stUnit(stFilt(stNoise(4, r), 'bp', 420, 0.5, true)), 0.24); return stRoom(m, 0.35, 0.3, 900, true); } },
+  ship_start: { db: -13.5, fo: 0.9, k: 64, make() {
+    const r = stRnd(19), m = stNew(5), hiss = stUnit(stFilt(stNoise(5, r), 'bp', 2600, 0.5)), list = [], puffs = []; let t = 0.5; while (t < 4.95) { const hz = 1.7 + 4.4 * Math.min(1, Math.max(0, (t - 0.6) / 2.6)); (t < 2 ? puffs : list).push([t, t < 2.6 ? 1.15 : 0.9 + 0.2 * r()]); t += 1 / hz; }
+    stAdd(m, stSteel(0.4, 300, r, 0.09, 1), 0.5); stAdd(m, stShape(hiss, s => { let v = 0.25 * stEnv([0, 0], [0.05, 1], [2, 0.8], [2.4, 0])(s); for (const [q] of puffs) if (s > q) v += Math.exp(-(s - q) / 0.12); return v; }), 0.22);
+    stStrokes(m, puffs.map(([q]) => [q, 0.6]), r, { f: 38, len: 0.3, tick: 700, dry: 0.02, rattle: 1, puff: 1.6 }, false); stStrokes(m, list, r, { f: 47, len: 0.24, tick: 1300, dry: 0.016, rattle: 2.5, puff: 2.6 }, false); for (const [q] of [...puffs, ...list]) stAdd(m, stSteel(0.2, 720, r, 0.03, 1), 0.16, q + 0.05);
+    stAdd(m, stShape(stTone(5, s => 8 + 16 * Math.min(1, s / 3.2), [[2, 1], [3, 0.6], [4, 0.5], [8, 0.3]]), stEnv([0, 0], [1, 0.3], [3, 1], [5, 1])), 0.13); stAdd(m, stShape(stUnit(stFilt(stNoise(5, r), 'bp', 480, 0.5)), stEnv([0, 0], [1.5, 0.3], [3.2, 1], [5, 1])), 0.13); return stRoom(m, 0.35, 0.45, 1200); } },
+  pump_loop: { loop: 3, db: -19, make() {
+    const r = stRnd(20), m = stNew(3); stAdd(m, stTone(3, 50, [[1, 0.5], [2, 1], [4, 0.55], [6, 0.4], [8, 0.2], [12, 0.15]]), 0.2); stAdd(m, stShape(stTone(3, 24 * 7, [[1, 1], [2, 0.7], [3, 0.5], [4, 0.45], [5, 0.3], [7, 0.25], [11, 0.15]]), t => 0.75 + 0.25 * Math.sin(2 * Math.PI * 24 * t)), 0.17); stAdd(m, stTone(3, 1176, [[1, 1], [2, 0.4]]), 0.025);
+    const flow = stUnit(stFilt(stNoise(3, r), 'bp', 850, 0.7, true)), slow = stUnit(stFilt(stNoise(3, r), 'lp', 9, 0.7, true)); stAdd(m, flow.map((v, i) => v * (0.7 + 0.25 * Math.max(-2, Math.min(2, slow[i])))), 0.24); for (let i = 0; i < 72; i++) stAdd(m, stShape(stFilt(stNoise(0.03, r), 'bp', 2400, 1.2), t => Math.exp(-t / 0.004)), 0.35 * (i % 2 ? 0.6 : 1) * (0.8 + 0.4 * r()), i / 24, true);
+    return stRoom(m, 0.15, 0.12, 2500, true); } },
+  weld_loop: { loop: 4, db: -26, k: 48, make() {
+    const r = stRnd(21), m = stNew(4), arc = stFilt(stNoise(4, r), 'hp', 1600, 0.7, true); let lv = 0, fall = 0.99; for (let k = 0; k < 2; k++) for (let i = 0; i < arc.length; i++) { if (r() < 95 / SR) { lv = 0.4 + r() * 1.2; fall = Math.exp(-1 / SR / (0.002 + 0.008 * r())); } lv *= fall; if (k) m[i] = arc[i] * (lv + 0.12); }
+    const on = stEnv([0, 1], [1.5, 1], [1.53, 0], [2.2, 0], [2.22, 1.3], [2.3, 1], [4, 1]); stShape(m, on); stAdd(m, stShape(stTone(4, 100, [[1, 0.6], [2, 1], [3, 0.7], [4, 0.6], [6, 0.4], [10, 0.25]]), on), 0.05);
+    for (const [t, g] of [[0.35, 0.8], [0.86, 1], [1.37, 0.9], [1.9, 1], [2.75, 0.55], [3.1, 0.5], [3.45, 0.6]]) { stAdd(m, stSteel(0.9, 235, r, 0.22, 0.9), 0.34 * g, t, true); } return stFilt(stRoom(m, 0.5, 0.5, 2000, true), 'lp', 6500, 0.7, true); } },
+  raider_shout_1: { db: -15, fo: 0.15, make: stShout(31, 0.62, [[0, 175], [0.12, 265], [0.35, 250], [0.62, 150]], [[0, 420, 1500, 2500], [0.12, 780, 1350, 2550], [0.45, 800, 1250, 2500], [0.62, 560, 1000, 2400]], [[0, 0], [0.03, 0.8], [0.12, 1], [0.42, 0.85], [0.62, 0]]) },
+  raider_shout_2: { db: -15, fo: 0.15, make: stShout(32, 0.88, [[0, 190], [0.09, 215], [0.24, 170], [0.3, 210], [0.45, 290], [0.7, 245], [0.88, 160]], [[0, 560, 1100, 2400], [0.2, 640, 1200, 2450], [0.29, 330, 1500, 2300], [0.42, 560, 950, 2450], [0.88, 500, 850, 2350]], [[0, 0], [0.02, 0.9], [0.18, 0.8], [0.27, 0.08], [0.33, 0.9], [0.65, 1], [0.88, 0]]) },
+  raider_shout_3: { db: -15, fo: 0.15, make: stShout(33, 0.74, [[0, 150], [0.1, 200], [0.2, 185], [0.27, 230], [0.4, 240], [0.74, 130]], [[0, 380, 1900, 2600], [0.16, 480, 1700, 2500], [0.24, 300, 1300, 2300], [0.34, 740, 1300, 2450], [0.74, 640, 1150, 2400]], [[0, 0], [0.02, 1], [0.15, 0.7], [0.22, 0.06], [0.27, 1], [0.5, 0.8], [0.74, 0]]) },
+  raider_hurt: { db: -16.5, fo: 0.15, make: stShout(34, 0.46, [[0, 250], [0.06, 285], [0.2, 190], [0.46, 105]], [[0, 700, 1400, 2500], [0.15, 660, 1200, 2450], [0.46, 440, 1050, 2300]], [[0, 0], [0.012, 1], [0.14, 0.85], [0.3, 0.4], [0.46, 0]], 0.25) },
+  raider_flee: { db: -15.5, fo: 0.2, make: stShout(35, 1.25, [[0, 230], [0.1, 300], [0.3, 270], [0.42, 260], [0.52, 340], [0.72, 300], [0.8, 280], [0.95, 335], [1.25, 190]], [[0, 520, 1700, 2500], [0.12, 740, 1400, 2500], [0.38, 400, 1500, 2400], [0.5, 760, 1350, 2500], [0.76, 380, 1400, 2400], [0.9, 640, 1150, 2450], [1.25, 480, 950, 2350]], [[0, 0], [0.02, 0.9], [0.3, 0.8], [0.38, 0.06], [0.46, 1], [0.68, 0.85], [0.77, 0.06], [0.85, 1], [1.0, 0.8], [1.25, 0]], 0.45) },
+  bullet_crack_1: { db: -17, make: stCrack(41, 5200, 0.34) }, bullet_crack_2: { db: -17, make: stCrack(42, 4200, 0.4) }, bullet_crack_3: { db: -17, make: stCrack(43, 6400, 0.3) },
+  ricochet_1: { db: -19, fo: 0.2, make: stRico(44, 3300, 0.75) }, ricochet_2: { db: -19, fo: 0.2, make: stRico(45, 2500, 0.9) },
+  part_up: { db: -19, fo: 0.2, make() { const r = stRnd(46), m = stNew(1.15), s = stUnit(stFilt(stFilt(stNoise(0.4, r), 'bp', stEnv([0, 700], [0.4, 1300]), 2.2), 'hp', 300)); stAdd(m, stSteel(0.6, 210, r, 0.12, 1.2), 0.8); stAdd(m, stShape(s, t => Math.sin(t / 0.4 * Math.PI) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 38 * t))), 0.22, 0.12); stAdd(m, stSteel(0.6, 310, r, 0.1, 0.9), 0.5, 0.5); for (let i = 0; i < 5; i++) stAdd(m, stSteel(0.15, 1300 + r() * 1100, r, 0.03, 0.7), 0.13, 0.55 + i * 0.06 + r() * 0.03); stAdd(m, stTone(0.3, t => 85 - 60 * t).map((v, i) => v * Math.exp(-i / SR / 0.06)), 0.8); return stRoom(m, 0.2, 0.2, 2500); } },
+  radio_call_1: { db: -24, fo: 0.02, make: stCall(51, 125, 'ae oa ieu') }, radio_call_2: { db: -24, fo: 0.02, make: stCall(52, 148, 'oi aeo ae') },
+  sea_loop: { loop: 10, db: -28, k: 48, make() {
+    const r = stRnd(61), m = stNew(10), water = (f, q, g, swell) => stAdd(m, stShape(stUnit(stFilt(stNoise(10, r), 'bp', f, q, true)), swell), g); water(260, 0.5, 0.6, t => 0.75 + 0.25 * Math.sin(2 * Math.PI * t / 5)); water(900, 0.6, 0.3, t => 0.35 + 0.65 * Math.max(0, Math.sin(2 * Math.PI * t / 10 * 3)) ** 2);
+    for (let i = 0; i < 26; i++) { const len = 0.15 + r() * 0.35, f = 350 + r() * 700, x = stUnit(stFilt(stNoise(len, r), 'bp', t => f * (1 + 0.5 * t / len), 3.5)); stAdd(m, stShape(x, t => Math.sin(t / len * Math.PI) ** 2), 0.15 + 0.35 * r(), r() * 10, true); }   // it laps at the quay
+    const birds = stNew(10); for (const [at, n, f, g] of [[1.1, 4, 1150, 1], [4.6, 2, 980, 0.55], [7.2, 5, 1240, 0.75]]) for (let i = 0; i < n; i++) { const len = i ? 0.26 : 0.5, x = stTone(len, t => f * (0.78 + 0.34 * Math.sin(Math.min(1, t / len * 1.15) * Math.PI)) * (1 + 0.006 * Math.sin(2 * Math.PI * 70 * t)), [[1, 0.6], [2, 1], [3, 0.7], [4, 0.35], [5, 0.15]]); stAdd(birds, stShape(x, t => Math.sin(t / len * Math.PI) ** 0.7), g * (1 - i * 0.12), at + (i ? 0.28 + i * 0.36 : 0), true); }
+    return stAdd(m, stRoom(stFilt(birds, 'lp', 3600, 0.7, true), 0.7, 0.8, 2400, true), 0.42); } },
+  chapter: { db: -18, fo: 1.1, k: 72, make() {   // low strings and a drum in D minor
+    const r = stRnd(71), m = stNew(3.6); for (const [f, g, at] of [[36.71, 0.8, 0], [73.42, 1, 0], [110, 0.75, 0], [146.8, 0.5, 0.05], [174.6, 0.5, 0.75], [220, 0.32, 0.8]]) for (let v = 0; v < 5; v++) {
+      const d = 3.6 - at, w = f * 2 ** ((v - 2) * 5 / 1200), p0 = r() * 6, hs = []; for (let h = 1; h < 14; h++) hs.push([h, 1 / h ** 1.25]); const x = stTone(d, t => w * (1 + 0.003 * Math.sin(2 * Math.PI * (4.8 + v * 0.2) * t + p0) * Math.min(1, t)), hs); stAdd(m, stShape(x, stEnv([0, 0], [0.16 + v * 0.02, 0.85], [0.7, 1], [2.2, 0.7], [d, 0])), g * 0.07, at + r() * 0.03); }
+    let y = stFilt(m, 'lp', stEnv([0, 350], [1, 1700], [3.6, 420])); for (const [at, g] of [[0, 1], [0.76, 0.5]]) { const drum = stTone(1.6, t => 73.4 * (1 + 0.12 * Math.exp(-t * 30)), [[1, 1], [1.5, 0.5], [1.98, 0.35], [2.44, 0.2]]).map((v, i) => v * Math.exp(-i / SR / 0.42)); stAdd(drum, stShape(stFilt(stNoise(0.06, r), 'lp', 900), t => Math.exp(-t / 0.012)), 1.2); stAdd(y, drum, g * 0.4, at); } return stRoom(y, 0.5, 1.1, 1300); } },
+};
+async function storySound(name, c) {
+  let m = c.make(); const file = (c.loop ? 'loop_' : '') + name, clean = 'highpass=f=28';
+  if (c.loop) { if (m.length !== c.loop * SR) throw new Error('the loop has a wrong length'); return encode(limit(bordered(level(await loopFx(m, clean), c.db))), file, c.k || 56); }
+  m = stFilt(m, 'hp', 28); const pk = peak(m); let b = m.length; while (b > 480 && Math.abs(m[b - 1]) < pk * 0.0025) b--;
+  m = Float32Array.from(m.subarray(0, b)); fades(m, 0.0005, c.fo ?? 0.05); const g = lin(c.db) / loud(m); for (let i = 0; i < m.length; i++) m[i] *= g;
+  return encode(limit(m, 0.8), file, c.k || 56);
+}
+
 const jobs = [];
 for (const [name, g] of Object.entries(SFX)) g.v.forEach((v, i) => jobs.push([name + '_' + (i + 1), () => effect(name + '_' + (i + 1), Array.isArray(v) ? { l: v } : v, g)]));
 for (const [name, c] of Object.entries(CROWDS)) jobs.push(['loop_' + name, async () => encode(limit(bordered(level(await loopFx(await crowd(c), c.af), c.db))), 'loop_' + name, c.k || 56)]);
@@ -337,7 +490,8 @@ for (const [name, c] of Object.entries(MUSIC)) jobs.push(['music_' + name, async
   return encode(limit(x, 0.72, 2), f, c.k || 76, 2);
 }]);
 
-const todo = jobs.filter(([n]) => n.includes(only)); let bytes = 0, bad = 0;
+for (const [name, c] of Object.entries(STORY)) jobs.push([(c.loop ? 'loop_' : '') + name, () => storySound(name, c), true]);
+const todo = jobs.filter(([n, , story]) => only === 'story' ? story : n.includes(only)); let bytes = 0, bad = 0;   // story = only the sounds made by the computer, they need no recordings
 await Promise.all(Array.from({ length: 8 }, async () => { while (todo.length) { const [n, f] = todo.shift(); try { const b = await f(); bytes += b; } catch (e) { bad++; console.log('FAILED ' + n + ': ' + e.message); } } }));
 if (!only) for (const f of fs.readdirSync(OUT)) if (!jobs.some(([n]) => n + '.ogg' === f)) { fs.unlinkSync(path.join(OUT, f)); console.log('removed old ' + f); }
 // credits come from the recipes themselves, so nothing can be forgotten
@@ -359,7 +513,8 @@ if (!only) for (const f of fs.readdirSync(OUT)) if (!jobs.some(([n]) => n + '.og
   for (const [n, c] of Object.entries(MUSIC)) add('music_' + n, [c], 'faded', false);
   for (const k of needed) { const s = SOURCES[k]; if (!s.licence.startsWith('CC0')) people.set(k, '- "' + s.title + '" by ' + s.author + '. ' + s.licence + (LINKS[s.licence] ? ' (' + LINKS[s.licence] + ')' : '') + '. ' + s.page + ' Changed for this game.'); }
   const free = [...new Set([...needed].filter(k => SOURCES[k].licence === 'CC0').map(k => SOURCES[k].author))].sort((a, b) => a.localeCompare(b));
-  fs.writeFileSync(path.join(ROOT, 'CREDITS.md'), '# Sound and music credits\n\nEvery sound in the game is a real recording. The music is played by real people. Nothing was generated.\n\n## These have to be named in the game\n\n' + [...people.values()].join('\n') + '\n\n## Given to everybody (CC0), with thanks\n\n' + free.join('; ') + '.\n\n## Every file\n\n| File | Title | Author | Licence | Page | What was changed |\n|---|---|---|---|---|---|\n' + rows.join('\n') + '\n');
+  for (const [n, c] of Object.entries(STORY)) rows.push('| ' + (c.loop ? 'loop_' : '') + n + ' | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |');
+  fs.writeFileSync(path.join(ROOT, 'CREDITS.md'), '# Sound and music credits\n\nEvery sound of the ten nights at the post is a real recording. The music is played by real people. The sounds of the story mode listed under Made for this game are made by the computer.\n\n## These have to be named in the game\n\n' + [...people.values()].join('\n') + '\n\n## Given to everybody (CC0), with thanks\n\n' + free.join('; ') + '.\n\n## Every file\n\n| File | Title | Author | Licence | Page | What was changed |\n|---|---|---|---|---|---|\n' + rows.join('\n') + '\n');
 }
 console.log(jobs.length + ' files known, wrote ' + (bytes / 1048576).toFixed(2) + ' MB, ' + bad + ' failed');
 process.exit(bad ? 1 : 0);

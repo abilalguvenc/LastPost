@@ -9,8 +9,9 @@ const PROPS_IN_HAND = ['gun', 'hammer', 'spade', 'sack', 'shotgun', 'smg', 'pist
 const hideAllBut = (bones: string[], what: string | null): number => { let m = 0; for (const h of PROPS_IN_HAND) if (h !== what) { const k = bones.indexOf(h); if (k >= 0) m |= 1 << k; } return m; };
 const GAITS = ['walk', 'run', 'aimWalk', 'walkSack'];
 const findClip = (clips: Record<string, ClipInfo>, name: string, depth = 0): ClipInfo | null => clips[name] || (depth < 6 ? (PUPPET_ALT[name] || ['idle']).map(a => a === name ? null : findClip(clips, a, depth + 1)).find(Boolean) || null : null);
-export function makePuppet(pack: ModelPack, R: Pick<Renderer, 'charId'>, look: number): Puppet {
-  const names = Object.keys(pack.chars), own = names.filter(n => n.startsWith('person_')), list = own.length ? own : names, name = list[look % list.length], m = pack.chars[name], c = findClip(m.clips, 'idle') || Object.values(m.clips)[0];
+// one of the bodies whose name starts with kind, chosen by look. What is left of look chooses the colours. Without such a body it is one of person_, and without those any
+export function makePuppet(pack: ModelPack, R: Pick<Renderer, 'charId'>, look: number, kind = 'person_'): Puppet {
+  const names = Object.keys(pack.chars), of = (k: string): string[] => names.filter(n => n.startsWith(k)), own = of(kind), folk = own.length ? own : of('person_'), list = folk.length ? folk : names, name = list[look % list.length], m = pack.chars[name], c = findClip(m.clips, 'idle') || Object.values(m.clips)[0];
   return { id: R.charId[name], look: m.looks[0] + Math.floor(look / list.length) % m.looks[1], clips: m.clips, bones: m.bones, clip: 'idle', c, t: (look * 0.37) % c.dur, rowB: 0, blend: 0, rate: 1, hide: hideAllBut(m.bones, null), again: 0, held: null, fade: 7 };
 }
 // a pistol is held with both hands in front, everything else at the shoulder
@@ -22,4 +23,7 @@ export function play(p: Puppet, clip: string, restart = false): void { if (p.cli
 export const ended = (p: Puppet): boolean => !p.c.loop && p.t >= p.c.dur;
 export function advance(p: Puppet, dt: number): void { p.t += dt * p.rate; if (p.blend > 0) p.blend = Math.max(0, p.blend - dt * p.fade); }
 export const drawPuppet = (R: Pick<Renderer, 'char'>, p: Puppet, x: number, y: number, z: number, sin: number, cos: number, flash = 0, fade = 1): void => R.char(p.id, x, y, z, 1, sin, cos, 0, 0, puppetRow(p), p.rowB, p.blend, p.look, p.hide, flash, 0, fade);
-export const personPuppet = (pack: ModelPack, R: Pick<Renderer, 'charId'>, p: Person): Puppet => makePuppet(pack, R, p.look);
+// clothes tell the trade: the crew of the helicopter has its own (kit), everybody else those of the role, and who has no role wears what is there
+export function personPuppet(pack: ModelPack, R: Pick<Renderer, 'charId'>, p: Person): Puppet { const kit = (p as { kit?: string }).kit, body = kit && pack.chars['squad_' + kit] ? 'squad_' + kit : p.role && p.role !== 'none' && pack.chars['role_' + p.role] ? 'role_' + p.role : 'person_'; return makePuppet(pack, R, p.look, body); }
+// people who come to take what is ours
+export const raiderPuppet = (pack: ModelPack, R: Pick<Renderer, 'charId'>, look: number): Puppet => makePuppet(pack, R, look, 'raider_');

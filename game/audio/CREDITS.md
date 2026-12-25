@@ -1,6 +1,6 @@
 # Sound and music credits
 
-Every sound in the game is a real recording. The music is played by real people. Nothing was generated.
+Every sound of the ten nights at the post is a real recording. The music is played by real people. The sounds of the story mode listed under Made for this game are made by the computer.
 
 ## These have to be named in the game
 
@@ -199,3 +199,29 @@ AntumDeluge; artisticdude; bart; Ben Jaszczak, Brian Nelson, Kevin Heras and Mat
 | music_wrecker | Mussorgsky, Pictures at an Exhibition: Bydlo | Skidmore College Orchestra | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://commons.wikimedia.org/wiki/File:Skidmore_College_Orchestra_-_07_-_IV_Bydlo_Sempre_moderato_pesante.ogg (first published, as public domain, on https://freemusicarchive.org/music/Skidmore_College_Orchestra/) | cut, loudness, filtered, faded |
 | music_dawn | Dvořák, Goin' Home (arr. Jari Villanueva) | United States Air Force Band, Concert Band | Public domain (US Air Force work) | https://commons.wikimedia.org/wiki/File:Goin%27_Home_-_Concert_Band_-_United_States_Air_Force_Band.mp3 | cut, loudness, faded |
 | music_lost | Grieg, Peer Gynt: The Death of Åse | Musopen Symphony (musopen.org) | Public domain | https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1,_Op._46_-_II._The_Death_of_Aase_(Musopen_Symphony).flac | cut, loudness, filtered, faded |
+| loop_heli_loop | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| loop_heli_far | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| heli_hit | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| heli_crash | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| loop_truck_loop | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| truck_start | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| ship_horn | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| loop_ship_loop | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| ship_start | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| loop_pump_loop | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| loop_weld_loop | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| raider_shout_1 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| raider_shout_2 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| raider_shout_3 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| raider_hurt | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| raider_flee | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| bullet_crack_1 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| bullet_crack_2 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| bullet_crack_3 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| ricochet_1 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| ricochet_2 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| part_up | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| radio_call_1 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| radio_call_2 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| loop_sea_loop | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| chapter | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |

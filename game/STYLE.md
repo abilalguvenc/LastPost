@@ -81,7 +81,7 @@ Made from what a petrol station and a small town have: planks, doors, road signs
 
 ## Sound
 
-Real recordings only. Close sounds are dry and short, far sounds are dull. Our own messages come through a small radio speaker. Music is played by real instruments, low and slow, and by day it comes out of an old radio in the post.
+Real recordings only. The one exception are the sounds of act two, which the computer makes (see `audio/CREDITS.md`). Close sounds are dry and short, far sounds are dull. Our own messages come through a small radio speaker. Music is played by real instruments, low and slow, and by day it comes out of an old radio in the post.
 
 ## Words
 

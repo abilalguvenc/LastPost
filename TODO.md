@@ -50,6 +50,7 @@
 
 ## Small faults
 
+- [ ] In the machine hall an infected can get stuck in a wall and stands there. It does no harm, but it looks wrong.
 - [x] The torch is too bright on hands and on white clothes at close range. it should be attached to weapon.
 - [x] The pool of blood should lie where the body ends up, not where it was hit.
 - [x] In the last stretch before sunrise the director view says "Building up" at pressure 100.
@@ -62,6 +63,8 @@
 - [ ] Co-op in Edge. Firefox, Mac and Linux at all.
 - [ ] Voices over the internet, with real microphones. Tested so far with four browsers on one computer.
 - [ ] How it sounds. Loudness was set by measurement, nobody has listened to the mix yet.
+- [ ] Act two with people: whether the raiders, the halls and the nights at the port are fun and fair, and how its sounds sound.
+- [ ] Act two on a real phone, and with friends in two real homes.
 - [ ] Whether the difficulty is fun. It was set with a robot that plays whole games.
 - [ ] The new day (armoury, automatic work, scouts, moving, town map) with people instead of robots.
 

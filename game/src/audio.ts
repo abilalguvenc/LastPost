@@ -1,4 +1,4 @@
-// All sound. Real recordings only (see audio/CREDITS.md). Gives the game an Audio2, made from the finished files in audio/out.
+// All sound. Real recordings, only the story mode has some that the computer made (see audio/CREDITS.md). Gives the game an Audio2, made from the finished files in audio/out.
 import type { Audio2, Loop, Sfx, Track } from './types.ts';
 
 interface AudVoice { src: AudioBufferSourceNode; out: GainNode; name: Sfx; until: number; weight: number; at: { x: number; y: number; z: number } | null; asked: number; i: number }
@@ -21,11 +21,16 @@ const AUD_RULES: Record<Sfx, AudRule> = {
   hurt: audRule(0.9, 3, 40, 1, 0.25, 0.05, 9), down: audRule(1, 4, 50, 2, 0.3, 0.03, 9), heal: audRule(1, 3, 25, 1, 0.3, 0.04, 8), step: audRule(0.8, 2, 22, 4, 0.09, 0.08, 2), stepMud: audRule(0.8, 2, 22, 4, 0.09, 0.08, 2), jump: audRule(0.9, 2, 20, 1, 0.1, 0.05, 3), land: audRule(0.9, 3, 25, 2, 0.1, 0.06, 3),
   siren: audRule(0.9, 40, 900, 1, 1, 0, 10), generatorStop: audRule(1, 6, 130, 1, 0.5, 0.02, 9), dog: audRule(0.8, 30, 600, 1, 4, 0.05, 1),
   click: audRule(0.9, 5, 30, 2, 0.03, 0.05, 9), paper: audRule(1, 5, 30, 2, 0.05, 0.06, 9), stamp: audRule(1, 5, 30, 2, 0.05, 0.03, 10), deny: audRule(1, 5, 30, 1, 0.08, 0.02, 9), hammer: audRule(0.8, 5, 60, 3, 0.06, 0.08, 5), place: audRule(1, 5, 60, 3, 0.05, 0.06, 7), coins: audRule(1, 5, 30, 2, 0.08, 0.06, 8), radio: audRule(1, 5, 30, 1, 0.2, 0.02, 9), morning: audRule(1, 5, 60, 1, 1, 0, 10),
+  heli_hit: audRule(1, 16, 320, 2, 0.3, 0.04, 9, 0.3), heli_crash: audRule(1, 25, 600, 2, 0.5, 0.03, 10, 0.7), truck_start: audRule(0.9, 7, 120, 2, 0.5, 0.03, 8), ship_horn: audRule(1, 40, 900, 1, 1, 0, 10, 0.4), ship_start: audRule(1, 12, 200, 1, 1, 0, 9),
+  raider_shout: audRule(0.9, 6, 110, 3, 0.35, 0.07, 6), raider_hurt: audRule(0.85, 4, 70, 3, 0.1, 0.08, 5), raider_flee: audRule(0.9, 6, 100, 2, 0.4, 0.06, 6), bullet_crack: audRule(0.8, 4, 40, 4, 0.04, 0.08, 7), ricochet: audRule(0.7, 5, 70, 3, 0.08, 0.12, 4),
+  part_up: audRule(1, 4, 40, 1, 0.2, 0.03, 8), radio_call: audRule(1, 5, 30, 1, 0.5, 0.03, 9), chapter: audRule(1, 5, 60, 1, 1, 0, 10),
 };
 // how loud a loop is at level 1, how fast it follows (s), distances as above
 const AUD_LOOPS: Record<Loop, { gain: number; ease: number; near: number; far: number }> = {
   crowdFar: { gain: 1.3, ease: 0.7, near: 30, far: 500 }, crowdNear: { gain: 0.95, ease: 0.4, near: 8, far: 120 }, fire: { gain: 0.9, ease: 0.3, near: 4, far: 50 }, wind: { gain: 1.8, ease: 1, near: 10, far: 500 },
   heartbeat: { gain: 1.1, ease: 0.25, near: 5, far: 50 }, generator: { gain: 0.7, ease: 0.3, near: 4, far: 60 }, birds: { gain: 1.4, ease: 1, near: 10, far: 500 }, gas: { gain: 0.8, ease: 0.3, near: 4, far: 45 },
+  heli_loop: { gain: 1, ease: 0.3, near: 16, far: 350 }, heli_far: { gain: 1.2, ease: 0.8, near: 80, far: 1200 }, truck_loop: { gain: 0.8, ease: 0.3, near: 7, far: 130 }, ship_loop: { gain: 0.8, ease: 0.6, near: 10, far: 180 },
+  pump_loop: { gain: 0.8, ease: 0.3, near: 6, far: 110 }, weld_loop: { gain: 1, ease: 0.4, near: 6, far: 70 }, sea_loop: { gain: 1.4, ease: 1, near: 15, far: 300 },
 };
 // at night a louder track comes at once, a calmer one only after it was asked for this long (s). A piece that comes back soon goes on where it stopped
 const AUD_NIGHT: Partial<Record<Track, number>> = { quiet: 0, tension: 1, horde: 2, wrecker: 3 }, AUD_CALM = 5, AUD_RESUME = 120;

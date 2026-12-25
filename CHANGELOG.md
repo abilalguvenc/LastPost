@@ -4,6 +4,24 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.8.0, 25 December 2026
+
+New:
+
+- **A story in two acts.** The ten nights are act one now. In the last morning helicopters land beside the post, enough for everybody. Run to one and climb in.
+- **Act two, the way to the ship.** Raiders shoot the helicopters down at Checkpoint 12. Take it back, hold it for a night, then pick your road to the port: a farm, a bridge, a railyard or a village, each with other dangers and other stores. You drive by day and defend every stop at night.
+- **Raiders.** People with guns who take cover, come around you and want your stores. They attack by day, and sometimes on the road.
+- **The ship needs days of work.** An engineer from the helicopter crew repairs it, and up to three others lend a hand. The nights at the port get harder one by one.
+- **Three parts are missing.** Fetch them by day, on foot, out of a machine hall, a fuel depot and a dark cold store, all full of infected. Search the crates, hold out while the machine runs, and carry the part back.
+- **A new game can start with act two.** If you lose there, you can go on from the last place you reached.
+- **Films, maps and letters** tell the story between the days. Friends see all of it with you.
+
+Changed:
+
+- **Every trade looks like itself**: soldier, medic, mechanic, carpenter, farmer and scout each have their own clothes, tools and faces. The helicopter crew is new.
+- **The game is bigger**: about 54 MB to load the first time instead of 42.
+- **The sounds of the story are made by the computer.** Everything you hear at the post is still a real recording.
+
 ## 0.7.14, 25 December 2026
 
 Changed:

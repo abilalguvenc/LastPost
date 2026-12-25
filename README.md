@@ -86,6 +86,28 @@ Then it gets dark, and you stand on the wall yourself. A night takes two and a h
   </tr>
 </table>
 
+## After ten nights
+
+In the last morning helicopters come for everybody. They do not get far, and act two begins: find a way to the port, and get a ship ready that has not sailed for years.
+
+- **Pick your road.** A farm, a bridge, a railyard, a village. You see how many infected, raiders and stores to expect. You drive by day and hold a new place every night, with what fits on the trucks.
+- **Raiders.** Other survivors want what you have. They have guns, they take cover, and they come by day.
+- **The ship.** An engineer repairs it, up to three others help. The work takes days, and every night at the port is harder than the one before.
+- **Three missing parts.** Fetch them yourself, by day, out of halls full of infected.
+
+A new game can start with act one or with act two.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/story-flight.jpg" width="100%" alt="A helicopter is hit above the lit beacon of Checkpoint 12"></td>
+    <td width="50%"><img src="docs/story-roads.jpg" width="100%" alt="A map with three roads to the port and what to expect on each"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/story-raiders.jpg" width="100%" alt="Raiders hold the checkpoint behind vans and sandbags"></td>
+    <td width="50%"><img src="docs/story-ship.jpg" width="100%" alt="The repaired ship leaves the harbour"></td>
+  </tr>
+</table>
+
 ## The infected
 
 <table>
@@ -256,11 +278,12 @@ This raises the last digit. With `big` at the end it raises the middle one. It r
 
 - Tested on Windows with Chrome and Edge. Other systems and browsers may work, but nobody has tried them.
 - Phones and tablets are new and were tested on a pretended phone in Chrome. Older ones may be too slow, and an older iPhone may stay silent.
+- Act two is new. Robots and tests have played it, people hardly at all. How hard it is may still change.
 - Playing together is new. Two homes have been connected, a whole game between them has not been played yet.
 
 ## Credits
 
-Every sound is a real recording and the music is played by real people. Nothing was generated. Thank you to:
+Every sound of the ten nights at the post is a real recording, and all the music is played by real people. The sounds that only the story after them has, such as the helicopters, the ship and the raiders' guns, are made by the computer. Thank you to:
 
 - "Screaming" by [Dan Knoflicek](https://opengameart.org/content/screaming), CC BY 3.0
 - "Zombie Noises" by [DonkeyMan](https://opengameart.org/content/zombie-noises), CC BY 4.0

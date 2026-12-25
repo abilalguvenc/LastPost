@@ -3,7 +3,7 @@ export type ResId = 'wood' | 'scrap' | 'food' | 'chem' | 'parts';
 export type Stock = Record<ResId, number>;
 export type Cost = Partial<Stock>;
 export type Difficulty = 'easy' | 'normal' | 'hard';
-export type JobId = 'rest' | 'farm' | 'craft' | 'repair' | 'trip';                    // what somebody does right now. The rules decide it
+export type JobId = 'rest' | 'farm' | 'craft' | 'repair' | 'trip' | 'ship';           // what somebody does right now. The rules decide it. ship = works on the ship in the port, see story.ts
 export type TaskId = 'auto' | 'rest' | 'farm' | 'craft' | 'repair' | 'scout';          // what the player told them. auto = finds work alone and rests when there is none. scout = belongs to the scout team, works like auto between trips
 export type RoleId = 'soldier' | 'farmer' | 'mechanic' | 'carpenter' | 'scout' | 'medic' | 'none';
 export type TraitId = 'tough' | 'hungry' | 'sharp' | 'lucky' | 'quick' | 'gloomy' | 'cheerful' | 'plain';
@@ -25,6 +25,7 @@ export interface Person {
   job: JobId;
   task?: TaskId;               // missing = auto
   look: number;                // 0 to 999, picks the body and the clothes
+  kit?: 'engineer' | 'pilot' | 'trooper';   // came with the helicopters: other clothes, see puppet.ts
   kills: number; nights: number;
 }
 export interface Trip { id: number; place: PlaceId; people: number[]; left: number; back: number }   // hours of the day
@@ -53,6 +54,50 @@ export interface GameState {
   structs: Struct[]; nextId: number;
   log: LogLine[];
   total: { kills: number; found: number; built: number };
+  story?: StoryState;                                               // missing = act 1, the ten nights at Post 7
+}
+
+// ---------- the story ----------
+// Act 1 are the ten nights at Post 7. At the end of the last one the helicopters come. Act 2 is the way to the port, see story.ts for the rules
+export type StopId = 'checkpoint' | 'farm' | 'bridge' | 'railyard' | 'village' | 'port';   // where a night can be spent
+export type HallId = 'road' | 'machines' | 'depot' | 'coldstore';                          // where something happens by day
+export type MapId = StopId | HallId;
+export type PartId = 'shaft' | 'pump' | 'radio';                                           // what the ship needs
+export type StoryRank = 1 | 2 | 3 | 4 | 5;
+export interface RouteOption { to: StopId; name: string; km: number; hours: number; infected: StoryRank; raiders: StoryRank; supplies: StoryRank; text: string }   // one way to the next stop. hours = how much of the day the drive takes
+// something played by day, in first person. clear = drive the raiders off the checkpoint, ambush = raiders on the road, part = fetch a part out of a hall. team = who goes, the players first
+export interface MissionPlan { kind: 'clear' | 'ambush' | 'part'; map: MapId; seed: number; hour: number; team: number[]; raiders: number; level: number; part?: PartId; title: string; goal: string }
+export interface ShipState { work: number; need: number; parts: PartId[]; helpers: number[]; engineer: number }   // work done and needed, in hours of the engineer. helpers = who lends a hand, three at most. engineer = id of the one who can do it
+export interface StoryState {
+  act: 1 | 2;
+  next: 'flight' | 'mission' | 'route' | 'sail' | null;   // what has to be shown or played before the day goes on
+  map: StopId | null; seed: number;                       // where we are, null = Post 7, and the number this place is built from
+  leg: number; portDay: number;                           // stops behind us, and the day we reached the port, 0 = not yet
+  level: number;                                          // how hard the next night is, counted like the nights of act 1
+  routes: RouteOption[]; mission: MissionPlan | null; ship: ShipState;
+  lastTrip: number;                                       // the day of the last trip into a hall: one a day
+  told: string[];                                         // chapters that were shown already
+}
+// What a place is made of. world.ts gives the tools, places.ts and halls.ts use them. All in metres, x to the east, z to the south, the middle is 128, 128
+export interface PlaceTools {
+  rnd(): number;
+  put(m: string, x: number, z: number, yaw: number, o?: { road?: boolean; pad?: number; s?: number; zone?: boolean }): boolean;   // stands it there if there is room, false = no room. road: may stand on a road, zone: may stand where people build (102 to 154), pad = metres of air around it
+  set(m: string, x: number, z: number, yaw: number, s?: number): void;    // stands it there without asking: walls that touch each other, ships, rows of shelves
+  flat(m: string, x: number, z: number, yaw: number, s?: number): void;   // only drawn, nobody bumps into it: roofs, water, leaves, lines on the road
+  paint(x0: number, z0: number, x1: number, z1: number, kind: 'road' | 'paved' | 'grass' | 'dirt'): void;   // the ground
+  block(x0: number, z0: number, x1: number, z1: number, how: 1 | 2): void;   // nobody gets in there. 1 = like a wall, 2 = bullets pass, for water
+}
+export interface PlaceDef {
+  name: string; roadsX: number[]; roadsZ: number[];       // streets along x at these z, and along z at these x. They are painted and lie 9 m wide
+  build(k: PlaceTools): void;
+  hq: string | null;                                      // the model of what is defended there, 8 by 6 m around the middle. null = nothing, for missions
+  only?: StructKind[];                                    // what can be built there. Missing = everything
+  base(add: (kind: StructKind, x: number, z: number, rot?: 0 | 1 | 2 | 3, part?: number) => void): void;   // what stands there on arrival, x and z = lowest corner in whole metres. The hq itself is added by world.ts
+  start: [number, number, number];                        // missions: where the team stands, x, z and which way it looks
+  marks: Record<string, [number, number]>;                // points the rules ask for by name
+  idle: [number, number, number][];                       // missions: x, z and how many infected stand around there
+  foes: [number, number][];                               // missions: where raiders stand
+  dark?: boolean;                                         // missions: no daylight inside, only the torch
 }
 
 export interface DayEvent { kind: 'info' | 'good' | 'bad' | 'visitor' | 'back' | 'crafted' | 'lost'; text: string; people?: number[]; loot?: Cost }
@@ -81,6 +126,8 @@ export interface Hud {
   wheel: { pick: number; one: string | null } | null;   // the wheel of orders is open: which one is chosen (-1 = none yet, see WHEEL in night.ts), one = only for this person
   pins: { text: string; put: boolean; x: number; y: number; on: boolean; far: number }[];   // the markers of places that are covered. put = the one still in your hand. x, y = place on the screen like with friends
   clock: string; nightLeft: number; left: number;   // nightLeft from 1 to 0, left = seconds of the player until sunrise
+  home?: string | null;                        // what is held here, null = nothing, missing = Post 7
+  byDay?: string;                              // something played by day: the time of the day. Then there is no sunrise to wait for and no post to hold
   hp: number; maxHp: number; down: number | null; revive: number | null;   // seconds left while down, revive from 0 to 1
   weapon: WeaponId; mag: number; magSize: number; reserve: number | null; reload: number | null;   // reserve null = endless
   slots: { weapon: WeaponId; active: boolean; empty: boolean }[];
@@ -117,7 +164,8 @@ export type BuildTool = StructKind | 'remove' | 'move' | null;
 
 // The game gives these to the screens. Each returns null when it worked, or the reason in plain words.
 export interface Actions {
-  newGame(d: Difficulty, who?: Crew): void; continueGame(who?: Crew): void; saveInfo(): { day: number; people: number } | null;
+  newGame(d: Difficulty, who?: Crew, act2?: boolean): void; stopInfo(): { name: string; day: number } | null; tryAgain(): void; continueGame(who?: Crew): void;   // act2 = the story starts with the flight. tryAgain = once more from the last place of act 2 we came to
+  saveInfo(): { day: number; people: number } | null;
   tool(t: BuildTool): void; rotate(): void;
   task(person: number, task: TaskId): string | null;
   trip(place: PlaceId, people: number[]): string | null; forecast(place: PlaceId, people: number[]): TripForecast | string;
@@ -191,8 +239,9 @@ export interface Ui {
 export type Sfx = 'pistol' | 'shotgun' | 'smg' | 'rifle' | 'guardShot' | 'turret' | 'dry' | 'magOut' | 'magIn' | 'pump' | 'shove' | 'hitFlesh' | 'headshot' | 'hitWood' | 'hitMetal' | 'hitGround'
   | 'growl' | 'attack' | 'die' | 'crierScream' | 'vaulterScreech' | 'vaulterLand' | 'gasserGurgle' | 'gasserBurst' | 'wreckerRoar' | 'wreckerStep' | 'wreckerSmash'
   | 'wallHit' | 'steelHit' | 'wallBreak' | 'explosion' | 'glass' | 'fireStart' | 'clockRing' | 'hurt' | 'down' | 'heal' | 'step' | 'stepMud' | 'jump' | 'land' | 'siren' | 'generatorStop'
-  | 'dog' | 'click' | 'paper' | 'stamp' | 'deny' | 'hammer' | 'place' | 'coins' | 'radio' | 'morning';
-export type Loop = 'crowdFar' | 'crowdNear' | 'fire' | 'wind' | 'heartbeat' | 'generator' | 'birds' | 'gas';
+  | 'dog' | 'click' | 'paper' | 'stamp' | 'deny' | 'hammer' | 'place' | 'coins' | 'radio' | 'morning'
+  | 'heli_hit' | 'heli_crash' | 'truck_start' | 'ship_horn' | 'ship_start' | 'raider_shout' | 'raider_hurt' | 'raider_flee' | 'bullet_crack' | 'ricochet' | 'part_up' | 'radio_call' | 'chapter';
+export type Loop = 'crowdFar' | 'crowdNear' | 'fire' | 'wind' | 'heartbeat' | 'generator' | 'birds' | 'gas' | 'heli_loop' | 'heli_far' | 'truck_loop' | 'ship_loop' | 'pump_loop' | 'weld_loop' | 'sea_loop';
 export type Track = 'none' | 'menu' | 'day' | 'dusk' | 'quiet' | 'tension' | 'horde' | 'wrecker' | 'dawn' | 'lost';
 export interface Audio2 {
   start(): Promise<void>;                               // after the first click

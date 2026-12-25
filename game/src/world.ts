@@ -2,7 +2,7 @@
 import { clamp, makeRng } from './math.ts';
 import type { V3 } from './math.ts';
 import { PLACE_ORDER, SITES, STRUCTS } from './data.ts';
-import type { PlaceId, Struct, StructKind } from './types.ts';
+import type { PlaceDef, PlaceId, Struct, StructKind } from './types.ts';
 import { createSolids, cutShape, soArm, soBox, soShape, soWall, STEP_UP } from './solid.ts';
 import type { Solids, SolidShape, SolidThing } from './solid.ts';
 import type { PropModel } from './render.ts';
@@ -20,16 +20,16 @@ export const wallLike = (k: StructKind): boolean => k === 'wall' || k === 'steel
 // one can stand on whole cells of this: barricades, roofs, the tower. On everything else only where it really is
 const cellFloor = (k: StructKind): boolean => { const d = STRUCTS[k]; return k === 'wall' || k === 'steel' || (d.solid && d.h > 1.75 && d.h < 5 && d.w * d.d > 1); };
 
-export function createWorld(seed: number, info: SizeInfo) {
+export function createWorld(seed: number, info: SizeInfo, place: PlaceDef | null = null) {   // place = somewhere else than the town, see places.ts
   const N = SIZE * SIZE, town = new Uint8Array(N), top = new Float32Array(N), cell = new Int16Array(N).fill(-1), over = new Int16Array(N).fill(-1), ring = new Uint8Array(N), items: TownItem[] = [], ground = new Uint8Array(N * 4), rnd = makeRng(seed ^ 0x51ed);
   // town: 0 free, 1 solid, 2 solid but bullets pass, 3 outside the map.   cell: solid structure, over: flat structure (spikes, wire, garden), ring: 1 = barricade or gate
   const list: (Struct | null)[] = []; let structs: Struct[] = []; const slotOf = new Map<number, number>();
   const at = (x: number, z: number): number => (z | 0) * SIZE + (x | 0);
 
   // ---------- roads and ground ----------
-  const roadsX = [68, 142, 204], roadsZ = [52, 112, 188];   // streets along x at these z, streets along z at these x
+  const roadsX = place ? place.roadsX : [68, 142, 204], roadsZ = place ? place.roadsZ : [52, 112, 188];   // streets along x at these z, streets along z at these x
   const nearRoad = (x: number, z: number): number => { let d = 99; for (const r of roadsX) d = Math.min(d, Math.abs(z - r)); for (const r of roadsZ) d = Math.min(d, Math.abs(x - r)); return d; };
-  const court = (x: number, z: number): boolean => x > 115 && x < 142 && z > 118 && z < 139;
+  const court = (x: number, z: number): boolean => !place && x > 115 && x < 142 && z > 118 && z < 139;
   for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) { const k = (z * SIZE + x) * 4, d = nearRoad(x + 0.5, z + 0.5), c = court(x + 0.5, z + 0.5); ground[k] = d < 4.5 ? 255 : 0; ground[k + 2] = (d >= 4.5 && d < 6.5) || (c && d >= 4.5) ? 255 : 0; ground[k + 1] = d < 6.5 || c ? 0 : 215; const e = Math.hypot(x - MID, z - MID); if (e > 121) town[z * SIZE + x] = 3; }
 
   // ---------- town ----------
@@ -46,6 +46,19 @@ export function createWorld(seed: number, info: SizeInfo) {
   // the nine places people are sent to stand first, so every town has them in the same spot. sites = where they ended up
   const front = new Uint8Array(N);   // the ground before their doors and gates, nothing may stand there
   const sites = {} as Record<PlaceId, { x: number; z: number; yaw: number; model: string }>;
+  const flat = (m: string, x: number, z: number, yaw: number, s = 1): void => { if (info(m)) items.push({ m, x, z, yaw, s, h: 0.02 }); };
+  const blocks: [number, number, number, number, number][] = [];   // ground nobody gets onto although nothing stands there, like water
+  if (place) {
+    const each = (x0: number, z0: number, x1: number, z1: number, f: (c: number) => void): void => { for (let j = Math.max(0, Math.round(z0)); j < Math.min(SIZE, Math.round(z1)); j++) for (let i = Math.max(0, Math.round(x0)); i < Math.min(SIZE, Math.round(x1)); i++) f(j * SIZE + i); };
+    place.build({
+      rnd, put, flat, set: (m, x, z, yaw, s = 1) => { const f = info(m); if (!f) return; if (f.solid) { let hit = cells(x, z, f.solid[0] * s, f.solid[1] * s, yaw); if (!hit.length) hit = [at(x, z)]; for (const c of hit) if (town[c] !== 1) { town[c] = THIN.has(m) ? 2 : 1; top[c] = f.size[1] * s; } } items.push({ m, x, z, yaw, s, h: f.size[1] * s }); },
+      paint: (x0, z0, x1, z1, kind) => each(x0, z0, x1, z1, c => { ground[c * 4] = kind === 'road' ? 255 : 0; ground[c * 4 + 1] = kind === 'grass' ? 215 : 0; ground[c * 4 + 2] = kind === 'paved' ? 255 : 0; }),
+      block: (x0, z0, x1, z1, how) => { blocks.push([x0, z0, x1, z1, how]); each(x0, z0, x1, z1, c => { if (town[c] !== 1) { town[c] = how; top[c] = how === 1 ? 4 : 0.4; } }); },
+    });
+    // strangers come and go along the streets: nine points far out on them take the part of the nine places
+    const ends: [number, number][] = []; for (const r of roadsX) for (const x of [26, 230]) ends.push([x, r]); for (const r of roadsZ) for (const z of [26, 230]) ends.push([r, z]); const good = ends.filter(([x, z]) => !town[at(x, z)] && Math.hypot(x - MID, z - MID) < 116); for (let k = 0; good.length < 1 && k < 400; k++) { const q = k * 2.4, r = 100 - k * 0.15, x = MID + Math.sin(q) * r, z = MID + Math.cos(q) * r; if (!town[at(x, z)]) good.push([x, z]); }
+    PLACE_ORDER.forEach((id, k) => { const [x, z] = good[k % Math.max(1, good.length)] ?? [MID, MID + 60]; sites[id] = { x, z, yaw: Math.atan2(MID - x, MID - z), model: '' }; });
+  } else {
   for (const id of PLACE_ORDER) { const q = SITES[id], m = q.models.find(n => info(n)) ?? q.models[0], n = items.length; if (q.street) put(m, q.x, q.z, q.yaw, { road: true, pad: 0.2 }); else big(m, q.x, q.z, q.yaw); const it = items.length > n ? items[n] : null; sites[id] = { x: it ? it.x : q.x, z: it ? it.z : q.z, yaw: q.yaw, model: m }; }
   for (const id of PLACE_ORDER) { const q = sites[id], f = info(q.model), k = SITES[id].street ? 0 : 2; if (f) for (const c of cells(q.x + Math.sin(q.yaw) * k, q.z + Math.cos(q.yaw) * k, f.size[0] - 1, f.size[2] + (k ? 4 : 8), q.yaw)) front[c] = 1; }   // 4 m deep, for the roadblock on both sides
   big('chapel', 88, 86, Math.PI / 2); big('water_tower', 210, 90, 0); big('pub', 97, 154, Math.PI); big('silo', 34, 120, 0); big('ruin_a', 166, 118, Math.PI / 2); big('ruin_b', 126, 172, 0);
@@ -60,11 +73,11 @@ export function createWorld(seed: number, info: SizeInfo) {
   for (let k = 0; k < 230; k++) { const x = 14 + rnd() * 228, z = 14 + rnd() * 228; put(pick(['tree_a', 'tree_b', 'tree_c', 'pine', 'tree_a', 'tree_c', 'bush', 'stump', 'haystack']), x, z, rnd() * 6.28, { pad: 0.2, s: 0.85 + rnd() * 0.35 }); }
   for (let k = 0; k < 120; k++) { const along = rnd() < 0.5, x = Math.round(16 + rnd() * 224), z = Math.round(16 + rnd() * 224), m = pick(['hedge', 'fence_wood', 'wall_brick', 'fence_wood', 'hedge']); for (let i = 0; i < 3 + rnd() * 4; i++) put(m, along ? x + i * 2 : x + 0.5, along ? z + 0.5 : z + i * 2, along ? 0 : Math.PI / 2, { pad: 0 }); }   // half a metre across: then every piece closes both of its cells
   for (let k = 0; k < 170; k++) put(pick(['dustbins', 'bin', 'bench', 'bicycle', 'suitcase', 'pram', 'cones', 'tyres_pile', 'skip', 'sign_road', 'post_box', 'shed', 'dustbins']), 14 + rnd() * 228, 14 + rnd() * 228, rnd() * 6.28, { pad: 0.1, road: rnd() < 0.55 });
-  const flat = (m: string, x: number, z: number, yaw: number, s = 1): void => { if (info(m)) items.push({ m, x, z, yaw, s, h: 0.02 }); };
   for (const r of roadsX) for (let x = 12; x < 246; x += 5) if (!roadsZ.some(q => Math.abs(q - x) < 7)) flat('road_dash', x, r, Math.PI / 2);
   for (const r of roadsZ) for (let z = 12; z < 246; z += 5) if (!roadsX.some(q => Math.abs(q - z) < 7)) flat('road_dash', r, z, 0);
   for (const [x, z, y] of [[104.5, 142, 1.57], [119.5, 142, 1.57], [112, 134.5, 0], [112, 149.5, 0]]) flat('road_stop', x, z, y);
   for (let k = 0; k < 90; k++) flat('leaves', 20 + rnd() * 216, 20 + rnd() * 216, rnd() * 6.28, 0.7 + rnd() * 0.8); for (let k = 0; k < 14; k++) flat('manhole', pick(roadsZ) + 1.4, 20 + rnd() * 216, rnd() * 6);
+  }
   // soft dark ground next to everything solid
   const shadeGround = (): void => { const a = new Float32Array(N), b = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = town[i] === 1 || cell[i] >= 0 ? 1 : 0; for (let p = 0; p < 2; p++) { for (let z = 1; z < SIZE - 1; z++) for (let x = 1; x < SIZE - 1; x++) { const i = z * SIZE + x; b[i] = (a[i] * 2 + a[i - 1] + a[i + 1] + a[i - SIZE] + a[i + SIZE]) / 6; } a.set(b); } for (let i = 0; i < N; i++) ground[i * 4 + 3] = clamp(a[i] * 300, 0, 255); };
 
@@ -74,7 +87,7 @@ export function createWorld(seed: number, info: SizeInfo) {
   const sync = (all: Struct[]): void => { structs = all; wipe(); for (const s of all) if (s.hp > 0) stamp(s); shadeGround(); version.n++; };
   const version = { n: 0 };
   const canPlace = (kind: StructKind, x: number, z: number, rot: number): string | null => {
-    const [w, h] = footprint(kind, rot); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = x + i, b = z + j; if (Math.abs(a + 0.5 - MID) > ZONE || Math.abs(b + 0.5 - MID) > ZONE) return 'Too far from the post.'; const c = at(a, b); if (town[c]) return 'Something is in the way.'; if (cell[c] >= 0 || over[c] >= 0) { const q = cell[c] >= 0 ? list[cell[c]] : null; if (kind === 'steel' && q && q.kind === 'wall') continue;   /* steel takes the place of a barricade */ return 'There is already something here.'; } } return null;
+    const [w, h] = footprint(kind, rot); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = x + i, b = z + j; if (Math.abs(a + 0.5 - MID) > ZONE || Math.abs(b + 0.5 - MID) > ZONE) return place ? 'Too far out.' : 'Too far from the post.'; const c = at(a, b); if (place && place.only && !place.only.includes(kind)) return 'There is no time to build that here.'; if (town[c]) return 'Something is in the way.'; if (cell[c] >= 0 || over[c] >= 0) { const q = cell[c] >= 0 ? list[cell[c]] : null; if (kind === 'steel' && q && q.kind === 'wall') continue;   /* steel takes the place of a barricade */ return 'There is already something here.'; } } return null;
   };
   const lift = (id: number): void => { const k = slotOf.get(id); if (k === undefined) return; const s = list[k]; if (s) { const [w, h] = footprint(s.kind, s.rot); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = at(s.x + i, s.y + j); if (cell[c] === k) { cell[c] = -1; top[c] = ring[c] = 0; } if (over[c] === k) over[c] = -1; } } list[k] = null; slotOf.delete(id); version.n++; };
   const structAt = (x: number, z: number): Struct | null => { const c = at(x, z), k = cell[c] >= 0 ? cell[c] : over[c]; return k >= 0 ? list[k] : null; };
@@ -161,7 +174,7 @@ export function createWorld(seed: number, info: SizeInfo) {
   };
   // keeps it true: called with every step of the night. gates = the open ones
   const fit = (gates?: Set<number>): Solids => {
-    if (!fine) { const F = fine = createSolids({ town, cell, ring }); for (const i of items) { if (i.h < 0.1) continue; const m = looks && looks.model(i.m), f = m ? null : info(i.m); if (m) F.add(soShape(m), i.x, i.z, i.yaw, i.s, { top: i.h }); else if (f && f.solid) F.add(boxOf(f.solid[0], f.solid[1], 0, f.size[1]), i.x, i.z, i.yaw, i.s, { top: i.h }); } }
+    if (!fine) { const F = fine = createSolids({ town, cell, ring }); for (const i of items) { if (i.h < 0.1) continue; const m = looks && looks.model(i.m), f = m ? null : info(i.m); if (m) F.add(soShape(m), i.x, i.z, i.yaw, i.s, { top: i.h }); else if (f && f.solid) F.add(boxOf(f.solid[0], f.solid[1], 0, f.size[1]), i.x, i.z, i.yaw, i.s, { top: i.h }); } for (const [x0, z0, x1, z1, how] of blocks) F.add(boxOf(x1 - x0, z1 - z0, 0, how === 2 ? 0.9 : 4), (x0 + x1) / 2, (z0 + z1) / 2, 0, 1, { top: how === 2 ? 0.9 : 4, walk: true, shot: how !== 2 }); }
     const all = fitted !== version.n; beat++; if (all) { fitted = version.n; for (const [id, q] of worn) if (byId(id) !== q.s || q.s.hp <= 0) { for (const p of q.things) fine.drop(p); worn.delete(id); }
       for (const q of decorOn) fine.drop(q); decorOn.length = 0; if (looks) for (const [n, x, z, yaw] of looks.decor()) { const m = looks.model(n); if (m && m.size[1] > 0.35) decorOn.push(fine.add(soShape(m), x, z, yaw, 1, { top: m.size[1] })); } }   // crates, table, fire: they make room for buildings, so they are asked again every time
     for (const s of list) { if (!s || s.hp <= 0 || !STRUCTS[s.kind].solid) continue; const open = !!gates && gates.has(s.id), key = Math.floor(s.hp / STRUCTS[s.kind].hp * 50) * 2 + (open ? 1 : 0), q = worn.get(s.id); if (all || !q || q.key !== key || (beat % 6 === 0 && q.got.length > 1 && !ring[at(s.x, s.y)])) dress(s, open, key); } return fine;
@@ -182,7 +195,9 @@ export function createWorld(seed: number, info: SizeInfo) {
   const clear = (x0: number, z0: number, x1: number, z1: number): boolean => { const dx = x1 - x0, dz = z1 - z0, l = Math.max(Math.abs(dx), Math.abs(dz)), n = Math.ceil(l * 1.5); for (let i = 1; i < n; i++) { const c = at(x0 + dx * i / n, z0 + dz * i / n); if (town[c] || cell[c] >= 0) return false; } return true; };
   const blocked = (c: number): boolean => town[c] !== 0 || cell[c] >= 0;
   const topAt = (x: number, z: number): number => { const c = at(x, z); return town[c] || cell[c] >= 0 ? top[c] : 0; };
-  return { sites, street, room, town, top, cell, over, items, ground, sync, stamp, lift, canPlace, structAt, solidStruct, flatStruct, byId, middle, at, startFlow, flowWork, flowNow, flowDist, flowNext, throng, flowDir, path, openings, ray, sees, clear, blocked, topAt, ring, wear, fit, stand, floorOf, get fine() { return fine; }, version, shadeGround, get list() { return list; }, get structs() { return structs; }, isBusy: () => busy, inZone, nearRoad };
+  // something big that comes and stays, like a helicopter. This draws nothing
+  const park = (x: number, z: number, yaw: number, wide: number, deep: number, high: number): void => { for (const c of cells(x, z, wide, deep, yaw)) { town[c] = 1; top[c] = high; } fit(); fine!.add(boxOf(wide, deep, 0, high), x, z, yaw, 1, { top: high }); version.n++; };
+  return { park, place, seed, sites, street, room, town, top, cell, over, items, ground, sync, stamp, lift, canPlace, structAt, solidStruct, flatStruct, byId, middle, at, startFlow, flowWork, flowNow, flowDist, flowNext, throng, flowDir, path, openings, ray, sees, clear, blocked, topAt, ring, wear, fit, stand, floorOf, get fine() { return fine; }, version, shadeGround, get list() { return list; }, get structs() { return structs; }, isBusy: () => busy, inZone, nearRoad };
 }
 
 // what is already standing on the first morning: the post, a ring with holes, a garden, a lamp
@@ -192,4 +207,9 @@ export function startingBase(nextId: () => number): Struct[] {
   for (let x = x0; x <= x1; x++) for (const y of [z0, z1]) if (!gap(x, y) && !(y === z1 && x >= 126 && x <= 128)) add('wall', x, y, 0, x % 7 === 3 ? 0.45 : 1);
   for (let y = z0 + 1; y < z1; y++) for (const x of [x0, x1]) if (!gap(x, y)) add('wall', x, y, 1, y % 6 === 2 ? 0.5 : 1);
   add('gate', 126, z1); add('farm', 117, 119); add('tower', 138, 134); add('gen', 134, 121); add('lamp', 129, 136); add('drum', 131, 143); add('armoury', 118, 130); return out;
+}
+// what stands at a place of act 2 when we get there: what is defended in the middle, and whatever somebody left behind
+export function placeBase(place: PlaceDef, nextId: () => number): Struct[] {
+  const out: Struct[] = [], add = (kind: StructKind, x: number, y: number, rot: 0 | 1 | 2 | 3 = 0, part = 1): void => { out.push({ id: nextId(), kind, x: Math.round(x), y: Math.round(y), rot, hp: Math.max(1, Math.round(STRUCTS[kind].hp * part)) }); };
+  if (place.hq) add('hq', 124, 125, 2); place.base(add); return out;   // turned round: then all of its cells are solid
 }
