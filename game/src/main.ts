@@ -98,6 +98,7 @@ export async function boot(): Promise<void> {
   const showLink = (): void => { ui.link(online() ? { role: role || 'host', ping: ping(), ready: ready.me, others: others() } : null); showLobby(); };
   const sendTeam = (): void => { if (role !== 'host') return; const list = [{ no: 0, name: set.name, ready: ready.me }, ...others()]; for (const f of friends) send(f, { m: 'team', no: f.no, list, lobby: room ? room.code : '' }); setMates(); showLink(); };
   // the website shows which lobby we are in. The host knows, and says so with the list of players
+  let hush = false; const loud = (): void => { audio.volume(hush ? 0 : set.volume, set.music); voice.master(hush ? 0 : set.voice); };   // hush = muted by the website, the settings stay as they are
   let inCode = ''; const inLobby = (code: string): void => { if (!code && !inCode) return; inCode = code;   /* the same one again: somebody came or went, the website looks at once */ hub?.inLobby?.(code || null); };
   const allReady = (): boolean => ready.me && friends.every(f => !f.on || f.ready);
   // what a friend sees of the game: the same, but they are you
@@ -227,7 +228,7 @@ export async function boot(): Promise<void> {
     playAs: id => doIt('playAs', { id }, g => { const p = g.people.find(q => q.id === id); if (!p) return 'Not here.'; const other = linkNow() ? g.mates?.find(m => m.id === id) : undefined; if (other) return (other.name || 'Your friend') + ' plays ' + p.name + '.'; if (p.hp < HURT_LIMIT) return p.name + ' is too badly hurt to fight.'; g.you = id; return null; }), speed: v => { if (day) day.speed(v); },
     startNight: () => { if (!linkNow()) { goDark(); return; } if (mode !== 'day' || busy) return; ready.me = !ready.me; if (borrowed) { tell({ m: 'ready', on: ready.me }); showLink(); } else { sendTeam(); if (allReady()) goDark(); } },   // together: everybody has to press it
     closeReport: () => { if (mode === 'report' && day && state) { mode = 'day'; ui.day(state, day.info); audio.play('paper', null, 0.6); store(); if (borrowed && !day.info.speed) ui.say('Your friend is still reading the report. The clock waits.', 'info'); } },
-    resume: () => pause(false), toMenu: () => { if (busy) return; if (borrowed && mode !== 'over') { endLink(); return; } if (hosting() || friends.some(f => f.late)) tell({ m: 'menu' }); else closeLobby(); void ui.fade('black', 300).then(() => { openMenu(); showLink(); }); }, settings: () => set, set: change => { Object.assign(set, change); if (change.name !== undefined) { set.name = plainName(change.name); tell({ m: 'name', name: set.name }); sendTeam(); } keep(SET_KEY, JSON.stringify(set)); audio.volume(set.volume, set.music); voice.master(set.voice); if (change.quality) useQuality(); if (change.notes !== undefined) feedback?.allow(set); }, sound: n => audio.play(n, null, 0.7),
+    resume: () => pause(false), toMenu: () => { if (busy) return; if (borrowed && mode !== 'over') { endLink(); return; } if (hosting() || friends.some(f => f.late)) tell({ m: 'menu' }); else closeLobby(); void ui.fade('black', 300).then(() => { openMenu(); showLink(); }); }, settings: () => set, set: change => { Object.assign(set, change); if (change.name !== undefined) { set.name = plainName(change.name); tell({ m: 'name', name: set.name }); sendTeam(); } keep(SET_KEY, JSON.stringify(set)); loud(); if (change.quality) useQuality(); if (change.notes !== undefined) feedback?.allow(set); }, sound: n => audio.play(n, null, 0.7),
     together: () => { togOpen = true; listT = 0; if (dial && (dial.state === 'making' || dial.state === 'waiting' || dial.state === 'linking')) showTog(); else if (online()) showTog('open', late || friends.some(f => f.late) ? 'Your friend joins at sunrise.' : null); else if (wantRoom) showTog('lobby'); else { tog.role = null; lobbyIn = ''; showTog('choose'); } },
     invite: () => { if (friends.length >= MAX_FRIENDS) return; tog.role = 'host'; phone().host().then(c => { if (c) showTog('invite', null, c); }).catch(e => showTog('failed', words(e))); }, join: () => { tog.role = 'guest'; lobbyIn = ''; closeLobby(); showTog('join'); }, openLobby: () => void openLobby(), who: w => void setWho(w), enter: code => void joinLobby(code), overlay: () => { hub?.overlay?.(); }, joinAgain: () => void joinLobby(lobbyIn), answer: t => { store(); phone().join(t).then(c => { if (c) showTog('answer', null, c); }).catch(e => showTog('join', words(e))); }, connect: t => { phone().accept(t).catch(e => showTog('invite', words(e), tog.code)); },
     unlink: () => { if (dial && online()) { hangUp(); showTog('open'); return; } closeLobby(); hangUp(); endLink(); role = null; tog.role = null; lobbyIn = ''; showTog('choose'); },   // while another friend is being invited, only that stops
@@ -236,7 +237,7 @@ export async function boot(): Promise<void> {
     micTest: on => voice.test(on), micPick: id => { set.mic = id; keep(SET_KEY, JSON.stringify(set)); return voice.change(); }, micLevel: () => voice.own,
     closeTogether: () => { togOpen = false; ui.together(null); }, tell: feedback || undefined,
   };
-  const ui = createUi(root, act, CREDITS, VERSION); audio.volume(set.volume, set.music); voice.master(set.voice);
+  const ui = createUi(root, act, CREDITS, VERSION); loud();
 
   // ---------- feedback ----------
   // The form stops the game the way the menu does. froze = it was the form that stopped it, so closing it goes back to the game and not to the menu
@@ -289,6 +290,7 @@ export async function boot(): Promise<void> {
   void findLobbies(VERSION).then(h => { hub = h; if (!h) return; if (!set.name && h.player.signedIn) { act.set({ name: h.player.name }); if (mode === 'menu') ui.menu(); }
     // on our own address the account comes a moment later
     h.on('player', () => { if (!set.name && h.player.signedIn) act.set({ name: h.player.name }); showLobby(); }); h.on('join', code => void joinLobby(code));
+    h.on('mute', on => { hush = on; loud(); });   // the button in the bar of games.bilalguvenc.com
     // Shift and Tab: the overlay stops the game the way the menu does
     let halted = false; h.on('overlay', on => { if (on) { if (ui.chat.typing) ui.chat.open(false); if (listOpen) list(false); halted = !paused && (mode === 'day' || mode === 'night'); if (halted) pause(true); } else { if (halted && paused) pause(false); halted = false; } showLobby(); });
     if (inCode) h.inLobby?.(inCode); showLobby(); if (togOpen) showTog(); if (h.joinCode) void joinLobby(h.joinCode); });

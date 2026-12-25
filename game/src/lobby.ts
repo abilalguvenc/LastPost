@@ -8,7 +8,7 @@ export interface LobbyRoom { code: string; link: string; line: LobbyLine; on(wha
 export interface LobbyEntry { code: string; host: { name: string }; detail: string; state: string; version: string; players: number; max_players: number; friend: boolean; mine: boolean }
 export interface LobbyHub {
   online: boolean; player: { name: string; signedIn: boolean }; joinCode: string | null;   // joinCode = somebody came here with an invitation or from the list
-  lobbies(): Promise<LobbyEntry[]>; overlay?(): boolean; hasOverlay?: boolean; on(what: 'player' | 'overlay' | 'join', f: (x: any) => void): unknown;   // overlay = friends and lobbies over the game, Shift and Tab open it too. A browser can still have the SDK from before there was one
+  lobbies(): Promise<LobbyEntry[]>; overlay?(): boolean; hasOverlay?: boolean; on(what: 'player' | 'overlay' | 'join' | 'mute', f: (x: any) => void): unknown;   // overlay = friends and lobbies over the game, Shift and Tab open it too. A browser can still have the SDK from before there was one
   host(o: { visibility: 'public' | 'friends'; maxPlayers: number; title: string; name?: string; detail: string; state: string; signalOnly: true }): Promise<LobbyRoom>; join(code: string, o: { signalOnly: true; name?: string }): Promise<LobbyRoom>; unlock(key: string): Promise<boolean>; inLobby?(code: string | null): void;   // inLobby = a guest is in this lobby, so the website can show it
 }
 
