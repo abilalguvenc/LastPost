@@ -244,7 +244,7 @@ export async function boot(): Promise<void> {
 
   // ---------- feedback ----------
   // The form stops the game the way the menu does. froze = it was the form that stopped it, so closing it goes back to the game and not to the menu
-  let froze = false; const shut = (): void => { if (!feedback || !feedback.on) return; froze = false; feedback.close(); ui.say('Your message is kept. F8 opens it again.', 'info'); };
+  let froze = false; const shut = (): void => { if (!feedback || !feedback.on) return; froze = false; feedback.close(); ui.say('Your message is kept. Shift+8 opens it again.', 'info'); };
   if (feedback) {
     const where: Record<Mode, string> = { menu: 'the title page', day: 'by day', dusk: 'dusk', night: 'at night', report: 'the morning report', over: 'the last page', wait: '' };
     const fg: FbGame = {

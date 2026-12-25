@@ -145,7 +145,7 @@ The two PCs talk to each other directly. To find the way, the browser asks a pub
 
 There is nothing to install and no account. The game saves itself. It needs no internet, except to play with a friend or to write to me.
 
-Something is broken, or you wish for something? Press F8. When you press Send, and never by itself, the form sends your words, a picture of the game and a few facts (version, night, weapon, graphics card, frame rate) to [EasyQA](https://easyqa.io), where I read them. It shows you all of it first. Only if you switch on **Play notes** in the settings does the game also send numbers for balancing: the night, what killed the post, what was built, the frame rate.
+Something is broken, or you wish for something? Press Shift+8, or Feedback in the menu. When you press Send, and never by itself, the form sends your words, a picture of the game and a few facts (version, night, weapon, graphics card, frame rate) to [EasyQA](https://easyqa.io), where I read them. It shows you all of it first. Only if you switch on **Play notes** in the settings does the game also send numbers for balancing: the night, what killed the post, what was built, the frame rate.
 
 ## Controls
 
@@ -175,7 +175,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **Shift  Tab** | On the website: friends, invitations, all lobbies and achievements, over the game |
 | **F3** | Look into the head of the director |
 | **Esc** | Opens the menu and closes it. Alone it stops the game |
-| **F8** | Feedback: write to me, with a picture of this moment |
+| **Shift  8**, or 8 on the number pad | Feedback: write to me, with a picture of this moment |
 
 **Day**
 
@@ -202,7 +202,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **Enter** | Start the night |
 | **Shift  Tab** | On the website: friends, invitations, all lobbies and achievements, over the game |
 | **Esc** | Opens the menu and closes it. Alone it stops the game |
-| **F8** | Feedback: write to me, with a picture of this moment |
+| **Shift  8**, or 8 on the number pad | Feedback: write to me, with a picture of this moment |
 
 **Phone and tablet**
 
@@ -219,6 +219,7 @@ On Android the game fills the screen by itself. Safari on the iPhone does not al
 | **Use** | Comes when there is something to do: hold to repair or to help somebody up, tap to climb |
 | **Guns and bombs, at the bottom** | Tap one to take it |
 | **Orders** | Opens the wheel. Tap an order, or the middle to close it |
+| **Menu** | Stops the game. **Feedback** is in there |
 | **Day, one finger** | Move over the post. Tap a building for its card. With a piece in the hand: put it down, or drag a row of walls |
 | **Day, two fingers** | Closer, further, turn, and move while you build |
 

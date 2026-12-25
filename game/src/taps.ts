@@ -5,7 +5,7 @@ const tapList: [RegExp, string][] = [
   [/, (?:the right button|right click) puts (them|it) back/, ', Cancel puts $1 back'], [/(?:The right button|Right mouse button) lets go/, 'Done lets go'], [/\bR turns (them|it)/, 'Turn turns $1'], [/ R turns\./, ''], [/, R turns/, ''],
   [/M or a click on the post goes back down/, 'A tap on the post goes back down'], [/Scroll in to look closer/, 'Spread two fingers to look closer'], [/, F makes it faster\. M shows the town/, '. The arrows at the top make it faster'],
   [/^X pushes them back when they get too close\. R reloads\./, 'Shove pushes them back when they get too close.'], [/^Keys 5, 6 and 7:/, 'At the bottom, tap to take one:'], [/^C opens the orders for/, 'Orders, at the top, is for'], [/^C: /, 'Orders: '], [/hold E to/, 'hold Use to'], [/press E to/, 'press Use to'], [/Tap E to/, 'Tap Use to'], [/^F3 shows the director\. It decides/, 'A director decides'],
-  [/Hold \S+ to talk, press T to write\./, 'Talk and Write are on the screen.'], [/Hold .+? to talk\. Press T to write\. The key, the/, 'Hold Talk to talk. The'], [/F8 opens it/, 'Feedback in the menu opens it'], [/, with Esc\./, '.'], [/^Enter again/, 'Tap again'],
+  [/Hold \S+ to talk, press T to write\./, 'Talk and Write are on the screen.'], [/Hold .+? to talk\. Press T to write\. The key, the/, 'Hold Talk to talk. The'], [/Shift\+8 opens it/, 'Feedback in the menu opens it'], [/, with Esc\./, '.'], [/^Enter again/, 'Tap again'],
   [/\bClick\b/g, 'Tap'], [/\bclick\b/g, 'tap'], [/\bclicked\b/g, 'tapped'],
 ];
 export const tapWords = (t: string): string => { if (tapState.on) for (const [a, b] of tapList) t = t.replace(a, b); return t; };

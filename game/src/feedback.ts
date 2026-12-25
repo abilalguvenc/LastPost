@@ -1,12 +1,12 @@
 // What players tell the maker of the game: a form with a picture of the moment, their words and a few facts. It goes to EasyQA (easyqa.io) when they press Send, and not before.
-// Without a key there is no form: no entry in the menus, no F8, no request, and the build leaves the library out. See tools/feedback-key.mjs.
+// Without a key there is no form: no entry in the menus, no Shift+8, no request, and the build leaves the library out. See tools/feedback-key.mjs.
 import { EasyQA } from '../vendor/easyqa/core.mjs';
 import type { Capture, EasyQA as Line, SendResult } from '../vendor/easyqa/core.mjs';
 import type { Feedback, Settings } from './types.ts';
 import { uiBtn, uiCl, uiEl, uiFrame, uiIcon, uiLook, uiSh, uiTogWait, uiTx } from './ui.ts';
 
 // The two things to fill in. The key comes from the project on EasyQA (eqa_ik_...). It can only send, never read, so it may stand here for everybody to see
-const FEEDBACK_KEY = '';
+const FEEDBACK_KEY = 'eqa_ik_T64pwKIVFxCFC9Vu39YgS5pGr8iua10n6Ra6';
 const FEEDBACK_ADDRESS = 'https://ingest.easyqa.io';
 
 type FbFacts = Record<string, string | number | boolean>;
@@ -17,7 +17,7 @@ export interface FbGame {
   line(): string[];                            // the same for people: 'night 3', 'shotgun'
   sound(name: 'click' | 'paper' | 'stamp' | 'deny'): void;
   say(text: string, kind: 'info' | 'good' | 'bad'): void;
-  placed(): void; readonly busy: boolean;      // placed = the form came or went. busy = F8 belongs to somebody else
+  placed(): void; readonly busy: boolean;      // placed = the form came or went. busy = the key belongs to somebody else
 }
 export interface FbForm extends Feedback {
   attach(frame: HTMLElement, game: FbGame): void;
@@ -106,7 +106,7 @@ export function createFeedback(version: string, build: string, canvas: HTMLCanva
     sending = true; uiTx(f.err, ''); game.sound('click'); f.show();
     const r = await qa.send(c, { description: text || 'The game broke. No words from the player.', tags: [kind || (e ? 'bug' : 'other')], severity: k?.bad ? bad || null : null, contact: f.who.value.trim(), includeScreenshot: withPic, ...(e ? { title: fbText(e).slice(0, 200), fields: { error: fbText(e).slice(0, 1000), where: String((e as Error).stack || '').replace(/\bfile:\S*\//g, '').slice(0, 1000) } } : {}) });
     sending = false; sent = r.state !== 'rejected'; if (sent) { f.words.value = ''; kind = bad = ''; trouble = null; withPic = true; drop(); } f.show(); if (on) { f.finish(r); return; }
-    game.say(r.state === 'sent' ? 'Your message has arrived. Thank you.' : r.state === 'queued' ? 'The line is dead. Your message goes out later.' : 'Your message did not go out. F8 opens it again.', r.state === 'rejected' ? 'bad' : 'info'); sent = false;
+    game.say(r.state === 'sent' ? 'Your message has arrived. Thank you.' : r.state === 'queued' ? 'The line is dead. Your message goes out later.' : 'Your message did not go out. Shift+8 opens it again.', r.state === 'rejected' ? 'bad' : 'info'); sent = false;
   }
   const open = (): void => {
     if (on || !frame || !game.stop()) return; on = true; offer(null); if (!form) { form = make(); const fade = frame.querySelector(':scope > .ui-fade'); frame.insertBefore(form.layer, fade && fade.parentNode === frame ? fade : null); }
@@ -114,19 +114,20 @@ export function createFeedback(version: string, build: string, canvas: HTMLCanva
     f.sheet.animate([{ transform: mid ? 'translateY(30px)' : 'translateX(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' });
   };
   const close = (): void => { if (!on || !form) return; on = sent = false; uiSh(form.layer, false); form.words.blur(); (document.activeElement as HTMLElement | null)?.blur?.(); if (!sending && !draft()) drop(); game.placed(); game.go(); if (owed) restart(); };
-  const restart = (): void => { if (on || sending) { owed = true; return; } if (draft()) offer('The game has to start again.', 'Your message is not sent yet. F8 opens it.', 'Start again', () => location.reload()); else { if (trouble) location.hash = FB_LOST; location.reload(); } };
+  const restart = (): void => { if (on || sending) { owed = true; return; } if (draft()) offer('The game has to start again.', 'Your message is not sent yet. Shift+8 opens it.', 'Start again', () => location.reload()); else { if (trouble) location.hash = FB_LOST; location.reload(); } };
 
   // ---------- the strip that offers it when something went wrong ----------
   let strip: HTMLElement | null = null, stripT = 0;
-  const offer = (big: string | null, text = '', label = 'Tell the maker', go: () => void = open, stay = false): void => { clearTimeout(stripT); strip?.remove(); strip = null; if (!big || !frame) return; strip = uiEl('div.fbo.on', uiEl('p', uiEl('b', big), text), uiBtn('slab', go, uiEl('span', label), go === open ? uiEl('kbd.key', 'F8') : null), stay ? null : uiBtn('x', () => offer(null), uiIcon('remove'))); frame.append(strip); if (!stay && go === open) stripT = setTimeout(() => offer(null), 25000) as unknown as number; };
+  const offer = (big: string | null, text = '', label = 'Tell the maker', go: () => void = open, stay = false): void => { clearTimeout(stripT); strip?.remove(); strip = null; if (!big || !frame) return; strip = uiEl('div.fbo.on', uiEl('p', uiEl('b', big), text), uiBtn('slab', go, uiEl('span', label), go === open ? uiEl('kbd.key', 'Shift+8') : null), stay ? null : uiBtn('x', () => offer(null), uiIcon('remove'))); frame.append(strip); if (!stay && go === open) stripT = setTimeout(() => offer(null), 25000) as unknown as number; };
   const seen = new Set<string>(), broke = (e: unknown): void => { const t = fbText(e); if (seen.has(t) || seen.size > 4) return; seen.add(t); trouble = e; if (on) form?.show(); else offer('Something broke.', t.slice(0, 140).replace(/[.!?]?$/, '.') + ' The maker can only repair what they know about.'); };
   // not what an extension of the browser does wrong, and not what the browser refuses
   const ours = (e: unknown, from = ''): boolean => e instanceof Error && !(typeof DOMException !== 'undefined' && e instanceof DOMException) && !/-extension:/.test(from + (e.stack || ''));
   addEventListener('error', e => { if (ours(e.error, e.filename)) broke(e.error); }); addEventListener('unhandledrejection', e => { if (ours(e.reason)) broke(e.reason); });
 
-  // F8 opens and closes it wherever one is. While it is open the game hears no key: they only work in the form
+  // Shift+8, or the 8 of the number pad, opens and closes it wherever one is, but not while somebody writes: there it is a letter. While it is open the game hears no key: they only work in the form
+  const writes = (t: EventTarget | null): boolean => { const q = t as HTMLInputElement | null; return q?.tagName === 'TEXTAREA' || (q?.tagName === 'INPUT' && q.type !== 'range'); };
   addEventListener('keydown', e => {
-    if (e.code === 'F8' && !e.ctrlKey && !e.altKey && !e.metaKey) { if (game.busy && !on) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (on) { game.sound('paper'); close(); } else open(); return; }
+    if ((e.code === 'Numpad8' || (e.code === 'Digit8' && e.shiftKey)) && !writes(e.target) && !e.ctrlKey && !e.altKey && !e.metaKey) { if (game.busy && !on) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (on) { game.sound('paper'); close(); } else open(); return; }
     if (!on || !form) return; e.stopImmediatePropagation(); if (e.isComposing) return;
     if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) { game.sound('paper'); close(); } } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.ctrlKey) { e.preventDefault(); if (!sent) void post(); }
     else if (e.code === 'Tab') { const all = [...form.sheet.querySelectorAll<HTMLElement>('button,textarea,input,[tabindex]')].filter(q => q.getClientRects().length && !(q as HTMLButtonElement).disabled), at = all.indexOf(document.activeElement as HTMLElement), to = at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + all.length) % all.length; e.preventDefault(); all[to]?.focus(); }
