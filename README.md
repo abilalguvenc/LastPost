@@ -138,7 +138,7 @@ The two PCs talk to each other directly. To find the way, the browser asks a pub
 
 ## Start
 
-**[Play it in your browser](https://lastpost.bilalguvenc.com)**, best with Chrome or Edge. Or without internet:
+**[Play it in your browser](https://lastpost.bilalguvenc.com)**, best with Chrome or Edge. It also runs on a phone or a tablet, held sideways. Or without internet:
 
 1. Download **LastPost.zip** from the [latest release](../../releases/latest) and unpack it.
 2. Double-click **PLAY.cmd**. The game opens in its own window. If Windows does not want to start it, open **play.html** with Chrome or Edge.
@@ -204,6 +204,22 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **Esc** | Opens the menu and closes it. Alone it stops the game |
 | **F8** | Feedback: write to me, with a picture of this moment |
 
+**Phone and tablet**
+
+Hold it sideways. The game notices the fingers by itself and shows its buttons.
+
+| Finger | What it does |
+|---|---|
+| **Night, left thumb** | Walk. Push far to run |
+| **Night, right thumb** | Look around |
+| **Fire** | Shoot, throw, use. Keep the finger on it and move it to aim |
+| **Aim, Reload, Shove, Jump** | One tap each. Aim stays on until the next tap |
+| **Use** | Comes when there is something to do: hold to repair or to help somebody up, tap to climb |
+| **Guns and bombs, top right** | Tap one to take it |
+| **Orders** | Opens the wheel. Tap an order, or the middle to close it |
+| **Day, one finger** | Move over the post. Tap a building for its card. With a piece in the hand: put it down, or drag a row of walls |
+| **Day, two fingers** | Closer, further, turn, and move while you build |
+
 ## Build it yourself
 
 You need [Node.js](https://nodejs.org) 22.13 or newer. There are no packages to install.
@@ -239,6 +255,7 @@ This raises the last digit. With `big` at the end it raises the middle one. It r
 ## Known limits
 
 - Tested on Windows with Chrome and Edge. Other systems and browsers may work, but nobody has tried them.
+- Phones and tablets are new and were tested on a pretended phone in Chrome. Older ones may be too slow, and an older iPhone may stay silent.
 - Playing together is new. Two homes have been connected, a whole game between them has not been played yet.
 
 ## Credits

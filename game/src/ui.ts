@@ -1,5 +1,6 @@
 // Every screen of the game. HTML and SVG built in code, CSS at the end of the icons. Prefix: ui.
 // By day: printed civil-defence forms. By night: bare BONE marks. See STYLE.md.
+import { tapHelp, tapState, tapWords } from './taps.ts';
 import type { Actions, AmmoId, ArmPlan, ArmView, Cost, Crew, DayInfo, Difficulty, DirectorMode, DirectorView, GameState, Hud, Gifts, JobId, LinkView, LobbyItem, LobbyView, MorningReport, NightResult, Person, PlaceId, PlayerRow, RecipeId, ResId, ScoutPlan, Settings, Stock, Struct, StructKind, TaskId, TogetherView, TownView, TripForecast, Ui, UpgradeId } from './types.ts';
 import { BUILD_ORDER, DAY_END, DAY_START, HURT_LIMIT, LAST_NIGHT, LEVELS, PLACES, PLACE_ORDER, RECIPES, RECIPE_ORDER, RES_NAMES, ROLES, START, STRUCTS, TRAITS, WEAPONS } from './data.ts';
 import { armView, ecoArmPlan, ecoScoutPlan, improveCost, refund, scoutsNext, workLeft } from './economy.ts';
@@ -117,7 +118,7 @@ export const uiBtn = (cls: string, click: () => void, ...kids: UiKid[]): HTMLBut
 // Remembers what was written last, so that the page is only touched when a value is new.
 const uiMem = new WeakMap<object, Record<string, unknown>>();
 const uiNew = (e: object, key: string, v: unknown): boolean => { let m = uiMem.get(e); if (!m) uiMem.set(e, m = {}); if (m[key] === v) return false; m[key] = v; return true; };
-export const uiTx = (e: Element, v: string | number): void => { if (uiNew(e, 't', v)) e.textContent = String(v); };
+export const uiTx = (e: Element, v: string | number): void => { if (uiNew(e, 't', v)) e.textContent = tapWords(String(v)); };
 export const uiCl = (e: Element, cls: string, on: boolean): void => { if (uiNew(e, cls, on)) e.classList.toggle('ui-' + cls, on); };
 const uiSt = (e: HTMLElement | SVGElement, prop: string, v: string): void => { if (uiNew(e, prop, v)) e.style.setProperty(prop, v); };
 export const uiSh = (e: HTMLElement | SVGElement, on: boolean): void => uiSt(e, 'display', on ? '' : 'none');
@@ -524,7 +525,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
       box.append(uiEl('label.setr', uiEl('span', name), i, out));
     };
     const yesNo = (name: string, k: 'notes' | 'mute', text: string): void => { const seg3 = uiEl('div.seg'), two = [false, true].map(v => { const b = uiBtn('', () => { act.set({ [k]: v }); act.sound('click'); for (const x of two) uiCl(x.b, 'sel', x.v === v); }, v ? 'On' : 'Off'); uiCl(b, 'sel', now[k] === v); seg3.append(b); return { v, b }; }); if (k === 'mute') muteShow = () => { for (const x of two) uiCl(x.b, 'sel', x.v === act.settings().mute); }; box.append(uiEl('div.setr', uiEl('span', name), uiEl('div.mic', seg3, uiEl('p', text)))); };
-    slide('Mouse speed', 'sensitivity', 0.2, 3, 0.05, v => v.toFixed(2)); slide('Field of view', 'fov', 60, 100, 1, v => v + ' degrees'); slide('Screen shake', 'shake', 0, 1, 0.05, uiPct);
+    slide(tapState.on ? 'Look speed' : 'Mouse speed', 'sensitivity', 0.2, 3, 0.05, v => v.toFixed(2)); slide('Field of view', 'fov', 60, 100, 1, v => v + ' degrees'); slide('Screen shake', 'shake', 0, 1, 0.05, uiPct);
     yesNo('Mute', 'mute', 'On, nothing is to be heard: no game, no music, no friends.'); slide('Volume', 'volume', 0, 1, 0.02, uiPct); slide('Music', 'music', 0, 1, 0.02, uiPct); slide('Voices', 'voice', 0, 1.5, 0.05, uiPct);
     const seg = uiEl('div.seg'), all = (['auto', 'low', 'medium', 'high'] as Settings['quality'][]).map(q => { const b = uiBtn('', () => { act.set({ quality: q }); act.sound('click'); for (const x of all) uiCl(x.b, 'sel', x.q === q); }, { auto: 'Automatic', low: 'Low', medium: 'Medium', high: 'High' }[q]); uiCl(b, 'sel', now.quality === q); seg.append(b); return { q, b }; });
     const seg2 = uiEl('div.seg'), rates = [60, 120, 0].map(v => { const b = uiBtn('', () => { act.set({ fps: v }); act.sound('click'); for (const x of rates) uiCl(x.b, 'sel', x.v === v); }, v ? String(v) : 'No limit'); uiCl(b, 'sel', now.fps === v); seg2.append(b); return { v, b }; });
@@ -540,6 +541,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const controlsSheet = (): HTMLElement => {   // a keyboard and a mouse, one page for the night and one for the day. The key under the pointer says more
     const talk = act.settings().talk, box = uiEl('div.kbox'), tabs: [string, HTMLButtonElement][] = [];
     const show = (t: 'night' | 'day'): void => {
+      if (tapState.on) { box.replaceChildren(...tapHelp[t].map(([a, b]) => uiEl('div.tkh', uiEl('b', a), uiEl('span', b)))); for (const [n, b] of tabs) uiCl(b, 'sel', n === t); return; }
       const map: UiKeys = { ...uiControls[t], ...(tell ? { F8: ['Feedback', 'Write to the maker of the game, with a picture of this moment'] as [string, string] } : {}), [talk]: ['Talk', 'Hold it to talk to your friends. You can choose another key in the settings'] }, big = uiEl('b'), text = uiEl('p'), say = (name: string, what: string): void => { uiTx(big, name); uiTx(text, what); }, rest = (): void => say('', 'Point at a key to read more.');
       const over = (e: HTMLElement, name: string, k: [string, string] | undefined): void => { if (!k) return; e.addEventListener('mouseenter', () => say(name, k[1])); e.addEventListener('mouseleave', rest); };
       const rows = uiBoard.map(r => uiEl('div.krow', ...r.map(([code, w, print]) => { const k = code ? map[code] : undefined, name = print ?? uiKeyName(code), e = code ? uiEl('div.kkey' + (k ? '.on' : ''), uiEl('b', name), k ? uiEl('i', k[0]) : null) : uiEl('div.kgap'); e.style.setProperty('--w', String(w)); over(e, name, k); return e; })));
@@ -580,7 +582,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   let LV: LobbyView | null = null, asked: (() => void) | null = null; const mayAsk = (): boolean => !!LV && !L && LV.see === 'off';   // asked = draws the question again
   const whoSheet = (go: (w: Crew) => void): HTMLElement => {
     const box = uiEl('div.whos'), opt = (w: Crew, icon: string, t: string, text: string): HTMLElement => uiBtn('togp', () => { if (twice()) return; if (w === 'friends' && !LV?.account) { act.sound('paper'); act.overlay(); return; } act.sound('stamp'); go(w); }, uiEl('span.role', uiIcon(icon)), uiEl('span.togpt', uiEl('h3', t), text), uiIcon('play'));
-    asked = () => box.replaceChildren(opt('public', 'crowd', 'Everybody', 'Your post is on the list of open lobbies. Up to three people come in with one click.'), opt('friends', 'radio', 'Friends only', LV?.account ? 'Only your friends on games.bilalguvenc.com see it and can join.' : 'For this you need an account on games.bilalguvenc.com. Click here to sign in.'), opt('off', 'person', 'Nobody', 'You play alone.'), uiEl('p.togx', uiIcon('turn'), 'You can change it at any time in the menu, with Esc.'));
+    asked = () => box.replaceChildren(opt('public', 'crowd', 'Everybody', 'Your post is on the list of open lobbies. Up to three people come in with one click.'), opt('friends', 'radio', 'Friends only', LV?.account ? 'Only your friends on games.bilalguvenc.com see it and can join.' : 'For this you need an account on games.bilalguvenc.com. Click here to sign in.'), opt('off', 'person', 'Nobody', 'You play alone.'), uiEl('p.togx', uiIcon('turn'), tapWords('You can change it at any time in the menu, with Esc.')));
     asked(); return box;
   };
   const start = (name: string, go: (w?: Crew) => void): void => { if (!mayAsk()) { act.sound('stamp'); go(); return; } act.sound('paper'); fill(name, 'Who can join?', whoSheet(go)); };
@@ -598,7 +600,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   // your name: asked at the first start, can be changed here at any time
   const whoI = uiEl('input') as HTMLInputElement, whoE = uiEl('label.who', uiEl('span', 'Your name'), whoI); whoI.maxLength = 16; whoI.placeholder = 'Type it here'; whoI.spellcheck = false; whoI.autocomplete = 'off'; whoI.addEventListener('input', () => act.set({ name: whoI.value }));
   whoI.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') whoI.blur(); }); whoI.addEventListener('blur', () => { whoI.value = act.settings().name || ''; });
-  const tellB = tell ? uiBtn('mi', () => { if (twice()) return; if (tell.on) { act.sound('paper'); tell.close(); } else tell.open(); }, uiEl('span', 'Feedback'), uiEl('small', 'F8')) : null;   // only in a game that has a key for it
+  const tellB = tell ? uiBtn('mi', () => { if (twice()) return; if (tell.on) { act.sound('paper'); tell.close(); } else tell.open(); }, uiEl('span', 'Feedback'), uiEl('small', tapState.on ? '' : 'F8')) : null;   // only in a game that has a key for it
   const title = uiEl('h1.title', uiEl('span', 'LAST'), uiEl('span.l2', 'P', uiEl('i.lampo', 'O'), 'ST'));
   menuL.append(panel(uiEl('section.poster', uiEl('div.ppad', uiEl('div.phead', uiEl('span', 'Civil defence'), uiEl('span', 'Notice No. 7')), title,
     uiEl('p.tag', uiEl('span', 'Hold the petrol station. Ten nights.'), uiEl('small', 'Version ' + version)), whoE, uiEl('nav', contB, newB, togB, menuBtn('Settings', settingsSheet), menuBtn('Controls', controlsSheet), tellB, menuBtn('Credits', creditsSheet))),
@@ -785,7 +787,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   fcs.append(fTxt, uiEl('div.frs', fB.e, fS.e, fH.e, fLo.e), uiEl('div.tl', uiEl('small', 'They should bring'), fLoot));
   const tLoot = uiEl('div.tl', uiEl('small', 'Two people would bring'), tL), tGo = uiEl('div.pane2', uiEl('h4', 'Who goes, up to four'), chips, fcs, tE), tOut = uiEl('div.where', uiIcon('trip'), uiEl('span'));
   const tInfo = uiEl('div.pane2', uiEl('div.hd', uiEl('span.role', tIc), tN, uiBtn('x', () => { act.sound('paper'); choose(null); }, uiIcon('remove'))), tX, uiEl('div.facts', uiEl('span', 'Danger'), uiEl('span.pips', ...tPi), tD, uiEl('span', 'Left'), uiEl('span.bar', tLB), tLv, uiEl('span', 'Takes'), uiEl('span'), tH), tLoot, tOut, tGo);
-  const tNone = uiEl('p.note', 'Click a place to see what is there and to send people.'), townP = uiEl('div.pane', scP, uiEl('hr'), tNone, tInfo, sendX);
+  const tNone = uiEl('p.note', tapWords('Click a place to see what is there and to send people.')), townP = uiEl('div.pane', scP, uiEl('hr'), tNone, tInfo, sendX);
   const choose = (k: PlaceId | null): void => { place = place === k ? null : k; own = false; picked.clear(); uiTx(tE, ''); refresh(); if (place) bodyP.scrollTop = scP.offsetHeight; };
   const upTown = (s: GameState): void => {
     const plan = planNow(s), team = inTeam(s), others = s.people.filter(p => p.task !== 'scout'), full = team.length >= 4 || !others.length, [ic, text] = scoutLine(s, plan, team); if (full) adding = false;
@@ -824,7 +826,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   };
   const townAt = (v: TownView | null): void => {
     const on = !!v && shown === 'day'; uiSh(pinL, on); if (!v || !on) { laid = 0; return; }
-    const x0 = 252 * U, x1 = W - 350 * U, y0 = 74 * U, y1 = H - 112 * U, now = performance.now(), fresh = laid !== W * 10000 + H; if (fresh) { laid = W * 10000 + H; for (const q of signs) { uiSh(q.e, true); q.w = q.lab.offsetWidth; q.h = q.lab.offsetHeight; } } if (fresh || cardNew) { cardNew = false; cX = visit.offsetWidth / 2 + 6 * U; cY = visit.offsetHeight ? visit.offsetTop + visit.offsetHeight + 13 * U : 0; }
+    const small = ui.classList.contains('ui-small'), x0 = small ? 64 : 252 * U, x1 = W - (small ? 286 : 350 * U), y0 = 74 * U, y1 = H - 112 * U, now = performance.now(), fresh = laid !== W * 10000 + H; if (fresh) { laid = W * 10000 + H; for (const q of signs) { uiSh(q.e, true); q.w = q.lab.offsetWidth; q.h = q.lab.offsetHeight; } } if (fresh || cardNew) { cardNew = false; cX = visit.offsetWidth / 2 + 6 * U; cY = visit.offsetHeight ? visit.offsetTop + visit.offsetHeight + 13 * U : 0; }
     put(homeP, v.home.x, v.home.y, v.home.on, x0, x1, y0, y1); for (const p of pins) { const q = v.places.find(o => o.id === p.k); put(p.p, q ? q.x : 0, q ? q.y : 0, !!q && q.on, x0, x1, y0, y1); }
     // two signs on top of each other push each other away, along the shorter way
     const gap = 6 * U; for (let round = 0; round < 6; round++) for (let i = 0; i < signs.length; i++) { const a = signs[i]; if (!a.on) continue; for (let j = i + 1; j < signs.length; j++) {
@@ -863,7 +865,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     upTick(vAll, gateNow(s)); uiTx(vC, s.visitors.length > 1 ? s.visitors.length - 1 + ' more waiting' : ''); const f = i.beds - s.people.length; uiTx(vB, f > 0 ? uiMany(f, 'bed free', 'beds free') : 'No free bed'); uiCl(vB, 'bad', f <= 0);
   };
   // the radio and the night button
-  const rLines = [0, 1, 2].map(() => { const t = uiEl('time'), x = uiEl('span'); return { t, x, e: uiEl('div.rl', t, x) }; }), rNone = uiEl('span.rnone', 'Nothing on the radio yet.'), rAll = uiEl('div.rall'), rShut = uiEl('span.rshut', 'Radio log. Click to fold it up.'); let rOpen = false, said: { text: string; kind: string; till: number }[] = [];
+  const rLines = [0, 1, 2].map(() => { const t = uiEl('time'), x = uiEl('span'); return { t, x, e: uiEl('div.rl', t, x) }; }), rNone = uiEl('span.rnone', 'Nothing on the radio yet.'), rAll = uiEl('div.rall'), rShut = uiEl('span.rshut', tapWords('Radio log. Click to fold it up.')); let rOpen = false, said: { text: string; kind: string; till: number }[] = [];
   const radio = panel(uiEl('section.radio', rAll, uiBtn('rbtn', () => { if (twice()) return; act.sound('paper'); rOpen = !rOpen; refresh(); }, uiIcon('radio'), uiEl('span.rls', ...rLines.map(l => l.e), rNone, rShut)))); (radio.lastChild as HTMLElement).title = 'Show older messages';
   const upRadio = (s: GameState): void => {
     const now = performance.now(), n = s.log.length, tail = s.log.slice(-3).map(l => ({ t: uiHour(l.hour), text: l.text, kind: l.kind as string })); said = said.filter(x => x.till > now);
@@ -985,11 +987,12 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     for (let i = 0; i < 4; i++) { const s = h.slots[i], e = slotE[i]; uiSh(e.e, !!s); if (s) { uiUse(e.ic, s.weapon); uiCl(e.e, 'sel', s.active && gun); uiCl(e.e, 'low', s.empty); } }
     for (const t of thr) { const n = t.h === 'molotov' ? h.molotov : t.h === 'clock' ? h.clockBomb : h.medkit; uiTx(t.n, n); uiCl(t.e, 'none', n === 0); uiCl(t.e, 'sel', h.holding === t.h); }
     uiTx(nClk, h.clock); const f = (Math.round((1 - h.nightLeft) * 200) / 2) + '%'; uiSt(nSun, 'left', f); uiSt(nDone, 'width', f); uiTx(nKil, h.kills);
-    uiSh(prom, h.prompt !== null); if (h.prompt !== null) { if (uiNew(prom, 'p', h.prompt)) { const cut = h.prompt.indexOf('  '); prK.textContent = cut > 0 ? h.prompt.slice(0, cut) : ''; prK.style.display = cut > 0 ? '' : 'none'; prT.textContent = cut > 0 ? h.prompt.slice(cut + 2) : h.prompt; } uiSt(prF, 'transform', 'scaleX(' + Math.round(h.promptFill * 50) / 50 + ')'); }
+    uiSh(prom, h.prompt !== null); if (h.prompt !== null) { if (uiNew(prom, 'p', h.prompt)) { const cut = h.prompt.indexOf('  '); prK.textContent = cut > 0 ? h.prompt.slice(0, cut) : ''; prK.style.display = cut > 0 ? '' : 'none'; prT.textContent = tapWords(cut > 0 ? h.prompt.slice(cut + 2) : h.prompt); } uiSt(prF, 'transform', 'scaleX(' + Math.round(h.promptFill * 50) / 50 + ')'); }
     uiSh(iris, down); uiSh(downE, down);
     if (h.down !== null) { if (uiNew(downE, 'on', true)) downMax = Math.max(1, h.down); downMax = Math.max(downMax, h.down); uiSt(iris, 'transform', 'scale(' + (0.62 + 0.9 * Math.round(h.down / downMax * 200) / 200).toFixed(3) + ')'); uiTx(dnN, Math.ceil(h.down)); uiTx(dnT, h.revive !== null ? 'Somebody is getting you up.' : 'You are down. You can still shoot, but every bite counts.'); uiSh(dnB, h.revive !== null); if (h.revive !== null) uiSt(dnR, 'transform', 'scaleX(' + Math.round(h.revive * 50) / 50 + ')'); } else uiNew(downE, 'on', false);
   };
   const say = (text: string, kind: 'info' | 'good' | 'bad' | 'horde'): void => {
+    text = tapWords(text);
     if (shown === 'day' || shown === 'report') { said.push({ text, kind, till: shown === 'day' ? performance.now() + 9000 : Infinity }); if (S) upRadio(S); return; }
     if (kind === 'horde') { (horde.firstChild as Element).textContent = text; uiSh(horde, true); horde.animate([{ transform: 'translateX(-50%) scale(1.25)', opacity: 0 }, { transform: 'translateX(-50%) scale(.98)', opacity: 1, offset: 0.7 }, { transform: 'translateX(-50%)', opacity: 1 }], 180); clearTimeout(hordeT); hordeT = window.setTimeout(() => uiSh(horde, false), 4800); return; }
     for (const c of [...words.children]) if (c.lastChild && c.lastChild.textContent === text) c.remove();
@@ -1111,7 +1114,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const fade = (to: 'black' | 'clear', ms: number): Promise<void> => { const me = ++fadeN; black.style.transition = 'opacity ' + ms + 'ms linear'; black.style.display = ''; void black.offsetWidth; black.style.opacity = to === 'black' ? '1' : '0'; return new Promise(done => setTimeout(() => { if (me === fadeN && to === 'clear') black.style.display = 'none'; done(); }, ms + 20)); };
   black.style.display = 'none'; black.style.opacity = '0';
   return { town: townAt, chat,
-    menu: () => { togMenu(); noSheet(); show('menu'); whoI.value = act.settings().name || ''; if (!whoI.value) whoI.focus({ preventScroll: true }); },
+    menu: () => { togMenu(); noSheet(); show('menu'); whoI.value = act.settings().name || ''; if (!whoI.value && !tapState.on) whoI.focus({ preventScroll: true }); },
     day: (s, i) => { if (shown !== 'day') { if (wasDay !== s.day || !S || S.seed !== s.seed) { said = !S || S.seed === s.seed ? said.filter(x => x.till === Infinity) : []; openId = 0; picked.clear(); place = null; own = adding = false; fcKey = ''; wasDay = 0; for (const x of resE) x.last = NaN; } for (const x of said) if (x.till === Infinity) x.till = performance.now() + 9000;   /* said while the report lay on top */ S = s; I = i; show('day'); } S = s; I = i; upDay(s, i); },
     night: () => { words.replaceChildren(); uiSh(horde, false); show('night'); const bad = said.filter(q => q.kind === 'bad' && q.till > performance.now()).map(q => q.text).join(' '); if (bad) say(bad, 'bad'); }, hud, say, hit, hurt, report, over, pause, muted: () => muteShow(), director, fade, together, link, lobby, players, point, voices, frame: ui, place: togPlace, get asking() { return keyAsk; },
   };

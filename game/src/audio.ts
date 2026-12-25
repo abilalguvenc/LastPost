@@ -190,7 +190,7 @@ export function createAudio(files: Record<string, string>): Audio2 {
 
   return {
     start(): Promise<void> {
-      if (starting) { if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {}); return starting; }
+      if (starting) { if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); return starting; }
       starting = (async () => {
         try {
           const c = new AudioContext({ latencyHint: 'interactive' }); void c.resume().catch(() => {}); build(c); await load(c); ctx = c; ready = true; music(want); for (const [n, v] of pending) loop(n, v); pending.clear();

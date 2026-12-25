@@ -4,6 +4,14 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.0, 25 December 2026
+
+New:
+
+- **Phones and tablets.** Hold it sideways and play with your fingers. At night the left thumb walks, the right one looks, and there are buttons for the rest. By day one finger moves and builds, two come closer and turn the view.
+- **The Controls sheet** shows the fingers instead of the keys on a touch screen, and the hints speak of tapping.
+- **Smaller screens** get smaller panels. With a piece in the hand they step aside.
+
 ## 0.6.3, 25 December 2026
 
 New:

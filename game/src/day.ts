@@ -14,7 +14,7 @@ import type { Scene } from './scene.ts';
 import { envAt } from './sky.ts';
 import { armView, beds, canPay, eatPerDay, forget, giveBack, lostNow, pay, power, refund, tickDay } from './economy.ts';
 
-export interface DayInput { keys: Set<string>; pressed: Set<string>; x: number; y: number; down: boolean; downNow: boolean; upNow: boolean; right: boolean; rightNow: boolean; dx: number; dy: number; wheel: number; over: boolean }   // x, y from -1 to 1, over = the mouse is over the world and not over a panel
+export interface DayInput { keys: Set<string>; pressed: Set<string>; x: number; y: number; down: boolean; downNow: boolean; upNow: boolean; right: boolean; rightNow: boolean; dx: number; dy: number; wheel: number; over: boolean; grab?: boolean; twist?: number; slack?: number }   // x, y from -1 to 1, over = the mouse is over the world and not over a panel. grab = two fingers hold the ground at x, y, twist = how far they turned, slack = how far a press may slide and still be a click
 export interface DayDeps { R: Renderer; pack: ModelPack; w: World; a: Audio2; ui: Ui; s: GameState; set: () => Settings; scene: Scene; fx: Fx; changed: () => void; link?: () => DayLink | null; free?: () => number[] }   // free = the part of the screen no panel covers: left, top, right, bottom from 0 to 1
 // Two players: the host's computer runs the day. The friend's computer shows the same day and asks the host for everything it wants to change
 export interface DayLink { readonly role: 'host' | 'guest'; ask(k: string, m: Record<string, unknown>): void; tell(k: string, m: Record<string, unknown>): void; cursor(x: number, z: number, tool: BuildTool, rot: number): void }
@@ -184,7 +184,7 @@ export function createDay(D: DayDeps) {
     info.town = on; hintT = 0; press = null; a.play('paper', null, 0.5); D.changed();
   };
   const camera = (dt: number, i: DayInput): void => {
-    const K = i.keys, mx = (K.has('KeyD') || K.has('ArrowRight') ? 1 : 0) - (K.has('KeyA') || K.has('ArrowLeft') ? 1 : 0), mz = (K.has('KeyS') || K.has('ArrowDown') ? 1 : 0) - (K.has('KeyW') || K.has('ArrowUp') ? 1 : 0); if (K.has('KeyQ')) cam.yaw -= dt * 1.4; if (K.has('KeyE')) cam.yaw += dt * 1.4; const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), dx = mx * cy + mz * sy, dz = mz * cy - mx * sy, wheel = i.over ? i.wheel : 0;
+    const K = i.keys, mx = (K.has('KeyD') || K.has('ArrowRight') ? 1 : 0) - (K.has('KeyA') || K.has('ArrowLeft') ? 1 : 0), mz = (K.has('KeyS') || K.has('ArrowDown') ? 1 : 0) - (K.has('KeyW') || K.has('ArrowUp') ? 1 : 0); if (K.has('KeyQ')) cam.yaw -= dt * 1.4; if (K.has('KeyE')) cam.yaw += dt * 1.4; if (i.twist) cam.yaw += i.twist; const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), dx = mx * cy + mz * sy, dz = mz * cy - mx * sy, wheel = i.over ? i.wheel : 0;
     sky.k = clamp(sky.k + (info.town ? dt : -dt) / 0.95, 0, 1);
     if (!info.town) {
       const sp = cam.dist * 0.75 * dt; cam.x = clamp(cam.x + dx * sp, MID - 46, MID + 46); cam.z = clamp(cam.z + dz * sp, MID - 44, MID + 50);
@@ -196,16 +196,19 @@ export function createDay(D: DayDeps) {
   };
 
   // ---------- mouse and keys ----------
+  let grip: [number, number] | null = null;
   const act = (dt: number, i: DayInput): void => {
     const P = i.pressed; if (P.has('KeyM')) town(!info.town); if (P.has('Escape') || (i.rightNow && (hand || info.tool))) back(); if (P.has('KeyR')) turn(); if (P.has('Space')) speed(info.speed ? 0 : 1);
     camera(dt, i); const d = R.ray(i.x, i.y), e = eyeAt(), flying = sky.k > 0 && sky.k < 1; if (d[1] < -0.02) { const t = -e[1] / d[1]; hoverX = e[0] + d[0] * t; hoverZ = e[2] + d[2] * t; }
     const point = i.over && !info.town && !flying && !hand && (!info.tool || info.tool === 'move' || info.tool === 'remove') ? pointAt(e, d) : null; hot = point && (info.tool === 'remove' || (point.kind !== 'hq' && !(info.tool === 'move' && fallen(point.id)))) ? point : null;
+    // two fingers: the ground under them stays under them
+    if (i.grab && !flying) { press = null; hot = null; if (grip) { const gx = grip[0] - hoverX, gz = grip[1] - hoverZ; if (info.town) { sky.x += gx; sky.z += gz; sky.ax += gx; sky.az += gz; skyIn(); } else { cam.x = clamp(cam.x + gx, MID - 46, MID + 46); cam.z = clamp(cam.z + gz, MID - 44, MID + 50); } hoverX = grip[0]; hoverZ = grip[1]; } else grip = [hoverX, hoverZ]; } else grip = null;
     // a press that moves pulls the ground along (or draws the frame of the move tool), a press that does not is a click
     if (i.over && !flying && (i.downNow || i.rightNow)) press = { x: i.x, y: i.y, hx: hoverX, hz: hoverZ, id: hot ? hot.id : 0, moved: false, right: !i.downNow };
     const t = info.tool; if (hand) { if (hand.wait && i.over) { hand.wait = false; hand.ox = hand.oz = 0; } lay(); if (i.downNow && i.over) { putDown(); press = null; } }
     else if (t && t !== 'move' && t !== 'remove') { if (i.over) { if (STRUCTS[t].line) { if (i.downNow) start = [Math.floor(hoverX), Math.floor(hoverZ)]; if (i.upNow && start) { build(t); start = null; } } else if (i.downNow) build(t); } else if (i.upNow) start = null; if (!i.right) press = null; }
     if (!press) { box = null; } else {
-      const c = press; if (!c.moved && Math.hypot((i.x - c.x) * 800, (i.y - c.y) * 450) > 5) c.moved = true; const held = c.right ? i.right : i.down;
+      const c = press; if (!c.moved && Math.hypot((i.x - c.x) * 800, (i.y - c.y) * 450) > (i.slack || 5)) c.moved = true; const held = c.right ? i.right : i.down;
       if (c.moved) { hot = null; if ((info.tool === 'move' || info.tool === 'remove') && !c.right) box = [Math.floor(Math.min(c.hx, hoverX)), Math.floor(Math.min(c.hz, hoverZ)), Math.ceil(Math.max(c.hx, hoverX)), Math.ceil(Math.max(c.hz, hoverZ))]; else if (held && !flying) { const gx = c.hx - hoverX, gz = c.hz - hoverZ; if (info.town) { sky.x += gx; sky.z += gz; sky.ax += gx; sky.az += gz; skyIn(); } else { cam.x = clamp(cam.x + gx, MID - 46, MID + 46); cam.z = clamp(cam.z + gz, MID - 44, MID + 50); } hoverX = c.hx; hoverZ = c.hz; } }
       if (!held || (i.upNow && !c.right)) { const b = box; press = null; box = null; if (!i.over) { /* let go over a panel: nothing happens */ } else if (b && info.tool === 'remove') { const l = inFrame(b); if (l.length) takeAll(l); else no('Nothing in there that can be taken down.'); } else if (b) { const ids = inBox(b); if (ids.length) take(ids); else no('Nothing in there that can be moved.'); } else if (!c.moved && !flying) { if (info.town) { if (!c.right && inPost(hoverX, hoverZ)) town(false); } else if (info.tool === 'move') { if (!c.right && c.id) take([c.id]); } else if (info.tool === 'remove') { if (!c.right) remove(); } else if (!info.tool && (info.pick || c.id)) { const was = info.pick; pick(c.right ? 0 : c.id); if (info.pick !== was) a.play('click', null, 0.6); D.changed(); } } }
     }
