@@ -4,6 +4,12 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.9, 25 December 2026
+
+New:
+
+- **The page on games.bilalguvenc.com comes from this project.** The file `games.json` holds its words, pictures and achievements, and the site reads them from here. The pictures there are the new ones now.
+
 ## 0.7.8, 25 December 2026
 
 New:
