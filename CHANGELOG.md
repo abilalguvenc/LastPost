@@ -4,6 +4,12 @@ The number is on the start screen. Everybody who plays together needs the same o
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.6, 25 December 2026
+
+Changed:
+
+- **The attempts for Chrome on an iPhone are gone** (0.7.3 to 0.7.5). They did not help. The picture fills the screen the way it did in 0.7.2. In Chrome on an iPhone a grey strip can stay after turning the phone, Safari is fine.
+
 ## 0.7.5, 25 December 2026
 
 Fixed:
