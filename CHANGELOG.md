@@ -4,6 +4,12 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.7.13, 25 December 2026
+
+Changed:
+
+- **A menu item you choose fills up quickly** from the left, and no longer jumps.
+
 ## 0.7.12, 25 December 2026
 
 Changed:
