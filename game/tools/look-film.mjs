@@ -1,5 +1,5 @@
-// Pictures of the two films of the story and of the helicopters, played with a fixed time step.
-// node tools/look-film.mjs flight|sail|helis|spots [outFolder] [seconds between pictures] [from second] [seed] [helicopters]   also writes sheet_1.png and so on: nine pictures on each
+// Pictures of the three films of the story and of the helicopters, played with a fixed time step. For the opening the last number chooses who is there: 3 = three people, 1 = four, 2 = five.
+// node tools/look-film.mjs opening|flight|sail|helis|spots [outFolder] [seconds between pictures] [from second] [seed] [helicopters]   also writes sheet_1.png and so on: nine pictures on each
 import http from 'node:http'; import path from 'node:path'; import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { spawn, spawnSync } from 'node:child_process'; import { bundle } from './bundle.mjs';
 const [film = 'flight', outDir = 'shots', every = '2', from = '0', seed = '7', helis = '3'] = process.argv.slice(2), here = import.meta.dirname, dir = process.env.MODELS_DIR || path.join(here, '..', 'assets', 'models'), files = {}, src = path.join(here, '..', 'src');
 for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) files[path.basename(f, '.json')] = JSON.parse(readFileSync(path.join(dir, f), 'utf8'));

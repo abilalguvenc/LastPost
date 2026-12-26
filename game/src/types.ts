@@ -165,7 +165,7 @@ export type BuildTool = StructKind | 'remove' | 'move' | null;
 
 // The game gives these to the screens. Each returns null when it worked, or the reason in plain words.
 export interface Actions {
-  newGame(d: Difficulty, who?: Crew, act2?: boolean): void; stopInfo(): { name: string; day: number } | null; tryAgain(): void; continueGame(who?: Crew): void;   // act2 = the story starts with the flight. tryAgain = once more from the last place of act 2 we came to
+  newGame(d: Difficulty, who?: Crew, act2?: boolean): void; stopInfo(): { name: string; day: number } | null; tryAgain(): void; continueGame(who?: Crew): void;   // act2 = the story starts with the flight, false = with act 1 and its film, left out = act 1 at once, for whoever has just lost. tryAgain = once more from the last place of act 2 we came to
   saveInfo(): { day: number; people: number } | null;
   tool(t: BuildTool): void; rotate(): void;
   task(person: number, task: TaskId): string | null;

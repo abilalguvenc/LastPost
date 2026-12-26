@@ -4,6 +4,17 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.8.5, 26 December 2026
+
+New:
+
+- **Act one begins with a film.** It shows how the army left the town, who stayed behind, and why you hold Post 7 for ten nights. Your own people play in it, and friends see it with you. It takes 43 seconds. Skip, or holding Space, goes straight to the first day.
+
+Repaired:
+
+- **Friends stay in the menu when the host goes there by day.** They were put back into a day that nobody ran any more.
+- **A double press on Start day does not start the night.** On a phone the two buttons lie on the same place.
+
 ## 0.8.4, 26 December 2026
 
 Changed:

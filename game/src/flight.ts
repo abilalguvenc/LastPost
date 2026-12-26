@@ -1,4 +1,4 @@
-// The helicopters that fetch everybody at the end of act 1, and the two short films: the flight into the trap and the way out to sea.
+// The helicopters that fetch everybody at the end of act 1, and two short films: the flight into the trap and the way out to sea. The film at the start of act 1 is in opening.ts and uses the helpers of this file.
 import { clamp, lerp, makeRng, smooth } from './math.ts';
 import type { V3 } from './math.ts';
 import type { ModelPack, PropModel, Renderer } from './render.ts';
@@ -11,8 +11,8 @@ import { envAt } from './sky.ts';
 import { advance, drawPuppet, hold, makePuppet, personPuppet, play } from './puppet.ts';
 import type { Puppet } from './puppet.ts';
 
-export interface FilmDeps { R: Renderer; pack: ModelPack; w: World; scene: Scene; fx: Fx; people: Person[]; helis: number; seed: number; sound(name: string, x: number, y: number, z: number, loud?: number): void; loop(name: string, loud: number): void }
-export interface Film { tick(dt: number): void; draw(): void; readonly caption: string; readonly done: boolean; readonly black: number }
+export interface FilmDeps { R: Renderer; pack: ModelPack; w: World; scene: Scene; fx: Fx; people: Person[]; helis: number; seed: number; sound(name: string, x: number, y: number, z: number, loud?: number): void; loop(name: string, loud: number): void; music?(name: string): void }
+export interface Film { tick(dt: number): void; draw(): void; readonly caption: string; readonly done: boolean; readonly black: number; readonly title?: [string, string] | null }   // title: a small line and a big one over the picture
 export interface HeliSpot { x: number; z: number; yaw: number }
 type FlCall = (name: string, x: number, y: number, z: number, loud?: number) => void;
 
@@ -36,10 +36,10 @@ export function heliSpots(w: World, many: number, free: (x: number, z: number) =
 }
 
 // ---------- one machine ----------
-const flMeta = (pack: ModelPack, n: string): Record<string, any> => (pack.props[n] && pack.props[n].meta) || {};
-const flAt = (p: { x: number; y: number; z: number; yaw: number }, o: ArrayLike<number>): V3 => { const s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [p.x + o[0] * c + o[2] * s, p.y + o[1], p.z + o[2] * c - o[0] * s]; };
+export const flMeta = (pack: ModelPack, n: string): Record<string, any> => (pack.props[n] && pack.props[n].meta) || {};
+export const flAt = (p: { x: number; y: number; z: number; yaw: number }, o: ArrayLike<number>): V3 => { const s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [p.x + o[0] * c + o[2] * s, p.y + o[1], p.z + o[2] * c - o[0] * s]; };
 interface FlPose { x: number; y: number; z: number; yaw: number }
-function flHeli(R: Renderer, pack: ModelPack, p: FlPose, spin: number, dive = false): void {
+export function flHeli(R: Renderer, pack: ModelPack, p: FlPose, spin: number, dive = false): void {
   const id = R.propId[dive && R.propId.heli_dive !== undefined ? 'heli_dive' : 'heli']; if (id === undefined) return; R.prop(id, p.x, p.y, p.z, Math.sin(p.yaw), Math.cos(p.yaw)); const rot = R.propId.heli_rotor, at = flMeta(pack, dive ? 'heli_dive' : 'heli').rotor || flMeta(pack, 'heli').rotor;
   if (rot !== undefined) { const h = pack.props.heli_rotor.size[1] < 1 ? pack.props.heli ? pack.props.heli.size[1] : 3 : 0, q = flAt(p, Array.isArray(at) ? at : [0, h, 0]); for (const a of [0, 0.35]) R.prop(rot, q[0], q[1], q[2], Math.sin(spin + a), Math.cos(spin + a), 1, a ? 0.45 : 1); }
 }
@@ -80,18 +80,18 @@ export function createHelis(R: Renderer, pack: ModelPack, w: World, fx: Fx, spot
 }
 
 // ---------- what both films share ----------
-interface FlShot { from: number; to: number; cam(u: number, s: number): { eye: V3; at: V3; fov?: number }; free?: boolean; focus?(u: number): V3 }   // u from 0 to 1, s = seconds. free = the camera may be anywhere, it sits in a machine or over the sea
-type FlLine = [number, number, string];
-const flSkip = (scene: Scene): Set<string> | null => { const k = (scene as unknown as { skip?: Set<string> }).skip; return k instanceof Set ? k : null; };   // names of models the scene leaves out
+export interface FlShot { from: number; to: number; cam(u: number, s: number): { eye: V3; at: V3; fov?: number }; free?: boolean; focus?(u: number): V3 }   // u from 0 to 1, s = seconds. free = the camera may be anywhere, it sits in a machine or over the sea
+export type FlLine = [number, number, string];
+export const flSkip = (scene: Scene): Set<string> | null => { const k = (scene as unknown as { skip?: Set<string> }).skip; return k instanceof Set ? k : null; };   // names of models the scene leaves out
 // lifts a camera over whatever stands where it wants to be: the same lift for a whole shot, so that nothing jumps
-function flLift(w: World, pack: ModelPack, shots: FlShot[]): number[] {
+export function flLift(w: World, pack: ModelPack, shots: FlShot[]): number[] {
   const big = w.items.filter(i => i.h > 1.2).map(i => ({ x: i.x, z: i.z, h: i.h, r: (pack.props[i.m] ? Math.max(pack.props[i.m].size[0], pack.props[i.m].size[2]) * 0.5 * i.s : 1) + 0.9 }));
   return shots.map(q => { if (q.free) return 0; let up = 0; for (let k = 0; k <= 16; k++) { const c = q.cam(k / 16, k / 16 * (q.to - q.from)), f = Math.hypot(c.at[0] - c.eye[0], c.at[2] - c.eye[2]) || 1; for (const d of [0, 3, 6, 9]) { const x = c.eye[0] + (c.at[0] - c.eye[0]) / f * d, z = c.eye[2] + (c.at[2] - c.eye[2]) / f * d, y = c.eye[1] + (c.at[1] - c.eye[1]) / f * d; for (const i of big) if (Math.hypot(i.x - x, i.z - z) < i.r && y + up < i.h + 0.7) up = i.h + 0.7 - y; } } return up; });
 }
-const flCast = (pack: ModelPack, start: string[], not: string[] = []): ModelPack | null => { const l = Object.entries(pack.chars).filter(([n]) => start.some(s => n.startsWith(s)) && !not.includes(n)); return l.length ? { ...pack, chars: Object.fromEntries(l) } : null; };
-const flFolk = (d: FilmDeps, many: number): Puppet[] => { const out: Puppet[] = []; if (!Object.keys(d.pack.chars).length) return out; for (let i = 0; i < many; i++) out.push(d.people[i] ? personPuppet(d.pack, d.R, d.people[i]) : makePuppet(d.pack, d.R, d.seed % 50 + i * 5 + 1)); return out; };
-const flLineAt = (l: FlLine[], t: number): string => { for (const [a, b, s] of l) if (t >= a && t < b) return s; return ''; };
-const flGlow = (R: Renderer, x: number, y: number, z: number, k: number, size: number, c: V3): void => { R.particle(x, y, z, size, c[0] * k, c[1] * k, c[2] * k, 3, 0, 1, 1, 0.5); };
+export const flCast = (pack: ModelPack, start: string[], not: string[] = []): ModelPack | null => { const l = Object.entries(pack.chars).filter(([n]) => start.some(s => n.startsWith(s)) && !not.includes(n)); return l.length ? { ...pack, chars: Object.fromEntries(l) } : null; };
+export const flFolk = (d: FilmDeps, many: number): Puppet[] => { const out: Puppet[] = []; if (!Object.keys(d.pack.chars).length) return out; for (let i = 0; i < many; i++) out.push(d.people[i] ? personPuppet(d.pack, d.R, d.people[i]) : makePuppet(d.pack, d.R, d.seed % 50 + i * 5 + 1)); return out; };
+export const flLineAt = (l: FlLine[], t: number): string => { for (const [a, b, s] of l) if (t >= a && t < b) return s; return ''; };
+export const flGlow = (R: Renderer, x: number, y: number, z: number, k: number, size: number, c: V3): void => { R.particle(x, y, z, size, c[0] * k, c[1] * k, c[2] * k, 3, 0, 1, 1, 0.5); };
 
 // ---------- the flight into the trap ----------
 export function flightFilm(d: FilmDeps): Film {
