@@ -4,6 +4,12 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.8.4, 26 December 2026
+
+Changed:
+
+- **14 icons are drawn new:** soldier, carpenter, Repair, By itself, Turn, shells, magazines, barrel, stock, Workshop, Breach and the three levels of the armoury. They are easier to recognise when they are small, and none of them is cut off at the edge.
+
 ## 0.8.3, 26 December 2026
 
 Repaired:
