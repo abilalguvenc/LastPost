@@ -4,6 +4,18 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.8.3, 26 December 2026
+
+Repaired:
+
+- **The saved game survives when your own person dies on a trip.** With as many players as people left, the host was nobody after that. The game could not be opened again, and a friend was missing in the next night.
+- **Quick hands do not break the story any more.** Closing the morning report in its first second skipped the road map or the departure of the ship. A button on the last poster, pressed just as early, left a dark screen.
+- **New game warns before it deletes your last stop of act two**, and so does taking over a game as the host.
+- **A friend who waits on a page of the story or at the road map can leave the lobby.**
+- **What you are writing in the chat stays** when a page of the story comes up.
+- **Nobody is on two trips at once.** Scouts who left in the same moment as the team for a ship part could make the saved game useless.
+- **Somebody who joins during a trip** reads that they come in when the day goes on, not at sunrise.
+
 ## 0.8.2, 26 December 2026
 
 Changed:
