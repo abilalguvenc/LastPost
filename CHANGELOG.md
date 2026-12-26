@@ -4,6 +4,18 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.8.2, 26 December 2026
+
+Changed:
+
+- **New icons for Reload, people and the torch.** On a phone Reload shows a cartridge with an arrow around it, and Torch shows a hand torch instead of the floodlight. A single person and a group are easier to recognise.
+- **Write on a phone** shows a speech bubble.
+
+Repaired:
+
+- **Friends keep the connection when the post falls.** Since 0.8.0 the end screen offered them a new game too. That ended the connection and replaced the game they had saved. Now the host starts the next game, and it opens for everybody by itself.
+- **Try again in the menu says when it ends the connection** to your friend.
+
 ## 0.8.1, 26 December 2026
 
 New:

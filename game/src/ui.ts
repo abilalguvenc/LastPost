@@ -19,11 +19,16 @@ const uiBullet = (x: number, w: number, top: number): string => 'M' + x + ' ' + 
 const uiTurned = (deg: number, ...shapes: number[][]): string => { const c = Math.cos(deg / 57.2958), s = Math.sin(deg / 57.2958); return shapes.map(p => { let d = ''; for (let i = 0; i < p.length; i += 2) { const x = p[i] - 12, y = p[i + 1] - 12; d += (i ? 'L' : 'M') + (12 + x * c - y * s).toFixed(2) + ' ' + (12 + x * s + y * c).toFixed(2); } return d + 'z'; }).join(''); };
 const uiHouse = 'M12 1.5l11 8.2-1.4 1.9-.6-.4V22H3V11.2l-.6.4L1 9.7z';
 const uiGuard = ['M4 10C4 4.500 7.500 2 12 2s8 2.500 8 8h1.500v2.500h-19V10z', 'M7 13.500h10l-1.500 4.500h-7z', 'M3 23c0-3 3-4 9-4s9 1 9 4z'];
+// an arrow that runs clockwise around the middle: radius, width, from and to in degrees, half the width of its head and the length of it
+const uiSpin = (r: number, w: number, from: number, to: number, half: number, long: number): string => {
+  const at = (q: number, deg: number): string => (12 + Math.cos(deg / 57.2958) * q).toFixed(2) + ' ' + (12 + Math.sin(deg / 57.2958) * q).toFixed(2), o = r + w / 2, i = r - w / 2, big = to - from > 180 ? 1 : 0, a = to / 57.2958;
+  return 'M' + at(o, from) + 'A' + o + ' ' + o + ' 0 ' + big + ' 1 ' + at(o, to) + 'L' + at(r + half, to) + 'L' + (12 + Math.cos(a) * r - Math.sin(a) * long).toFixed(2) + ' ' + (12 + Math.sin(a) * r + Math.cos(a) * long).toFixed(2) + 'L' + at(r - half, to) + 'L' + at(i, to) + 'A' + i + ' ' + i + ' 0 ' + big + ' 0 ' + at(i, from) + 'z';
+};
 const uiSprout = ['M10.700 20v-6.500C5 13.500 2.500 10 2.500 4.500 8 4.500 11 7 11.700 10.500 12.500 6.500 15.500 3 21.500 3c0 6.500-3 9.500-8.300 9.800V20z', 'M2 20.500h20V23H2z'];
 const uiHammer = [uiTurned(38, [3, 1.5, 6, 0.5, 16.5, 0.5, 21, 5, 19.5, 7.5, 15, 6.5, 6, 6.5, 3, 5.5], [9, 7.7, 13.6, 7.7, 14, 25, 8.6, 25])];
 const uiBed = 'M1.500 5H4v8h18.500v7H20v-3H4v3H1.500zM5.500 8H10v4H5.500zM11.500 8.500H19c2.300 0 3.500 1.200 3.500 3.500h-11z';
 const uiCross = 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z';
-const uiPerson = 'M12 1.500l3.500 1.200 1 3.800-1.500 3.500-3 1-3-1L7.500 6.500l1-3.800zM4 23l1.200-8L9 12.200h6l3.800 2.800L20 23z';
+const uiPerson = uiDisc(12, 6.500, 5) + 'M2.500 23v-3C2.500 15.600 5.300 13 9.300 13h5.400c4 0 6.800 2.600 6.800 7v3z';
 const uiBolt = 'M14.500 1L4 14h6.500L8 23.500 20.500 9.500H13z';
 const uiIcons: Record<string, string[]> = {
   ship: ['M1 14h22l-3.500 7.500H4.500z', 'M6 8.500h8V13H6zM8 3.500h2.500v4H8z', 'M16 2h1.500v11H16zM18.500 4l4 7.500h-4z'],
@@ -42,7 +47,7 @@ const uiIcons: Record<string, string[]> = {
   drum: ['M4 1h16v3.500H4zM5 5.700h14v12.600H5zM12.300 7c.4 2.200 3.200 3.600 3.200 6.500 0 2.200-1.500 3.600-3.500 3.600s-3.500-1.400-3.500-3.600c0-1.500.9-2.400 1.500-3.600l1.200 1.200c.8-1.200 1-2.500 1.100-4.100zM4 19.500h16V23H4z'],
   tower: ['M12 .5L21 5H3z', 'M4 6h2v3h12V6h2v7H4z', 'M6 14h2.800L6.500 23.500H3.500zM15.200 14H18l2.500 9.500h-3zM8.500 17.500h7v2h-7z'],
   turret: ['M1 6.500h11V4h8v9.500h-8V11H1z', 'M14 14.500h4L23 23h-3.700L16 18l-3.300 5H9z'],
-  lamp: ['M2.500 4.500L12 1l3.500 9.500-9.500 3.500z', 'M8.500 14.500h3.500V21H16v2.500H5V21h3.500z', 'M16.500 3l5.500-2 .7 2L17.300 5zM18 7.500h5.500v2.200H18zM17.500 11.500l5 2.800-1 1.900-5-2.700z'],
+  lamp: ['M2.500 4.500L12 1l3.500 9.500-9.500 3.500z', 'M8.500 14.500h3.500V21H16v2.500H5V21h3.500z', 'M16.500 3l5.500-2 .7 2L17.300 5zM18 7.500h5.500v2.200H18zM17.500 11.500l5 2.800-1 1.900-5-2.700z'], torch: [uiTurned(45, [6.5, 7, 17.5, 7, 15, 12, 9, 12], [9.3, 13.2, 14.7, 13.2, 14.7, 23.5, 9.3, 23.5], [11.1, 15, 12.9, 15, 12.9, 18, 11.1, 18], [11, 0.5, 13, 0.5, 13, 5, 11, 5], [5.2, 2.6, 6.9, 1.7, 8.6, 4.9, 6.9, 5.8], [18.8, 2.6, 17.1, 1.7, 15.4, 4.9, 17.1, 5.8])],
   gen: ['M5 2h6v4h2.500V4H19v2h3.500v13h-21V6H5zM13.500 7.500L8 13.500h3.300L10 18l6-6.200h-3.500z', 'M3.500 20H8v3H3.500zM16 20h4.500v3H16z'],
   farm: uiSprout, bunk: [uiHouse + 'M6 11.500h1.700v3.300h9c1 0 1.500.5 1.500 1.500v3.200h-1.700v-1.700H7.700v1.700H6z'],
   shop: [uiHouse + 'M8 11.500l3-1.500h3l1.200 1H17v2.500h-1.800l-1-.8h-.7V20h-2.700v-7.300L8.800 13.500z'],
@@ -63,7 +68,7 @@ const uiIcons: Record<string, string[]> = {
   molotov: ['M11 7.500C6.500 5 9.500 3 11 0c1.500 1.800 5.500 4.500 1.700 7.500z', 'M9 8.500h6v3.200l3 3.300v8.500H6V15l3-3.300zM8 16v4.500h8V16z'],
   clock: [uiDisc(12, 13, 8.700) + 'M10.900 7.500h2.200V12h4v2.200h-6.200z', 'M1.500 6.500L7 1.500l2 2.200-5.500 5zM22.500 6.500L17 1.500l-2 2.200 5.500 5zM5 20l2 1.700L5.500 24H2.700zM19 20l-2 1.700 1.500 2.300h2.800z'],
   medkit: ['M7.500 2h9v4H23v16.500H1V6h6.500zM9.700 4.200V6h4.600V4.200zM10.300 9v3.500H6.800V16h3.500v3.500h3.400V16h3.500v-3.500h-3.500V9z'],
-  mags: ['M2.500 1.500H10L12 22.500H4.500zM4 11.500l.3 3.500h5.500l-.3-3.500z', 'M12 1.500h7.500l2 21H14zM13.500 11.500l.3 3.500h5.500l-.3-3.500z'],
+  mags: ['M2.500 1.500H10L12 22.500H4.500zM4 11.500l.3 3.500h5.500l-.3-3.500z', 'M12 1.500h7.500l2 21H14zM13.500 11.500l.3 3.500h5.500l-.3-3.500z'], reload: [uiSpin(9.4, 2.6, 5, 298, 3.6, 5.6), 'M9 11q0-4 3-5.500 3 1.500 3 5.500v3.300H9zM9 15.700h6v2.300H9z'],
   barrel: ['M1 8h16.500v8H1zM3.500 10.500v3H15v-3z', 'M18.700 5.500H23v13h-4.300z'],
   stock: ['M1.500 8L15 4.500h7.500v7H17l-3 3.500h-4l-7 6H1.500zM5 11v4l3-2.300V10z'],
   vest: ['M8 1.500l4 3 4-3L22.500 5 21 13l-2.500-.7V22.500h-5.300V7h-2.400v15.500H5.500V12.300L3 13 1.500 5z'],
@@ -74,7 +79,7 @@ const uiIcons: Record<string, string[]> = {
   carpenter: [uiTurned(-42, [-3.5, 10, 14, 6.5, 14, 14.5, 12, 17.2, 10, 14.5, 8, 17.2, 6, 14.5, 4, 17.2, 2, 14.5, 0, 17.2, -3.5, 14.5], [15.3, 6, 20.5, 6, 24, 9, 24, 15, 21, 18, 15.3, 18], [17.6, 8.6, 17.6, 15.4, 20.2, 15.4, 21.6, 14, 21.6, 10, 19.8, 8.6])],
   scout: ['M4.500 1.500h4.700V7h5.600V1.500h4.700l2 9.500h-19z', uiDisc(6.300, 16.500, 6) + uiDisc(6.300, 16.500, 3), uiDisc(17.700, 16.500, 6) + uiDisc(17.700, 16.500, 3)],
   medic: [uiCross], none: [uiPerson], person: [uiPerson],
-  crowd: ['M6 7l2.200.8.6 2.500L7.700 13H4.300L3.200 10.300l.6-2.500zM1 23l.7-6L4 14.200h4L10 16l-1 7z', 'M18 7l2.200.8.6 2.500-1.100 2.700h-3.400l-1.100-2.700.6-2.500zM14 16l2-1.800h4l2.300 2.800.7 6h-8z', 'M12 1l2.700 1 .8 3L14.300 8.300H9.700L8.500 5l.8-3zM7.500 11.500L9.700 9.700h4.600l2.200 1.800-1.800 3L15 23H9l.3-8.500z'],
+  crowd: [uiDisc(4.200, 6.200, 3), uiDisc(19.800, 6.200, 3), 'M.3 19.500v-4C.3 12.300 2 10.500 4.500 10.500c1.500 0 2.700.5 3.600 1.500C5.600 13.500 4.200 16 4 19.500z', 'M23.700 19.500v-4c0-3.200-1.700-5-4.200-5-1.500 0-2.700.5-3.600 1.500 2.500 1.500 3.900 4 4.100 7.500z', uiDisc(12, 6.800, 4) + 'M5.500 23v-3.500c0-4.300 2.300-7 5.500-7h2c3.200 0 5.500 2.700 5.500 7V23z'],
   store: ['M3 2.500h18L23.500 9H.5z', 'M2 10h20v12.500H2zM4.500 12v5.500H12V12zM14 12v10.500h5.500V12z'],
   timber: [uiDisc(12, 6.500, 5) + uiDisc(12, 6.500, 1.700), uiDisc(6, 17, 5) + uiDisc(6, 17, 1.700), uiDisc(18, 17, 5) + uiDisc(18, 17, 1.700)],
   garage: ['M4 2h16l2 3v14.500H2V5zM4.500 7v6h6.700V7zM12.800 7v6h6.700V7zM4 15v2.200h3.500V15zM16.500 15v2.200H20V15z', 'M3.500 20.500H8V23H3.500zM16 20.500h4.500V23H16z'],
@@ -593,7 +598,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
   const togInfo = uiEl('small'), togB = uiBtn('mi', () => { if (twice()) return; act.sound('paper'); if (togOn) act.closeTogether(); else act.together(); }, uiEl('span', 'Join game'), togInfo);
   const contInfo = uiEl('small'), contB = uiBtn('mi', () => { if (!act.saveInfo() && act.stopInfo()) { if (twice()) return; act.sound('stamp'); act.tryAgain(); return; } if (mayAsk()) openSheet('Continue', () => whoSheet(w => act.continueGame(w)), 'Who can join?'); else { act.sound('stamp'); act.continueGame(); } }, uiEl('span', 'Continue'), contInfo), newInfo = uiEl('small'), newB = menuBtn('New game', newSheet); newB.append(newInfo); menuB.push({ name: 'Continue', b: contB });
   // while two are connected, the friend waits here and sees what would end the connection
-  const togMenu = (): void => { const i = act.saveInfo(), back = i ? null : act.stopInfo(), guest = !!L && L.role === 'guest', end = 'Ends the connection'; uiSh(contB, !!i || !!back); uiCl(contB, 'main', !!i || !!back); uiCl(newB, 'main', !i && !back); uiTx(contB.children[0] as HTMLElement, back ? 'Try again' : 'Continue'); uiTx(contInfo, back ? back.name + ', day ' + back.day : !i ? '' : guest ? end : 'Day ' + i.day); uiTx(newInfo, guest ? end : ''); const open = LV && LV.list ? LV.list.filter(x => x.same && x.players < x.max).length : 0; uiTx(togInfo, !L ? (open ? open + ' open' : '') : guest ? 'Your friend starts the game' : 'Connected'); };
+  const togMenu = (): void => { const i = act.saveInfo(), back = i ? null : act.stopInfo(), guest = !!L && L.role === 'guest', end = 'Ends the connection'; uiSh(contB, !!i || !!back); uiCl(contB, 'main', !!i || !!back); uiCl(newB, 'main', !i && !back); uiTx(contB.children[0] as HTMLElement, back ? 'Try again' : 'Continue'); uiTx(contInfo, !i && !back ? '' : guest ? end : back ? back.name + ', day ' + back.day : 'Day ' + i!.day); uiTx(newInfo, guest ? end : ''); const open = LV && LV.list ? LV.list.filter(x => x.same && x.players < x.max).length : 0; uiTx(togInfo, !L ? (open ? open + ' open' : '') : guest ? 'Your friend starts the game' : 'Connected'); };
   // your name: a guest is asked once, before the menu. Who has an account is called what the account says
   const whoI = uiNameField(), whoB = uiBtn('slab', () => { if (!whoI.value.trim()) { act.sound('deny'); whoI.focus({ preventScroll: true }); return; } act.sound('stamp'); act.set({ name: whoI.value }); if (!act.settings().name) { whoI.value = ''; whoI.focus({ preventScroll: true }); } }, 'Play'), whoE = uiEl('div.ask', uiEl('h3', 'Your name'), whoI, whoB); uiSh(whoE, false);
   whoI.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') whoB.click(); });
@@ -1054,7 +1059,7 @@ export function createUi(root: HTMLElement, act: Actions, credits: string, versi
     const p = panel(uiEl('section.poster.end' + (won ? '.won' : ''), uiEl('div.ppad', uiEl('div.phead', uiEl('span', 'Civil defence'), uiEl('span', won ? 'Last notice' : n && n.dead.length < s.people.length ? s.story ? 'The camp was overrun' : 'The station was torn down' : 'Nobody is left')), uiEl('h1.title.t2' + (s.story ? '.t3' : ''), uiEl('span', s.story ? placeTitle(s) : 'Post 7'), uiEl('span', won ? 'held' : 'has fallen')), stamp,
       uiEl('div.sums', sum('Nights held', won ? LAST_NIGHT : Math.max(0, night - 1)), sum('Infected stopped', s.total.kills), sum('Goods found', s.total.found), sum('Pieces built', s.total.built)),
       uiEl('div.endc' + (alive.length ? '.two' : ''), alive.length ? uiEl('div', uiEl('h4', 'Still standing'), ...alive) : null, uiEl('div', uiEl('h4', 'Fallen'), ...(fell.length ? fell : [uiEl('p', 'Nobody.')]))),
-      uiEl('div.endb', L && L.role === 'guest' ? uiTogWait('Your friend starts the next game. It opens here by itself.') : again ? slab('', 'turn', 'Again from ' + again.name + ', day ' + again.day, () => { act.sound('stamp'); act.tryAgain(); }) : null, slab(again ? '.ghost' : '', again ? null : 'turn', won ? 'Play again' : 'New game from day 1', () => { act.sound('stamp'); act.newGame(s.difficulty); }), slab('.ghost', null, 'Menu', () => { act.sound('paper'); act.toMenu(); }))), uiSvg('scene', won ? '0 88 640 158' : '0 62 640 236', uiScene(won ? 'won' : 'lost'))));
+      uiEl('div.endb', ...(L && L.role === 'guest' ? [uiTogWait('Your friend starts the next game. It opens here by itself.')] : [again ? slab('', 'turn', 'Again from ' + again.name + ', day ' + again.day, () => { act.sound('stamp'); act.tryAgain(); }) : null, slab(again ? '.ghost' : '', again ? null : 'turn', won ? 'Play again' : 'New game from day 1', () => { act.sound('stamp'); act.newGame(s.difficulty); })]), slab('.ghost', null, 'Menu', () => { act.sound('paper'); act.toMenu(); }))), uiSvg('scene', won ? '0 88 640 158' : '0 62 640 236', uiScene(won ? 'won' : 'lost'))));
     overL.replaceChildren(p); show('over'); p.animate([{ transform: 'translate(-50%,40px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 180 }); land(stamp, 500);
   };
   const pauL = uiEl('div.layer.pause'); pauL.style.display = 'none'; ui.append(pauL); panel(pauL);
