@@ -55,6 +55,7 @@ export interface GameState {
   log: LogLine[];
   total: { kills: number; found: number; built: number };
   story?: StoryState;                                               // missing = act 1, the ten nights at Post 7
+  cheats?: { god: boolean };                                        // missing = nobody used a cheat in this game. Otherwise it gives no achievements. god = nobody gets hurt
 }
 
 // ---------- the story ----------

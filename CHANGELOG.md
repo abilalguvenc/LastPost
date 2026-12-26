@@ -4,6 +4,13 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.8.1, 26 December 2026
+
+New:
+
+- **Cheats in the chat.** Press T and write /win to win the night, the fight or the trip you are in. There are also /god, /heal, /ammo, /goods, /day 10, /port and /ship, and /help lists them. With friends only the host can use them, and everybody reads which one it was. A game with cheats gives no achievements.
+- **The chat opens when you play alone, too.** The game waits while you write.
+
 ## 0.8.0, 25 December 2026
 
 New:

@@ -344,7 +344,7 @@ const ecoRisk = (s: GameState, place: PlaceId, team: Person[], back: number): Ec
     hurt.push(h); lost.push(h * Math.min(0.6, ECO_DIE[d] * (1 + 3 * wound)));
   }
   // The forecast shows whole percent. A chance it would show as 0 is 0. And the last person alive always crawls home.
-  if (ecoAny(lost) < 0.01 || s.people.length <= team.length) lost.fill(0);
+  if (ecoAny(lost) < 0.01 || s.people.length <= team.length) lost.fill(0); if (s.cheats?.god) { hurt.fill(0); lost.fill(0); }
   return { hurt, lost };
 };
 const ecoAny = (chances: number[]): number => 1 - chances.reduce((n, c) => n * (1 - c), 1);
@@ -759,7 +759,7 @@ export function startDay(s: GameState, night: NightResult): MorningReport {
   for (const p of s.people) {
     ecoMood(p, -ECO_TIRED - (hungry ? 4 + 10 * short : 0) + cheer - Math.min(18, 8 * dead) - (noBed ? 5 : 0) - (ecoFit(p) ? 0 : 4) + (count(night.wallsLost) ? 0 : 2) + (dead ? 0 : 1));
     const was = ecoFit(p);
-    if (hungry) p.hp = Math.max(Math.min(p.hp, HURT_LIMIT), Math.round(p.hp - 10 * short));   // hunger alone never puts anybody to bed
+    if (hungry) p.hp = s.cheats?.god ? p.hp : Math.max(Math.min(p.hp, HURT_LIMIT), Math.round(p.hp - 10 * short));   // hunger alone never puts anybody to bed
     else p.hp = Math.min(p.maxHp, p.hp + Math.round(ECO_NIGHT_HEAL * care));
     if (!was && ecoFit(p)) healed.push(p.name);
   }
@@ -824,7 +824,7 @@ export function load(text: string): GameState | null {
     if (!ecoArr(s.lost, b => ecoInt(b.id) && ecoKey(b.kind, STRUCTS) && b.kind !== 'hq' && ecoNum(b.x, -1e4, 1e4) && ecoNum(b.y, -1e4, 1e4) && ecoInt(b.rot, 0, 3))) delete g.lost;
     for (const b of g.lost ?? []) if (!LEVELS[b.kind] || !ecoInt(b.lvl, 1, 3)) delete b.lvl;
     g.nextId = (g.lost ?? []).reduce((n, b) => Math.max(n, b.id + 1), g.nextId);
-    g.gate = s.gate === true;
+    g.gate = s.gate === true; if (s.cheats !== undefined) g.cheats = { god: ecoObj(s.cheats) && s.cheats.god === true };
     // What runs by itself. Saves from before that get the usual orders, and their scouts become the scout team. arm stays open: begin() then gives them an armoury.
     if (!ecoObj(s.scouts)) { g.scouts = ecoScoutPlan(); if (!ecoScouts(g).length) ecoFirstTeam(g); } else setScouts(g, g.scouts!);
     for (const p of ecoScouts(g).slice(ECO_TEAM)) p.task = 'auto';

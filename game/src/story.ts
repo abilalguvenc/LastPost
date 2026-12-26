@@ -54,7 +54,7 @@ export function beginAct2(s: GameState): void {
   const r = storyRnd(s), st = storyNew(); st.seed = storySeed(r); s.story = st;
   for (const v of s.visitors) if (s.people.length < TRUCK_BEDS - 3) s.people.push({ ...v, job: 'rest', task: 'auto' });   // who waited at the gate comes along
   s.visitors = []; s.trips = []; s.queue = []; s.lost = []; s.structs = [];
-  for (const p of s.people) { p.job = 'rest'; p.hp = Math.max(Math.min(p.hp, 45), Math.round(p.hp - 5 - r() * 25)); p.mood = Math.max(35, Math.min(100, Math.round(p.mood + 8))); }   // the crash
+  for (const p of s.people) { const hit = 5 + r() * 25; p.job = 'rest'; if (!s.cheats?.god) p.hp = Math.max(Math.min(p.hp, 45), Math.round(p.hp - hit)); p.mood = Math.max(35, Math.min(100, Math.round(p.mood + 8))); }   // the crash
   st.ship.engineer = storyJoin(s, 'engineer').id; storyJoin(s, 'pilot'); storyJoin(s, 'trooper');
   const eat = s.people.length, have = s.stock; s.stock = { wood: Math.max(26, Math.min(40, have.wood)), scrap: Math.max(28, Math.min(40, have.scrap)), food: Math.max(eat * 2, Math.min(eat * 3, have.food)), chem: Math.max(8, Math.min(16, have.chem)), parts: Math.max(8, Math.min(14, have.parts)) };
   s.ammo = { shell: Math.max(60, Math.min(160, s.ammo.shell)), light: Math.max(s.weapons.includes('smg') ? 200 : 0, Math.min(600, s.ammo.light)), heavy: Math.max(120, Math.min(360, s.ammo.heavy)) }; if (!s.weapons.includes('rifle')) s.weapons.push('rifle');   // the troopers bring some of theirs
@@ -142,6 +142,11 @@ export function travel(s: GameState, k: number): string | null {
   const found = o.supplies * 5; s.stock.wood = Math.max(s.stock.wood, 14) + Math.round(found * (0.5 + r() * 0.5)); s.stock.scrap = Math.max(s.stock.scrap, 14) + Math.round(found * (0.5 + r() * 0.5)); s.stock.food += Math.round(found * 0.5); s.stock.parts += Math.round(o.supplies * r()); s.stock.chem += o.supplies;
   const fight = r() < [0, 0.1, 0.3, 0.55, 0.8, 1][o.raiders]; s.hour = Math.min(15, DAY_START + 0.5 + o.hours); st.level = o.to === 'port' ? 5 : 3 + st.leg + (o.infected >= 4 ? 1 : 0); if (o.to === 'port') st.portDay = s.day; storyArrive(s, o.to, r, o.supplies);
   storyTell(s, 'info', 'We drove ' + o.km + ' km. ' + (o.to === 'port' ? 'We are at the port.' : STOP_NAMES[o.to] + ' has to do for the night.')); st.mission = fight ? storyFight(s, 'ambush', r, 4 + o.raiders) : null; st.next = fight ? 'mission' : null; return null;
+}
+/** The cheat /port: the way there is behind us, and nobody was met on it. */
+export function toPort(s: GameState): void {
+  if (!inAct2(s)) { beginAct2(s); s.day = Math.max(s.day, LAST_NIGHT + 1); } const st = s.story!; if (st.map === 'port') return; s.trips = []; for (const p of s.people) if (p.job === 'trip') p.job = 'rest'; if (!st.told.includes('seen checkpoint')) st.told.push('seen checkpoint');
+  st.leg = Math.max(2, st.leg); st.routes = [{ to: 'port', name: 'The coast road', km: 90, hours: 1, infected: 3, raiders: 1, supplies: 3, text: '' }]; st.next = 'route'; travel(s, 0); st.mission = null; st.next = null;
 }
 /** Called after every morning report of act 2: what comes next. */
 export function storyMorning(s: GameState): void {

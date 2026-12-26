@@ -189,7 +189,7 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **C** | The wheel of orders for your guards: cover a place, keep position, follow, repair, back to the posts. Left mouse gives the order. Look at one guard first and it is only for them |
 | **F** | Torch |
 | **V** | Hold to talk to your friends. The key can be changed in the settings, and the microphone can be tested there |
-| **T** | Write to your friends. Enter sends it |
+| **T** | Write to your friends. Enter sends it. Cheats go in here too, see below |
 | **Tab** | Hold: all players, how loud you hear each of them |
 | **Shift  Tab** | On the website: friends, invitations, all lobbies and achievements, over the game |
 | **F3** | Look into the head of the director |
@@ -222,6 +222,21 @@ The same picture is in the game, under **Controls**. Point at a key there and it
 | **Shift  Tab** | On the website: friends, invitations, all lobbies and achievements, over the game |
 | **Esc** | Opens the menu and closes it. Alone it stops the game |
 | **Shift  8**, or 8 on the number pad | Feedback: write to me, with a picture of this moment |
+
+**Cheats**
+
+Press T and write one of these. Alone it works too, with friends only the host can use them. A game with cheats gives no achievements.
+
+| Cheat | What it does |
+|---|---|
+| **/win** | Wins what is running: the night, the fight against raiders, or the trip for a part |
+| **/god** | Nobody gets hurt and the post holds. Once more turns it off |
+| **/heal** | Everybody is healthy, and up again |
+| **/ammo** | Full ammunition, bombs and first aid |
+| **/goods** | Full stores |
+| **/day 10** | Jumps to day 10, or to any day before it |
+| **/port**, **/ship** | Jumps to the port, or to the port with the ship ready to sail |
+| **/help** | Lists all of them in the chat |
 
 **Phone and tablet**
 
