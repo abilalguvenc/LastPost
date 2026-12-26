@@ -28,7 +28,7 @@ export function openingFilm(d: FilmDeps): Film {
   const { R, pack, w, scene, fx } = d, rnd = makeRng(d.seed ^ 0x0be9), T = { column: 0, left: 5.9, lamps: 11.6, wall: 17.7, radio: 23.3, fire: 27.9, dawn: 32.8, title: 38.8 }, END = 43, lines = openingLines(d.people.map(p => p.name));
   let t = 0, last = -1, black = 1, shotAt = 0, spin = 0, eye: V3 = [MID, 20, MID];
   // before the people come there is only the station, no wall yet
-  const all: Struct[] = w.structs.slice(), bare = all.filter(s => s.kind === 'hq'); let walls: boolean | null = null; const build = (on: boolean): void => { if (walls === on) return; walls = on; w.sync(on ? all : bare); R.ground(w.ground); };
+  const all: Struct[] = w.structs.slice(), bare = all.filter(s => s.kind === 'hq'); let walls: boolean | null = null; const build = (on: boolean): void => { if (walls === on) return; walls = on; w.sync(on ? all : bare, w.off()); R.ground(w.ground); };
   const folk = flFolk(d, clamp(d.people.length || 4, 1, 6)), ease = (u: number): number => smooth(0, 1, u);
 
   // ---- the army: four trucks in a row in front of the station, one after the other drives off to the west
@@ -87,7 +87,7 @@ export function openingFilm(d: FilmDeps): Film {
       const over = heliZ(0) - eye[2], near = from === T.dawn ? clamp(1.1 - Math.hypot(over, 18) / 110, 0, 1) : 0; d.loop('heli_loop', near); d.loop('heli_far', t > T.dawn - 1.2 && t < T.dawn + 8 ? 0.5 * smooth(T.dawn - 1.2, T.dawn, t) * (1 - near) * (1 - smooth(5, 8, t - T.dawn)) : 0);
       for (let k = 0; k < TRUCKS; k++) if (begun(0.7 + k * 0.75)) d.sound('truck_start', truckX(k), 1, OP_LANE, 0.8 - k * 0.15); lamps.forEach((z, k) => { if (begun(outAt[k])) d.sound(k ? 'click' : 'generatorStop', 57, 5, z, k ? 1 : 0.9); });
       if (begun(T.lamps + 3)) d.sound('crierScream', 52, 1.5, camZ - 8, 0.8); if (begun(T.lamps + 4.32) || begun(T.lamps + 5.3)) d.sound('growl', 52, 1.5, camZ - 12, 0.9);
-      if (from === T.wall && [0.5, 1.15, 1.8, 2.9, 3.55, 4.2, 5.2].some(a => begun(T.wall + a))) d.sound('hammer', 132, 1, 137, 0.6); if (begun(T.radio + 0.1) || begun(T.fire + 1.6)) d.sound('radio_call', 134.4, 1, 129.6, 0.9); if (begun(T.title)) d.sound('chapter', eye[0], eye[1], eye[2], 0.8); if (begun(T.dawn - 0.4)) d.music?.('dawn');
+      if (from === T.wall && [0.5, 1.15, 1.8, 2.9, 3.55, 4.2, 5.2].some(a => begun(T.wall + a))) d.sound('hammer', 132, 1, 137, 0.6); if (begun(T.radio + 0.1)) d.sound('copper_open', 134.4, 1, 129.6, 1); if (begun(T.fire + 1.6)) d.sound('copper_tenth', 134.4, 1, 129.6, 1); if (begun(T.title)) d.sound('chapter', eye[0], eye[1], eye[2], 0.8); if (begun(T.dawn - 0.4)) d.music?.('dawn');
       // dust and exhaust of the trucks, the fire in the barrel
       if (t < T.lamps) for (let k = 0; k < TRUCKS; k++) { const x = truckX(k); if (from === T.column && x < 107) continue; /* no cloud right in front of the camera */ if (t > 0.7 + k * 0.75 && rnd() < dt * 3) fx.smoke(x + 3.9, 0.7, OP_LANE + 0.9, 0.22, 0.16); if (t > 1.6 + k * 0.75 && rnd() < dt * 2) fx.dust(x + 3.4, 0.05, OP_LANE + (rnd() - 0.5) * 2.2, 0.4); }
       if (from === T.dawn && s > 1.9 && s < 3.3 && rnd() < dt * 30) fx.dust(128 + rnd() * 16, 0.05, 131 + rnd() * 9, 0.35);

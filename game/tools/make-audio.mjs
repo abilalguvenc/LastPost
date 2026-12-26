@@ -1,6 +1,7 @@
 // Repeats every edit from audio/raw to audio/out. Needs ffmpeg. Usage: node tools/make-audio.mjs [part of a name, or story]
-// Every layer below is a real recording, only the sounds of the story mode (STORY) are made by the computer. ffmpeg decodes, filters and encodes. This file only cuts, places and mixes.
-import { spawn } from 'node:child_process';
+// Every layer below is a real recording, only the sounds in STORY are made by the computer, some of them out of the finished sounds in audio/out. ffmpeg decodes, filters and encodes. This file only cuts, places and mixes.
+// The spoken lines (say_*.ogg) come from make-voice.mjs, the sounds of the Rammer, the Spitter and the Clogger from make-kinds-audio.mjs. This file leaves them alone and only names them in the credits.
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,7 +57,6 @@ const SOURCES = {
   "fire-crackling": {"title":"Fire Crackling","author":"AntumDeluge","licence":"CC0","page":"https://opengameart.org/content/fire-crackling"},
   "storm-arwen-2022": {"title":"Storm Arwen 2022","author":"Tsorthan Grove","licence":"CC0","page":"https://opengameart.org/content/storm-arwen-2022"},
   "amb-morning-sounds-perfect-loop": {"title":"AMB Morning Sounds (Perfect Loop)","author":"Kresiek The Furry","licence":"CC0","page":"https://opengameart.org/content/amb-morning-sounds-perfect-loop"},
-  "wc-siren-handcrank": {"title":"Hand crank siren","author":"Work With Sounds / Technical Museum of Slovenia (recorded by Boštjan Troha)","licence":"CC BY 4.0","page":"https://commons.wikimedia.org/wiki/File:WWS_Handcranksiren.ogg"},
   "wc-alarmclock-kaiser": {"title":"Alarm clock (Kaiser, 1930s)","author":"Work With Sounds / Konrad Gutkowski and Jonathan Nicolai","licence":"CC BY 4.0","page":"https://commons.wikimedia.org/wiki/File:WWS_Alarmclock.ogg"},
   "wc-alarmclock-celje": {"title":"Alarm clock ringing (twin bell)","author":"Work With Sounds / Technical Museum of Slovenia (recorded by Boštjan Troha)","licence":"CC BY 4.0","page":"https://commons.wikimedia.org/wiki/File:WWS_Alarmclockringing.ogg"},
   "wc-andoria-diesel": {"title":"Combustion engine Andoria S 301 D (1982)","author":"Work With Sounds / Museum of Municipal Engineering (recorded by Monika Widzicka)","licence":"CC BY 4.0","page":"https://commons.wikimedia.org/wiki/File:WWS_CombustionengineAndoriaS301D.ogg"},
@@ -86,7 +86,7 @@ const VX = n => 'zombie-skeleton-monster-voice-effects/x/Voice Effects Zombie-Sk
 const SA = 'monster-snarls/monster-snarl-attack.ogg', S1 = 'monster-snarls/monster-snarls_0.ogg', S3 = 'monster-snarls/monsters-snarls-3_0.ogg', GH = 'hungry-ghoul/hungry-ghoul_0.ogg', MO = 'zombie-moans/darsycho__zombie-moans_0.ogg', PG = 'grunts-male-death-and-pain/death pain grunts.wav';
 const TR = 'big-scary-troll-sounds/troll-roars_0.ogg', TS = 'big-scary-troll-sounds/scrapped-troll-sounds.ogg', TI = 'big-scary-troll-sounds/troll-idle-noises_0.ogg';
 const EQ3 = 'equipment-clicks-iii/equipment_clicks3.wav', ZN = 'zombie-noises/zombie_noises_0.mp3', UD = n => 'undead-moans/x/undead-' + n + '.ogg', EP = n => 'zombie-moans-01-by-emopreben/x/ZombieMoans - Track ' + (n + 4) + ' - ZombieMoan' + n + '.wav';
-const SIREN = 'wc-siren-handcrank/siren-handcrank.ogg', PAP = n => 'various-paper-sound-effects/x/WAV/Paper ' + n + '.wav', FEM = 'female-scream-1/female_scream_1.ogg', GIRL = 'girly-scream/wscream_2_0.wav', DAN = n => 'screaming/Scream ' + n + '.wav', FH = 'female-high-pitched-scream-sfx/screams_0.ogg';
+const PAP = n => 'various-paper-sound-effects/x/WAV/Paper ' + n + '.wav', FEM = 'female-scream-1/female_scream_1.ogg', GIRL = 'girly-scream/wscream_2_0.wav', DAN = n => 'screaming/Scream ' + n + '.wav', FH = 'female-high-pitched-scream-sfx/screams_0.ogg';
 const RAD = 'radio-noise-1/radio_noise_loop.wav', BIRD = 'ambient-bird-sounds/birds-isaiah658_0.ogg', LTH = n => 'footsteps-leather-cloth-armor/x/footsteps/step_' + n + '.ogg', GRV = n => 'footsteps-on-different-surfaces/x/footsteps/gravel/' + n + '.ogg';
 
 const PI = 'Walther PPQ/X_39P.wav', PM = 'Walther PPQ/X_31P.wav', SH = 'Nova/O_21P.wav', SM = 'Nova/O_17P.wav', K12 = 'Model 12/K_22P.wav', PP = 'PPSh/P_30P.wav', AK = 'AK-47/C_28P.wav', SW = 'Carl Gustav M45/G_31P.wav', M3 = 'Marlin 336/I_17P.wav', M9 = 'Model 1894/L_17P.wav', TK = 'Tikka/W_24P.wav', MN = 'Mosin Nagant/M_26P.wav';
@@ -154,8 +154,6 @@ const SFX = {
   stepMud: { db: -30, max: 0.4, v: [[{ f: MUD('06') }], [{ f: MUD('10') }], [{ f: MUD('13') }], [{ f: MUD('25') }], [{ f: MUD('08') }]] },
   jump: { db: -29, max: 0.35, v: [[{ f: LTH('cloth1') }, { f: LTH('lth1'), g: -5 }], [{ f: LTH('cloth4') }, { f: LTH('lth4'), g: -5 }]] },
   land: { db: -24, max: 0.45, v: [[{ f: C2('footstep_wood_01'), r: 0.75 }, { f: LTH('lth2'), g: -5 }, { f: GRV(0), g: -8 }], [{ f: C2('footstep_wood_02'), r: 0.75 }, { f: LTH('lth33'), g: -5 }, { f: GRV(4), g: -8 }]] },
-  // one hand on one crank: the pitch climbs to 307 Hz, and the second piece begins where the same siren, running down, passes 307 Hz again
-  siren: { db: -12, max: 6.7, fo: 2.2, k: 64, v: [[{ f: SIREN, a: 3, t: 4.2, r: 1.2, fo: 0.3, fi: 0.02, keep: 1 }, { f: SIREN, a: 54.65, t: 4.3, r: 1.2, at: 3.2, fi: 0.3, fo: 1.5, keep: 1 }]] },
   generatorStop: { db: -17, max: 5, fo: 1.5, v: [[{ f: 'wc-andoria-diesel/andoria-diesel.ogg', a: 98, t: 15, af: 'atempo=2,atempo=1.25,lowpass=f=5000' }]] },
   click: { db: -30, max: 0.15, v: [[{ f: C1('wooden_01'), d: 0.12 }, { f: C2('switch_01'), g: -5 }], [{ f: C1('wooden_02'), d: 0.12 }, { f: C2('switch_02'), g: -5 }], [{ f: C1('switch_01') }, { f: C1('wooden_01'), g: -4, r: 1.12, d: 0.1 }]] },
   paper: { db: -31, max: 0.7, v: [[{ f: PAP('Sound - 1') }], [{ f: PAP('Sound - 2') }], [{ f: PAP('Sound - 3') }], [{ f: C1('paper_01') }]] },
@@ -165,7 +163,6 @@ const SFX = {
   place: { db: -22, max: 0.6, v: [[{ f: MW('wood_close_02') }, { f: MW('wood_falling_04'), g: -8, at: 0.04 }], [{ f: MW('wood_slam_04') }, { f: MW('wood_falling_03'), g: -9, at: 0.04 }], [{ f: C1('wooded_box_open') }, { f: MW('wood_slam_02'), g: -5 }]] },
   coins: { db: -26, max: 0.9, v: [[{ f: WS('rummaging through nails'), a: 2.6, t: 0.75 }, { f: MW('keys_01'), g: -10 }], [{ f: WS('rummaging through nails'), a: 6.65, t: 0.7 }, { f: MW('tools_11'), g: -9 }], [{ f: WS('rummaging through nails'), a: 5.68, t: 0.6 }, { f: C2('items_02'), g: -8 }]] },
   radio: { db: -27, max: 0.6, fo: 0.02, af: 'highpass=f=450,lowpass=f=3200', v: [[{ f: C2('switch_01') }, { f: RAD, a: 3, t: 0.4, g: -6, at: 0.02, keep: 1 }, { f: C2('switch_02'), at: 0.42, g: -3 }], [{ f: C2('switch_02') }, { f: RAD, a: 21, t: 0.28, g: -6, at: 0.02, keep: 1 }, { f: C2('switch_01'), at: 0.3, g: -3 }], [{ f: C1('switch_02') }, { f: RAD, a: 40, t: 0.5, g: -7, at: 0.02, keep: 1 }, { f: C2('switch_01'), at: 0.52, g: -3 }]] },
-  morning: { db: -19, max: 4.2, fo: 1.2, v: [[{ f: C1('bell_03'), r: 0.6 }, { f: BIRD, a: 3.6, t: 1.3, g: -13, at: 0.9 }, { f: BIRD, a: 11.4, t: 0.5, g: -14, at: 2.3 }, { f: C1('bell_03'), r: 0.6, g: -5, at: 1.6 }]] },
 };
 
 const Y = (n, o) => ({ f: YE(n), ...o }), Z = [1, 2, 4, 8, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23].map(n => ({ f: ZP(n) }));
@@ -407,7 +404,60 @@ const stCall = (seed, base, says) => () => {
   stAdd(m, stBite(v, 2.6), 1); const hiss = stUnit(stNoise(sec, r)), drop = stEnv([0, 0], [0.004, 1], [0.13, 0.8], [0.17, 0.12], [0.7, 0.1], [0.74, 0.34], [0.8, 0.1], [end - 0.06, 0.12], [end - 0.05, 0.9], [end + 0.09, 0.8], [end + 0.1, 0], [sec, 0]); stAdd(m, stShape(hiss, drop), 0.42);
   let y = stFilt(stFilt(stFilt(stFilt(m, 'hp', 480), 'hp', 420), 'lp', 2700), 'lp', 3000); y = stBite(y, 2); for (const at of [0.0, end + 0.1]) stAdd(y, stShape(stFilt(stNoise(0.02, r), 'bp', 1700, 1), q => Math.exp(-q / 0.003)), 2.2, at); return y;
 };
+// ---------- a finished recording as raw material for a new sound: the folder raw is not needed for that. a, t = seconds, r = speed and pitch
+const stOut = (name, a, t, r = 1) => { const q = spawnSync('ffmpeg', ['-v', 'error', ...(a ? ['-ss', String(a)] : []), '-t', String(t), '-i', path.join(OUT, name + '.ogg'), '-ac', '1', '-af', 'asetrate=' + Math.round(SR * r) + ',aresample=' + SR, '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); if (q.status || !q.stdout.length) throw new Error('missing ' + name + '.ogg'); return floats(q.stdout); };
+const stTo = (x, d) => { const g = lin(d) / (peak(x) || 1); return x.map(v => v * g); };   // brings the tip to d dB
+// a group of low strings: notes = [Hz, level, start]. rise and fall in seconds
+function stBows(sec, notes, rise, fall, r) {
+  const m = stNew(sec); for (const [f, g, at] of notes) for (let v = 0; v < 5; v++) { const d = sec - at, w = f * 2 ** ((v - 2) * 5 / 1200), p0 = r() * 6, hs = []; for (let h = 1; h < 14 && h * f < 7000; h++) hs.push([h, 1 / h ** 1.25]); const x = stTone(d, t => w * (1 + 0.003 * Math.sin(2 * Math.PI * (4.8 + v * 0.2) * t + p0) * Math.min(1, t)), hs); stAdd(m, stShape(x, stEnv([0, 0], [rise * (0.9 + v * 0.07), 1], [Math.max(rise * 1.3, fall), 0.75], [d, 0])), g * 0.07, at + r() * 0.03); }
+  const bow = stUnit(stFilt(stNoise(sec, r), 'bp', 1900, 0.6)); stAdd(m, stShape(bow, stEnv([0, 0], [rise, 1], [fall, 0.7], [sec, 0])), 0.006); return m;
+}
+// a horn without valves: the overtones open up when the blow gets stronger, the lip slides up into the note
+function stHorn(sec, hz, r, bright = 1) {
+  const n = sec * SR | 0, x = new Float32Array(n), amp = stEnv([0, 0], [0.012, 0.3], [0.06, 1], [0.24, 0.82], [Math.max(0.25, sec * 0.7), 0.74], [Math.max(0.26, sec - 0.15), 0.5], [sec, 0]), H = Math.min(18, Math.floor(9000 / hz)), lv = [], ph = []; let p = 0, j = 0, to = 0;
+  for (let h = 1; h <= H; h++) { const f = h * hz; lv.push((0.35 + 1 / (1 + ((f - 1150) / 620) ** 2)) * (f > 2600 ? (2600 / f) ** 1.6 : 1)); ph.push(r() * 0.6); }
+  for (let i = 0; i < n; i++) { const t = i / SR, a = amp(t); if (i % 64 === 0) { if (i % 1920 === 0) to = (r() * 2 - 1) * 0.0032; j += (to - j) * 0.08; } p += hz * (1 - 0.045 * Math.exp(-t / 0.022) - 0.012 * Math.max(0, (t - sec + 0.14) / 0.14) + (t > 0.5 ? 0.0042 * Math.min(1, (t - 0.5) * 2) * Math.sin(2 * Math.PI * 5.2 * t) : 0) + j) / SR; let v = 0; for (let h = 1; h <= H; h++) v += lv[h - 1] * a ** (0.75 + 0.2 * h / bright) * Math.sin(2 * Math.PI * p * h + ph[h - 1]); x[i] = v; }
+  const air = stUnit(stFilt(stNoise(sec, r), 'bp', Math.min(4000, hz * 4), 0.7)); stAdd(x, stShape(air, t => (0.03 + 0.22 * Math.exp(-t / 0.018)) * amp(t)), 0.5); return x;
+}
+const stDrum = (hz, len, r) => { const x = stTone(len, t => hz * (1 + 0.12 * Math.exp(-t * 30)), [[1, 1], [1.5, 0.5], [1.98, 0.35], [2.44, 0.2]]).map((v, i) => v * Math.exp(-i / SR / (len * 0.27))); return stAdd(x, stShape(stFilt(stNoise(0.06, r), 'lp', 900), t => Math.exp(-t / 0.012)), 1.2); };
+const stFar = (x, wet, tail, dark, seed, echo) => { let y = stRoom(x, wet, tail, dark, false, seed); const z = stFilt(x, 'lp', dark * 0.8); for (const [at, g] of echo) stAdd(y, z, g, at); return y; };   // the houses around answer
+// the gate: the leaf falls shut, the bolt slides, the bolt sits. Out of real clicks and knocks, played slower
+const stGateShut = r => { const m = stNew(2.4); stAdd(m, stTo(stOut('steelHit_1', 0, 0.5, 0.5), 0), 0.8); stAdd(m, stTo(stOut('place_2', 0, 0.5, 0.5), 0), 0.9, 0.012); stAdd(m, stShape(stBoom(0.6, r, 44), t => Math.exp(-t / 0.16)), 0.22); stAdd(m, stTo(stOut('pump_1', 0, 0.6, 0.44), 0), 0.5, 0.36); stAdd(m, stTo(stOut('magIn_2', 0, 0.6, 0.4), 0), 0.62, 0.98); stAdd(m, stSteel(0.7, 172, r, 0.16, 0.5), 0.2, 1.0); return m; };
+const stGateOpen = r => { const m = stNew(1.6); stAdd(m, stTo(stOut('magOut_2', 0, 0.6, 0.42), 0), 0.6); stAdd(m, stTo(stOut('pump_2', 0, 0.6, 0.5), 0), 0.55, 0.1); stAdd(m, stSteel(0.5, 205, r, 0.12, 0.4), 0.16, 0.1); const w = stEnv([0, 420], [0.18, 560], [0.34, 505], [0.62, 690]), q = stShape(stTone(0.62, w, [[1, 1], [2.02, 0.6], [3.05, 0.4], [4.4, 0.2]]), t => Math.sin(t / 0.62 * Math.PI) ** 0.8 * (0.55 + 0.45 * Math.sin(2 * Math.PI * (24 + 14 * t) * t))); stAdd(m, q, 0.05, 0.62); stAdd(m, stTo(stOut('place_1', 0, 0.5, 0.6), 0), 0.22, 1.2); return m; };
+
+// a big rocket engine: a deep roar that never stands still, and over it the crackle, hundreds of small hard knocks a second. ring = for a loop
+const stRoar = (sec, r, knocks, ring = false) => {
+  const m = stNew(sec), n = m.length, slow = stUnit(stFilt(stNoise(sec, r), 'lp', 5, 0.7, ring)), quick = stUnit(stFilt(stNoise(sec, r), 'lp', 28, 0.7, ring)), move = stNew(sec); for (let i = 0; i < n; i++) move[i] = 1 + 0.16 * Math.max(-2, Math.min(2, slow[i])) + 0.12 * Math.max(-2, Math.min(2, quick[i]));
+  for (const [type, f, q, g] of [['lp', 85, 0.8, 0.75], ['bp', 170, 0.6, 0.8], ['bp', 520, 0.5, 0.62], ['bp', 1500, 0.5, 0.26]]) stAdd(m, stUnit(stFilt(stNoise(sec, r), type, f, q, ring)), g); for (let i = 0; i < n; i++) m[i] *= move[i];
+  const c = stNew(sec); for (let k = 0, all = Math.round(knocks * sec); k < all; k++) { const at = r() * n | 0, d = (0.0008 + 0.004 * r() ** 2) * SR, g = (0.25 + r() ** 4 * 2.6) * move[at], len = Math.min(n, d * 6 | 0); for (let i = 0; i < len; i++) { const j = at + i; if (!ring && j >= n) break; c[j % n] += g * (Math.exp(-i / d) - 0.28 * Math.exp(-i / d / 3.4)); } }
+  return stAdd(m, stFilt(c, 'hp', 140, 0.7, ring), 0.95);
+};
+// two short tones out of the small radio everybody carries
+const stPing = (a, b) => { const r = stRnd(157), m = stNew(0.34); for (const [f, at] of [[a, 0], [b, 0.085]]) stAdd(m, stShape(stTone(0.2, f, [[1, 1], [2, 0.3], [3, 0.12]]), t => Math.min(1, t / 0.003) * Math.exp(-t / 0.055)), 0.7, at); stAdd(m, stShape(stFilt(stNoise(0.03, r), 'bp', 2100, 1), t => Math.exp(-t / 0.003)), 0.9); return stBite(stFilt(stFilt(m, 'hp', 420), 'lp', 3400), 1.3); };
+const stThroats = seed => () => {   // sixty growls and barks out of the finished recordings, slower and higher, over each other
+  const r = stRnd(seed), m = stNew(4.2), pack = [1, 2, 3, 4, 5, 6].flatMap(i => [stTo(stOut('growl_' + i, 0, 3), 0), stTo(stOut('attack_' + i, 0, 2), 0)]);
+  for (let i = 0; i < 64; i++) { const s = pack[r() * pack.length | 0], v = 0.62 + r() * 0.42, len = Math.floor(s.length / v), x = new Float32Array(len); for (let k = 0; k < len; k++) { const p = k * v, j = p | 0, f = p - j; x[k] = s[j] * (1 - f) + (s[j + 1] || 0) * f; } const at = i < 6 ? r() * 0.35 : 0.15 + 2.3 * r() ** 1.5, far = 0.25 + r() * 0.75; stAdd(m, far < 0.5 ? stFilt(x, 'lp', 1300) : x, far * (at < 1.4 ? 1 : 0.6), at); }
+  let y = stFilt(stFilt(m, 'hp', 170), 'lp', 3400); y = stFar(y, 0.7, 1.1, 1600, 11, [[0.42, 0.25], [0.88, 0.12]]); const feet = stUnit(stFilt(stFilt(stNoise(4.2, r), 'lp', 95), 'hp', 34)), roll = stUnit(stFilt(stNoise(4.2, r), 'lp', 7));
+  stAdd(y, stShape(feet.map((q, i) => q * (0.7 + 0.3 * Math.max(-2, Math.min(2, roll[i])))), stEnv([0, 0], [1.2, 1], [2.6, 0.9], [4.2, 0])), 0.6); return stShape(y, stEnv([0, 0.7], [0.5, 1], [2.2, 0.8], [4.2, 0]));
+};
 const STORY = {
+  // the start and the end of a night, and what is heard in between. Cut and pasted out of our own finished sounds: the way the gate shuts and opens, never a siren, that would only call them
+  nightfall: { from: 'steelHit, place, pump, magIn, click, loop_wind', db: -17, fo: 1.4, k: 64, make() {   // the gate falls shut, the bolt slides home, two lamps clack on, low strings on B sink away into the wind
+    const r = stRnd(101), m = stNew(5); stAdd(m, stFar(stGateShut(r), 0.28, 0.5, 1800, 7, [[0.31, 0.12]]), 0.95);
+    for (const [at, g] of [[1.62, 1], [1.98, 0.6]]) { stAdd(m, stTo(stOut('click_1', 0, 0.3, 0.45), 0), 0.3 * g, at); stAdd(m, stShape(stTone(1.6, 100, [[1, 0.3], [2, 1], [3, 0.4], [4, 0.6], [6, 0.35], [8, 0.2], [12, 0.12]]), stEnv([0, 0], [0.01, 1], [0.05, 0.15], [0.12, 0.8], [0.5, 0.6], [1.6, 0])), 0.014 * g, at + 0.01); }
+    const s = stFilt(stBows(4.8, [[61.74, 0.55, 0], [92.5, 0.4, 0.1], [123.47, 1, 0.05], [185, 0.75, 0.35], [246.94, 0.5, 0.6]], 0.9, 1.9, r), 'lp', stEnv([0, 300], [1.4, 1900], [4.8, 280])); stAdd(m, stRoom(s, 0.45, 0.9, 1500), 0.95, 0.1); stAdd(m, stDrum(61.74, 1.6, r), 0.22, 0.02); stAdd(m, stDrum(61.74, 1.4, r), 0.15, 1.02);
+    stAdd(m, stShape(stTo(stOut('loop_wind', 1, 4.6), 0), stEnv([0, 0], [1.4, 0.8], [2.6, 1], [4.6, 0])), 0.13, 0.3); return m; } },
+  sunrise: { from: 'magOut, pump, place, loop_birds', db: -18, fo: 1.3, k: 72, make() {   // the bolt is drawn, the gate opens, and with it a warm chord in C: the first chord of the music that follows
+    const r = stRnd(111), m = stNew(4.6); stAdd(m, stFar(stGateOpen(r), 0.25, 0.4, 2400, 7, []), 0.5); const s = stFilt(stBows(4, [[130.81, 0.8, 0], [196, 0.7, 0.05], [261.63, 0.6, 0.12], [329.63, 0.6, 0.35], [392, 0.45, 0.6], [523.25, 0.32, 0.9]], 0.8, 2.1, r), 'lp', stEnv([0, 380], [1.5, 3400], [2.6, 2600], [4, 600])); stAdd(m, stRoom(s, 0.45, 1.1, 2200), 0.85, 0.55);
+    stAdd(m, stShape(stTo(stOut('loop_birds', 2.2, 4), 0), stEnv([0, 0], [0.4, 0.8], [1.4, 1], [3.2, 0.9], [4, 0])), 0.36, 0.3); return m; } },
+  radioOn: { from: 'click', db: -24, fo: 0.35, k: 48, make() {   // for the start of a game by day: the old radio is switched on, somebody turns the knob, then the music is there
+    const r = stRnd(121), m = stNew(1.9), v = stNew(1.9); stAdd(m, stTo(stOut('click_2', 0, 0.2, 0.6), 0), 0.5); stAdd(m, stShape(stTone(0.5, 50, [[1, 0.4], [2, 1], [3, 0.4], [4, 0.3]]), stEnv([0, 0], [0.02, 1], [0.5, 0])), 0.05, 0.02);
+    const w = stEnv([0, 2500], [0.16, 900], [0.24, 260], [0.33, 1100], [0.5, 1900], [0.62, 1500], [0.8, 420], [0.92, 90], [1.0, 60]); stAdd(v, stShape(stTone(1, w, [[1, 1], [2, 0.25]]), stEnv([0, 0], [0.05, 0.8], [0.3, 0.5], [0.6, 0.9], [0.9, 0.3], [1, 0])), 0.16, 0.12); const his = stUnit(stNoise(1.8, r)), slow = stUnit(stFilt(stNoise(1.8, r), 'lp', 9)); stAdd(v, his.map((q, i) => q * (0.65 + 0.3 * Math.max(-2, Math.min(2, slow[i])))), 0.2, 0.04); stShape(v, stEnv([0, 0], [0.06, 1], [0.95, 1], [1.2, 0.35], [1.8, 0]));
+    let y = stFilt(stFilt(stFilt(v, 'hp', 420), 'lp', 2900), 'lp', 3100); stAdd(m, stBite(y, 1.6), 0.4); return m; } },
+  hordeCry_1: { from: 'growl, attack', db: -15, fo: 1.1, k: 56, make: stThroats(131) }, hordeCry_2: { from: 'growl, attack', db: -15, fo: 1.1, k: 56, make: stThroats(132) },   // many throats far away, all at once, and the ground under their feet. Played at the side they come from, so one hears where
+  railAlarm: { db: -14, fo: 0.5, k: 56, make() {   // somebody beats on a piece of rail as fast as they can: they are inside
+    const r = stRnd(141), m = stNew(2.7), t0 = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.35, 1.5, 1.65]; t0.forEach((t, i) => { const g = (i % 2 ? 0.74 : 1) * (0.85 + r() * 0.25), at = t + (r() - 0.5) * 0.018; const x = stNew(0.6), f = 735; for (const [h, q, d] of [[1, 0.8, i === 11 ? 0.3 : 0.085], [2.76, 0.8, i === 11 ? 0.15 : 0.06], [5.4, 0.55, 0.04], [8.93, 0.3, 0.02]]) { const w = 2 * Math.PI * f * h / SR; for (let k = 0; k < x.length; k++) x[k] += Math.sin(w * k) * q * Math.exp(-k / SR / d) * Math.min(1, k / 20); } stAdd(x, stShape(stFilt(stNoise(0.03, r), 'bp', 3400, 0.7), s => Math.exp(-s / 0.004)), 3.4); stAdd(m, x, g * 0.4, at); });
+    return stFar(m, 0.3, 0.45, 3200, 13, [[0.29, 0.14]]); } },
   heli_loop: { loop: 3, db: -17, make() { const r = stRnd(11); return stRotor(3, 11, 1, 1, r); } },
   heli_far: { loop: 4, db: -23, k: 40, make() { const r = stRnd(12), m = stFilt(stRotor(4, 11, 0.8, 0, r), 'hp', 45, 0.7, true); return stShape(stRoom(stFilt(stFilt(m, 'lp', 520, 0.7, true), 'lp', 900, 0.7, true), 0.6, 0.35, 500, true), t => 0.85 + 0.15 * Math.sin(2 * Math.PI * t / 4) + 0.08 * Math.sin(2 * Math.PI * t / 4 * 3)); } },
   heli_hit: { db: -13, fo: 0.4, k: 64, make() {
@@ -462,6 +512,24 @@ const STORY = {
     for (let i = 0; i < 26; i++) { const len = 0.15 + r() * 0.35, f = 350 + r() * 700, x = stUnit(stFilt(stNoise(len, r), 'bp', t => f * (1 + 0.5 * t / len), 3.5)); stAdd(m, stShape(x, t => Math.sin(t / len * Math.PI) ** 2), 0.15 + 0.35 * r(), r() * 10, true); }   // it laps at the quay
     const birds = stNew(10); for (const [at, n, f, g] of [[1.1, 4, 1150, 1], [4.6, 2, 980, 0.55], [7.2, 5, 1240, 0.75]]) for (let i = 0; i < n; i++) { const len = i ? 0.26 : 0.5, x = stTone(len, t => f * (0.78 + 0.34 * Math.sin(Math.min(1, t / len * 1.15) * Math.PI)) * (1 + 0.006 * Math.sin(2 * Math.PI * 70 * t)), [[1, 0.6], [2, 1], [3, 0.7], [4, 0.35], [5, 0.15]]); stAdd(birds, stShape(x, t => Math.sin(t / len * Math.PI) ** 0.7), g * (1 - i * 0.12), at + (i ? 0.28 + i * 0.36 : 0), true); }
     return stAdd(m, stRoom(stFilt(birds, 'lp', 3600, 0.7, true), 0.7, 0.8, 2400, true), 0.42); } },
+  // act three: the rocket, the lift, and what is new in the camps
+  rocket_start: { db: -9.5, fo: 1.6, k: 64, make() {   // the valves open, it catches fire, the roar fills everything, then it climbs away and gets duller
+    const r = stRnd(151), m = stNew(12), hiss = stUnit(stFilt(stNoise(1.2, r), 'hp', 1500)); stAdd(m, stShape(hiss, stEnv([0, 0], [0.05, 0.6], [0.45, 1], [0.8, 0.3], [1.2, 0])), 0.16); stAdd(m, stBoom(2.4, r, 36), 0.9, 0.42); stAdd(m, stBoom(1.6, r, 52), 0.5, 0.72);
+    const body = stRoar(12, r, 230); stShape(body, stEnv([0, 0], [0.4, 0], [0.62, 0.55], [1.5, 0.9], [3, 1], [6.2, 0.86], [9.5, 0.5], [12, 0.2])); stAdd(m, stFilt(body, 'lp', stEnv([0, 5200], [4, 4200], [7, 1900], [12, 520])), 1);
+    return stFar(m, 0.25, 0.8, 900, 17, [[0.36, 0.2], [0.8, 0.12]]); } },
+  rocket_burn: { loop: 5, db: -15, k: 64, make() { const r = stRnd(152); return stFilt(stRoar(5, r, 190, true), 'lp', 3600, 0.7, true); } },
+  lift_door: { db: -17, fo: 0.3, k: 56, make() {   // the grating of a lift for heavy things: the motor pulls, the leaves rattle along the rail, both fall into the lock
+    const r = stRnd(153), m = stNew(1.9); stAdd(m, stTo(stOut('click_1', 0, 0.3, 0.5), 0), 0.4); stAdd(m, stShape(stTone(1.2, t => 96 + 14 * Math.min(1, t * 3), [[1, 0.5], [2, 1], [3, 0.6], [5, 0.35], [8, 0.2]]), stEnv([0, 0], [0.08, 1], [1.02, 0.9], [1.2, 0])), 0.1, 0.05);
+    for (let t = 0.12, i = 0; t < 1.12; t += 0.052 + r() * 0.02, i++) stAdd(m, stSteel(0.14, 620 + r() * 500, r, 0.022, 1), 0.14 + 0.16 * r() * (i % 4 ? 0.6 : 1), t); stAdd(m, stShape(stUnit(stFilt(stNoise(1.05, r), 'bp', stEnv([0, 900], [1.05, 1700]), 1.6)), stEnv([0, 0], [0.1, 0.8], [0.9, 1], [1.05, 0])), 0.1, 0.1);
+    stAdd(m, stTo(stOut('steelHit_2', 0, 0.5, 0.6), 0), 0.85, 1.16); stAdd(m, stSteel(0.7, 190, r, 0.17, 0.8), 0.32, 1.17); return stFar(m, 0.25, 0.35, 2200, 9, [[0.19, 0.12]]); } },
+  mortar: { db: -13, fo: 0.4, k: 56, make() {   // a tube on the ground coughs a shell up into the sky
+    const r = stRnd(154), m = stNew(1.5); stAdd(m, stTone(0.5, t => 58 + 120 * Math.exp(-t * 22), [[1, 1], [2, 0.4]]).map((v, i) => v * Math.exp(-i / SR / 0.11)), 1.3); stAdd(m, stShape(stFilt(stNoise(0.3, r), 'bp', 430, 0.8), t => Math.exp(-t / 0.06)), 7); stAdd(m, stShape(stFilt(stNoise(0.3, r), 'bp', 1100, 0.8), t => Math.exp(-t / 0.025)), 4); stAdd(m, stShape(stTone(0.5, 236, [[1, 1], [2.7, 0.5]]), t => Math.exp(-t / 0.1)), 0.7, 0.01);   /* the tube rings, so that small speakers have something of it too */ return stFar(m, 0.4, 0.6, 1300, 21, [[0.27, 0.22], [0.61, 0.1]]); } },
+  shell: { db: -17, fo: 0.02, k: 48, make() {   // it comes down: 2.2 seconds, then the explosion of the game
+    const r = stRnd(155), sec = 2.2, w = t => 1750 - 950 * (t / sec) ** 1.6, m = stNew(sec); stAdd(m, stTone(sec, w, [[1, 1], [2, 0.18]]), 0.3); stAdd(m, stUnit(stFilt(stNoise(sec, r), 'bp', t => w(t) * 1.02, 7)), 0.5); stAdd(m, stUnit(stFilt(stNoise(sec, r), 'bp', 700, 0.7)), 0.12); return stShape(m, t => Math.min(1, t / 0.3) * (0.12 + 0.88 * (t / sec) ** 2.2)); } },
+  // on the map something jumps on board: it lands on the loading floor, and a small glad sound
+  find: { from: 'place, coins', db: -21, fo: 0.25, k: 48, make() { const r = stRnd(156), m = stNew(0.95); stAdd(m, stTo(stOut('place_3', 0, 0.4, 0.8), 0), 0.75); stAdd(m, stTo(stOut('coins_2', 0, 0.5, 0.9), 0), 0.12, 0.05); for (const [f, at, g] of [[523.25, 0.05, 1], [783.99, 0.14, 0.8]]) stAdd(m, stShape(stTone(0.75, f, [[1, 1], [2, 0.35], [3.01, 0.16], [5.4, 0.06]]), t => Math.min(1, t / 0.004) * Math.exp(-t / 0.17)), 0.26 * g, at); return stRoom(m, 0.12, 0.16, 3000); } },
+  // somebody points at something: up for a place, down for an enemy
+  ping: { db: -22, fo: 0.08, k: 48, make: () => stPing(988, 1319) }, ping_foe: { db: -21, fo: 0.08, k: 48, make: () => stPing(1319, 831) },
   chapter: { db: -18, fo: 1.1, k: 72, make() {   // low strings and a drum in D minor
     const r = stRnd(71), m = stNew(3.6); for (const [f, g, at] of [[36.71, 0.8, 0], [73.42, 1, 0], [110, 0.75, 0], [146.8, 0.5, 0.05], [174.6, 0.5, 0.75], [220, 0.32, 0.8]]) for (let v = 0; v < 5; v++) {
       const d = 3.6 - at, w = f * 2 ** ((v - 2) * 5 / 1200), p0 = r() * 6, hs = []; for (let h = 1; h < 14; h++) hs.push([h, 1 / h ** 1.25]); const x = stTone(d, t => w * (1 + 0.003 * Math.sin(2 * Math.PI * (4.8 + v * 0.2) * t + p0) * Math.min(1, t)), hs); stAdd(m, stShape(x, stEnv([0, 0], [0.16 + v * 0.02, 0.85], [0.7, 1], [2.2, 0.7], [d, 0])), g * 0.07, at + r() * 0.03); }
@@ -493,7 +561,8 @@ for (const [name, c] of Object.entries(MUSIC)) jobs.push(['music_' + name, async
 for (const [name, c] of Object.entries(STORY)) jobs.push([(c.loop ? 'loop_' : '') + name, () => storySound(name, c), true]);
 const todo = jobs.filter(([n, , story]) => only === 'story' ? story : n.includes(only)); let bytes = 0, bad = 0;   // story = only the sounds made by the computer, they need no recordings
 await Promise.all(Array.from({ length: 8 }, async () => { while (todo.length) { const [n, f] = todo.shift(); try { const b = await f(); bytes += b; } catch (e) { bad++; console.log('FAILED ' + n + ': ' + e.message); } } }));
-if (!only) for (const f of fs.readdirSync(OUT)) if (!jobs.some(([n]) => n + '.ogg' === f)) { fs.unlinkSync(path.join(OUT, f)); console.log('removed old ' + f); }
+const foreign = /^(say_|copper_|cape_|mars_|count|rammer|spit|tar|gunClean)/;   // made by other tools
+if (!only) for (const f of fs.readdirSync(OUT)) if (!foreign.test(f) && !jobs.some(([n]) => n + '.ogg' === f)) { fs.unlinkSync(path.join(OUT, f)); console.log('removed old ' + f); }
 // credits come from the recipes themselves, so nothing can be forgotten
 {
   const LINKS = { 'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/', 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC0': 'https://creativecommons.org/publicdomain/zero/1.0/' }, rows = [], people = new Map(), needed = new Set();
@@ -512,9 +581,14 @@ if (!only) for (const f of fs.readdirSync(OUT)) if (!jobs.some(([n]) => n + '.og
   for (const [n, c] of Object.entries(LOOPS)) { const all = [...c.l, ...(c.over ? c.over.voices : []), ...(c.under ? c.under.voices : [])]; add('loop_' + n, all, 'made into a loop' + (c.over ? ', many copies at different times and pitches' : ''), all.length > 1); }
   for (const [n, c] of Object.entries(MUSIC)) add('music_' + n, [c], 'faded', false);
   for (const k of needed) { const s = SOURCES[k]; if (!s.licence.startsWith('CC0')) people.set(k, '- "' + s.title + '" by ' + s.author + '. ' + s.licence + (LINKS[s.licence] ? ' (' + LINKS[s.licence] + ')' : '') + '. ' + s.page + ' Changed for this game.'); }
+  // the short list for the credits inside the game: only what a licence asks for, and who plays the music
+  const card = k => ({ title: SOURCES[k].title, by: SOURCES[k].author, licence: SOURCES[k].licence, terms: LINKS[SOURCES[k].licence] || '', page: SOURCES[k].page }), tunes = [...new Set(Object.values(MUSIC).map(c => c.f.split('/')[0]))];
+  fs.writeFileSync(path.join(ROOT, 'credits.json'), JSON.stringify({ sounds: [...needed].filter(k => SOURCES[k].licence.startsWith('CC BY') && !tunes.includes(k)).map(card), music: tunes.map(card) }, null, 1) + '\n');
   const free = [...new Set([...needed].filter(k => SOURCES[k].licence === 'CC0').map(k => SOURCES[k].author))].sort((a, b) => a.localeCompare(b));
-  for (const [n, c] of Object.entries(STORY)) rows.push('| ' + (c.loop ? 'loop_' : '') + n + ' | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |');
-  fs.writeFileSync(path.join(ROOT, 'CREDITS.md'), '# Sound and music credits\n\nEvery sound of the ten nights at the post is a real recording. The music is played by real people. The sounds of the story mode listed under Made for this game are made by the computer.\n\n## These have to be named in the game\n\n' + [...people.values()].join('\n') + '\n\n## Given to everybody (CC0), with thanks\n\n' + free.join('; ') + '.\n\n## Every file\n\n| File | Title | Author | Licence | Page | What was changed |\n|---|---|---|---|---|---|\n' + rows.join('\n') + '\n');
+  for (const [n, c] of Object.entries(STORY)) rows.push('| ' + (c.loop ? 'loop_' : '') + n + ' | Made for this game | tools/make-audio.mjs | Own work | none | ' + (c.from ? 'made by synthesis and out of these sounds of this list: ' + c.from : 'made by synthesis, no recording') + ' |');
+  const kinds = fs.readdirSync(OUT).filter(f => /^(rammer|spit|tar|gunClean)/.test(f)).length; if (kinds) rows.push('| rammer*, spit*, tar*, gunClean, ' + kinds + ' files | The Rammer, the Spitter and the Clogger | tools/make-kinds-audio.mjs | layered from the sounds above | see there | cut, slowed down, layered |');
+  const spoken = f => fs.readdirSync(OUT).filter(q => f.test(q)).length, kokoro = ' | tools/make-voice.mjs | Own work, spoken by the computer with Kokoro-82M by hexgrad (Apache 2.0, https://www.apache.org/licenses/LICENSE-2.0) | https://huggingface.co/hexgrad/Kokoro-82M | no recording of a person'; rows.push('| say_*, ' + spoken(/^say_/) + ' files | Lines of the survivors and the raiders, written for this game' + kokoro + ', voices mixed, pitch moved, filtered, compressed |'); rows.push('| copper_*, cape_*, mars_*, count, ' + spoken(/^(copper_|cape_|mars_|count)/) + ' files | Voices on the radio, written for this game' + kokoro + ', voices mixed, made to sound like a radio |');
+  fs.writeFileSync(path.join(ROOT, 'CREDITS.md'), '# Sound and music credits\n\nThe sounds are real recordings, the music is played by real people. What is listed under Made for this game is made by the computer, some of it out of the recordings.\n\n## These have to be named in the game\n\n' + [...people.values()].join('\n') + '\n\n## Given to everybody (CC0), with thanks\n\n' + free.join('; ') + '.\n\n## Every file\n\n| File | Title | Author | Licence | Page | What was changed |\n|---|---|---|---|---|---|\n' + rows.join('\n') + '\n');
 }
 console.log(jobs.length + ' files known, wrote ' + (bytes / 1048576).toFixed(2) + ' MB, ' + bad + ' failed');
 process.exit(bad ? 1 : 0);

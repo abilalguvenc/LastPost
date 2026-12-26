@@ -1,7 +1,6 @@
 // The key decides whether the game has a feedback form. Without one the build leaves the form and the library behind it out, so the game carries nothing it does not use.
 import { readFileSync } from 'node:fs'; import path from 'node:path';
 const file = path.join(import.meta.dirname, '..', 'src', 'feedback.ts'), line = name => new RegExp("(const " + name + " = )'([^']*)'");
-export const feedbackOn = () => !!line('FEEDBACK_KEY').exec(readFileSync(file, 'utf8'))[2];
 // what bundle() needs as its second argument. own = { key, address }: for tests and for the test build, instead of what stands in the file. An empty key = without the form
 export function feedbackParts(own = null) {
   let s = readFileSync(file, 'utf8'); for (const n of ['FEEDBACK_KEY', 'FEEDBACK_ADDRESS']) if (!line(n).test(s)) throw new Error('feedback.ts has no line for ' + n);

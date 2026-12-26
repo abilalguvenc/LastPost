@@ -8,7 +8,7 @@ import { createWorld, placeBase } from '../src/world.ts';
 import { createFx } from '../src/fx.ts';
 import { createScene } from '../src/scene.ts';
 import { placeMaker } from './place-entry.ts';
-declare const FILES: Record<string, any>, ASK: { id: string; seed: number; hour: number; only: boolean; names: boolean; cams: number[][] }, GLSL: string;
+declare const FILES: Record<string, any>, ASK: { id: string; seed: number; hour: number; only: boolean; names: boolean; cams: number[][]; parts?: Record<string, number> }, GLSL: string;
 const placePost = (p: string, body: string): Promise<Response> => fetch(p, { method: 'POST', body });
 addEventListener('error', e => placePost('/error', e.message + ' ' + e.lineno)); addEventListener('unhandledrejection', e => placePost('/error', String((e.reason && e.reason.stack) || e.reason)));
 (async () => {
@@ -19,7 +19,7 @@ addEventListener('error', e => placePost('/error', e.message + ' ' + e.lineno));
   const shoot = async (name: string, eye: V3, at: V3, fov: number, W = 1280, H = 720): Promise<void> => {
     R.resize(W, H); const env = envAt(ASK.hour), high = eye[1] > 60, night = ASK.hour > 19 || ASK.hour < 6 || !!place.dark; if (high) env.fogDensity = 0; if (place.dark && high) Object.assign(env, envAt(12), { fogDensity: 0 });
     for (let n = 0; n < 2; n++) { R.begin({ eye, at, fov, near: high ? 1 : 0.08, far: 700 }, env, 1.7, high ? [128, 0, 128] : at); if (place.dark && !high) { const d = vNorm(vSub(at, eye)); R.setTorch([eye[0] - d[2] * 0.25, eye[1] - 0.25, eye[2] + d[0] * 0.25], d, 1, [2.6, 2.35, 1.8]); }
-      scene.draw({ night: night ? 1 : 0, time: 1.7, power, open: new Set(), day: 11, hour: ASK.hour, eye: [eye[0], Math.min(100, eye[1]), eye[2]], far: high ? 900 : 400 }); R.end(); }
+      scene.draw({ night: night ? 1 : 0, time: 1.7, power, open: new Set(), day: 11, hour: ASK.hour, eye: [eye[0], Math.min(100, eye[1]), eye[2]], far: high ? 900 : 400 }); place.live?.(R, { time: 1.7, dt: 0.02, dark: night && !place.dark ? 1 : 0, part: id => ASK.parts?.[id] ?? 0, steam: fx.steam }); R.end(); }
     await placePost('/shot?' + ASK.id + '_' + name, cv.toDataURL('image/png')); info.push([name, R.stats.draws, Math.round(R.stats.tris)]); await new Promise(r => setTimeout(r, 0));
   };
   if (!ASK.names) {

@@ -1,19 +1,20 @@
 // The four maps that are played by day in first person: the ambush on the road and the three halls with the parts for the ship.
 // Everything stands on a grid of whole metres plus a half, so that walls close their cells. Half of all seeds are mirrored from west to east
 import { makeRng } from './math.ts';
-import type { HallId, PlaceDef, PlaceTools } from './types.ts';
+import type { HallId, PlaceDef, PlaceSquad, PlaceTools } from './types.ts';
+import { CP_FILL, cpBay, cpFill, cpOxygen } from './cape.ts';
 
 type HlPoint = [number, number];
-interface HlKit { rnd(): number; shut(x: number, z: number): void; set(m: string, x: number, z: number, yaw?: number, s?: number): void; put(m: string, x: number, z: number, yaw?: number, o?: { road?: boolean; pad?: number; s?: number; zone?: boolean }): boolean; flat(m: string, x: number, z: number, yaw?: number, s?: number): void; paint(x0: number, z0: number, x1: number, z1: number, kind: 'road' | 'paved' | 'grass' | 'dirt'): void; pick<T>(a: T[]): T; posts: Set<string> }
-interface HlPlan { name: string; road: number; cross: number[]; start: [number, number, number]; marks: Record<string, HlPoint>; idle: [number, number, number][]; foes: HlPoint[]; dark?: boolean; yard: [number, number, number, number]; build(h: HlKit): void }   // yard = x0, z0, x1, z1 where the countryside stays away
+export interface HlKit { rnd(): number; shut(x: number, z: number): void; block(x0: number, z0: number, x1: number, z1: number, how: 1 | 2): void; set(m: string, x: number, z: number, yaw?: number, s?: number): void; put(m: string, x: number, z: number, yaw?: number, o?: { road?: boolean; pad?: number; s?: number; zone?: boolean }): boolean; flat(m: string, x: number, z: number, yaw?: number, s?: number, y?: number): void; paint(x0: number, z0: number, x1: number, z1: number, kind: 'road' | 'paved' | 'grass' | 'dirt'): void; pick<T>(a: T[]): T; posts: Set<string> }
+export interface HlPlan { name: string; road: number; cross: number[]; start: [number, number, number]; marks: Record<string, HlPoint>; idle: [number, number, number][]; foes: HlPoint[]; boxes?: HlPoint[]; words?: Record<string, string>; squads?: PlaceSquad[]; dark?: boolean; yard: [number, number, number, number]; wild?: boolean; live?(marks: Record<string, HlPoint>): PlaceDef['live']; build(h: HlKit): void }   // yard = x0, z0, x1, z1 where the countryside stays away, wild = there is none, the plan brings its own. live = makes what moves there, it gets the marks as they lie in this place
 const HL_Q = Math.PI / 2;
 
 // a straight wall on the grid of 4 m. what: one letter per piece, # wall, w window, d door, . nothing
-const hlWall = (h: HlKit, kind: 'hall' | 'cold', x: number, z: number, alongX: boolean, what: string): void => {
+const hlWall = (h: HlKit, kind: 'hall' | 'cold' | 'wh', x: number, z: number, alongX: boolean, what: string): void => {
   for (let i = 0; i < what.length; i++) {
     const c = what[i], a = alongX ? x + 2 + i * 4 : x, b = alongX ? z : z + 2 + i * 4, yaw = alongX ? 0 : HL_Q; if (c === '.') continue;
-    for (const e of [-2, 2]) { const px = alongX ? a + e : a, pz = alongX ? b : b + e, key = px + ',' + pz; if (!h.posts.has(key)) { h.posts.add(key); h.set('hall_post', px, pz, 0, kind === 'cold' ? 0.69 : 1); } }   // a post at every joint, it also closes the cell there
-    if (c === 'd') h.set(kind + '_door', a, b, yaw); else h.set(kind + (c === 'w' ? '_window' : '_wall'), a, b, yaw);
+    for (const e of [-2, 2]) { const px = alongX ? a + e : a, pz = alongX ? b : b + e, key = px + ',' + pz; if (!h.posts.has(key)) { h.posts.add(key); h.set(kind === 'wh' ? 'wh_post' : 'hall_post', px, pz, 0, kind === 'cold' ? 0.69 : 1); } }   // a post at every joint, it also closes the cell there
+    if (c === 'd' || c === 'k') h.set(kind + (c === 'k' ? '_dock' : '_door'), a, b, yaw); else h.set(kind + (c === 'w' ? '_window' : '_wall'), a, b, yaw);
   }
 };
 const hlRoof = (h: HlKit, m: string, x: number, z: number, nx: number, nz: number): void => { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h.flat(m, x + 4 + i * 8, z + 4 + j * 8); };
@@ -23,7 +24,7 @@ const hlRow = (h: HlKit, alongX: boolean, a: number, b: number, at: number, thin
 };
 // a fence or hedge with holes. gaps: middle and width
 const hlFence = (h: HlKit, m: string, alongX: boolean, a: number, b: number, at: number, gaps: HlPoint[]): void => { for (let p = a + 1; p < b; p += 2) if (!gaps.some(([q, w]) => Math.abs(q - p) < w / 2 + 1)) h.set(m, alongX ? p : at, alongX ? at : p, alongX ? 0 : HL_Q); };
-const hlPile = (h: HlKit, x: number, z: number): void => { const n = 1 + Math.floor(h.rnd() * 3); for (let i = 0; i < n; i++) h.put(h.pick(['crates', 'crate_army', 'w_crate', 'pallet', 'tyres_pile', 'drum']), x + (h.rnd() - 0.5) * 2.2, z + (h.rnd() - 0.5) * 2.2, h.rnd() * 0.6 - 0.3, { zone: true, pad: 0.9, road: true }); };
+export const hlPile = (h: HlKit, x: number, z: number): void => { const n = 1 + Math.floor(h.rnd() * 3); for (let i = 0; i < n; i++) h.put(h.pick(['crates', 'crate_army', 'w_crate', 'pallet', 'tyres_pile', 'drum']), x + (h.rnd() - 0.5) * 2.2, z + (h.rnd() - 0.5) * 2.2, h.rnd() * 0.6 - 0.3, { zone: true, pad: 0.9, road: true }); };
 
 // roads with everything along them, houses, woods and fields, all of it outside of the yard
 const hlCountry = (h: HlKit, p: HlPlan, far: (x: number, z: number, r: number) => boolean): void => {
@@ -43,6 +44,7 @@ const hlCountry = (h: HlKit, p: HlPlan, far: (x: number, z: number, r: number) =
 // ---------- the road ----------
 const hlRoad = (): HlPlan => ({
   name: 'Country road', road: 128, cross: [], start: [103.5, 132.6, HL_Q], yard: [90, 98, 164, 160], marks: { exit: [100.5, 133.6], light1: [106, 124], light2: [134, 121], wake1: [160, 104], wake2: [160, 152], wake3: [120, 94] },
+  boxes: [[131.5, 121.5], [138.5, 128.5], [145.5, 134.5]],
   idle: [[155.5, 107.5, 5], [153.5, 154.5, 5], [159.5, 130.5, 5]],
   foes: [[136.5, 121.5], [136.5, 132.5], [131.5, 138.5], [130.5, 117.5], [135.5, 126.5], [134.5, 142.5], [118.5, 108.5], [125.5, 105.5], [132.5, 109.5], [117.5, 148.5], [124.5, 151.5], [133.5, 149.5]],
   build(h) {
@@ -62,7 +64,8 @@ const hlRoad = (): HlPlan => ({
 
 // ---------- the machine hall: 48 x 32 m from 104.5, 100.5 to 152.5, 132.5 ----------
 const hlMachines = (): HlPlan => ({
-  name: 'Machine hall', road: 152, cross: [82], start: [126.5, 141, Math.PI], yard: [92, 90, 166, 148], marks: { exit: [124.5, 143.5], part: [148.5, 103.5], light1: [126.5, 118.5], light2: [146.5, 113.5], wake1: [98, 92], wake2: [160, 98.5], wake3: [165, 142] },
+  name: 'Machine hall', road: 152, cross: [82], start: [126.5, 141, Math.PI], yard: [92, 90, 166, 148], marks: { exit: [124.5, 143.5], part: [148.5, 103.5], fuse: [139.4, 114.5], light1: [126.5, 118.5], light2: [146.5, 113.5], wake1: [98, 92], wake2: [160, 98.5], wake3: [165, 142] },
+  boxes: [[106.5, 102.5], [131.5, 102.5], [106.5, 118.5], [110.5, 126.5], [122.5, 130.9], [134.5, 130.5], [150.5, 118.5], [150.5, 130.5]],
   idle: [[115, 106.5, 4], [126.5, 110.5, 4], [138.7, 104, 4], [115, 118.5, 5], [127, 122, 3], [138.8, 118.5, 5], [108.5, 126.5, 5], [146.5, 126.5, 4], [144.5, 104, 5], [149.5, 108.8, 6], [150, 114, 5], [98.5, 110.5, 4], [159, 120, 4], [140, 95, 4]], foes: [],
   build(h) {
     h.paint(94, 92, 164, 147, 'paved'); h.paint(104, 100, 153, 133, 'paved'); for (const [a, b] of [[122, 134], [140, 147]]) h.paint(a, b, a + 9, 148, 'road');
@@ -75,7 +78,7 @@ const hlMachines = (): HlPlan => ({
       if (z < 118) hlRow(h, true, 108, 112.1, z, t, 0.1); hlRow(h, true, 117, 120.1, z, t); hlRow(h, true, 120.9, 125.1, z, t); hlRow(h, true, 129, 136.1, z, t);
       if (z > 118) hlRow(h, true, z > 124.6 ? 141.2 : 142.6, 148.9, z, t, 0.2);
     }
-    h.set('rack', 148.7, 106.5); h.set('rack', 146.7, 111.4); h.set('crates', 151.2, 101.8, 0.2); h.set('crates', 141.9, 101.9, 0.1); h.set('crate_army', 151.2, 115.2, 0.1); h.set('drum', 141.8, 115.2);
+    h.set('rack', 148.7, 106.5); h.set('rack', 146.7, 111.4); h.set('crates', 151.2, 101.8, 0.2); h.set('crates', 141.9, 101.9, 0.1); h.set('crate_army', 151.2, 115.2, 0.1); h.set('drum', 141.8, 115.2); h.flat('wall_switch', 140.3, 114.5, -HL_Q);
     h.set('rack_empty', 106.6, 131.2); h.set('table_map', 109.6, 123.6, 0.1); h.set('crates', 105.9, 128.4, 0.3); h.set('w_crate', 111.2, 131.3, 0.2);
     for (const [x, z] of [[106, 102], [106, 118], [138, 130.6], [122, 131], [131, 131], [151, 119], [151, 131]]) hlPile(h, x, z);
     // the yard
@@ -89,13 +92,15 @@ const hlMachines = (): HlPlan => ({
 
 // ---------- the fuel depot, a fence from 98, 98 to 158, 150 ----------
 const hlDepot = (): HlPlan => ({
-  name: 'Fuel depot', road: 160, cross: [184], start: [128, 154, Math.PI], yard: [94, 92, 164, 156], marks: { exit: [128, 156.5], pump: [128.5, 130.4], part: [130.6, 127.4], light1: [126.3, 131], light2: [128, 141], wake1: [96, 90], wake2: [162, 92], wake3: [90, 146] },
-  idle: [[128, 116, 5], [126.5, 122, 4], [110, 104, 5], [146, 104, 5], [103, 126, 5], [153, 126, 5], [119, 111, 5], [137.5, 112, 5], [118, 126, 4], [139.5, 127, 5], [129.5, 126.2, 3], [128, 102, 6], [92, 118, 4], [164, 112, 4]],
+  name: 'Fuel depot', road: 160, cross: [184], start: [128, 154, Math.PI], yard: [60, 92, 164, 156], live: m => cpFill(m), marks: { exit: [128, 156.5], pump: [128.5, 130.4], part: [130.6, 127.4], valve1: [121.9, 116.8], valve2: [134.1, 116.8], _valve1: [120.6, 116.8], _valve2: [135.4, 116.8], light1: [126.3, 131], light2: [128, 141], wake1: [96, 90], wake2: [162, 92], wake3: [90, 146], ...CP_FILL },
+  boxes: [[104.5, 120.5], [152.5, 132.5], [121.5, 105.5], [135.5, 143.5], [121.5, 145.5], [126.5, 126.5]],
+  idle: [[128, 116, 5], [126.5, 122, 4], [110, 104, 5], [146, 104, 5], [103, 126, 5], [153, 126, 5], [119, 111, 5], [137.5, 112, 5], [118, 126, 4], [139.5, 127, 5], [129.5, 126.2, 3], [128, 102, 6], [92, 118, 4], [164, 112, 4], [69.5, 133.5, 3], [91.5, 109.5, 3]],
   foes: [[101.5, 141.5], [154.5, 139.5], [103.5, 101.5], [152.5, 101.5]],
   build(h) {
+    cpOxygen(h);
     h.paint(98, 98, 158, 150, 'dirt'); h.paint(122, 134, 134, 156, 'road'); h.paint(102, 118, 154, 135, 'paved');
     hlWall(h, 'hall', 124.5, 132.5, true, 'dw'); hlWall(h, 'hall', 124.5, 124.5, true, 'wd'); hlWall(h, 'hall', 124.5, 124.5, false, 'dw'); hlWall(h, 'hall', 132.5, 124.5, false, 'wd'); hlRoof(h, 'hall_roof', 124.5, 124.5, 1, 1);
-    h.set('pump_station', 128.5, 128.7, 0); h.set('drum', 125.6, 129.2); h.set('crates', 131.5, 125.6, 0.1);
+    h.flat('valve_stand', 120.6, 116.8); h.flat('valve_stand', 135.4, 116.8); h.set('pump_station', 128.5, 128.7, 0); h.set('drum', 125.6, 129.2); h.set('crates', 131.5, 125.6, 0.1);
     for (const [x, z] of [[110, 113], [146, 113], [110, 139], [146, 139]]) h.set('tank_fuel', x, z, HL_Q * Math.floor(h.rnd() * 4));
     // the pipes run from the tanks to the pump house and leave a way through at both ends
     for (const x of [116.6, 139.4]) for (const z of [113, 139]) h.set('pipes', x, z, 0); for (const x of [120.6, 135.4]) for (const z of [114.8, 118.8, 137.2]) h.set('pipes', x, z, HL_Q);
@@ -136,23 +141,87 @@ const hlCold = (): HlPlan => ({
   },
 });
 
+
+// ---------- the mail order warehouse, 96 x 56 m from 80.5, 84.5 to 176.5, 140.5 ----------
+// Twelve aisles A to M between thirteen rows of high racks, north and south of a cross aisle. In front of them the packing hall with belts and tables, along the south side the docks
+const HL_AISLES = 'abcdefghiklm';
+const hlWarehouse = (r: () => number): HlPlan => { const k = 1 + Math.floor(r() * 10), far = r() < 0.6; return {   // k = the aisle where the radio lies, B to L, at the north end or in the middle
+  name: 'Mail order warehouse', road: 168, cross: [56], start: [128.5, 151, Math.PI], yard: [74, 76, 184, 161], dark: true,
+  marks: { exit: [124.5, 153.5], power: [83.8, 88.2], desk: [83.9, 133.5], part: [95.5 + k * 6, far ? 94.5 : 118.5], battery: [172.6, 87.4], light1: [126.5, 136], light2: [86, 90], wake1: [110.5, 80], wake2: [154.5, 80], wake3: [180, 106.5], wake4: [76.5, 110.5] },
+  words: { a: HL_AISLES[k].toUpperCase(), w: far ? 'at the far end' : 'near the packing hall' }, boxes: [[86.5, 102.5], [110.5, 90.5], [134.5, 90.5], [158.5, 90.5], [170.5, 119.5], [165.5, 136.5], [124.5, 132.5], [108.5, 137.5], [96.5, 125.5], [90.5, 130.5]],
+  idle: [[95.5, 98.5, 4], [101.5, 114.5, 4], [107.5, 96.5, 3], [113.5, 116.5, 5], [119.5, 100.5, 5], [125.5, 113.5, 4], [131.5, 97.5, 4], [137.5, 117.5, 5], [143.5, 99.5, 4], [149.5, 113.5, 4], [155.5, 96.5, 4], [161.5, 115.5, 4], [86.5, 105.5, 5], [171.5, 101.5, 5], [172.5, 91.5, 3], [108.5, 129, 5], [140.5, 129, 5], [170, 131, 5], [98.5, 134.5, 3], [131.5, 107, 3]], foes: [],
+  build(h) {
+    h.paint(76, 80, 182, 160, 'paved'); h.paint(80, 84, 177, 141, 'paved'); h.paint(96, 144, 172, 160, 'road'); h.paint(120, 156, 134, 166, 'road');
+    hlWall(h, 'wh', 80.5, 140.5, true, '#wk#kdk#k##d#k#kdk#k#dw#'); hlWall(h, 'wh', 80.5, 84.5, true, 'w#w#w#wd#w#w#w#w#wd#w#w#'); hlWall(h, 'wh', 80.5, 84.5, false, '#w#w#wd#w#w#w#'); hlWall(h, 'wh', 176.5, 84.5, false, '#w#w#d#w#w#w##');
+    hlRoof(h, 'wh_roof', 80.5, 84.5, 12, 7); for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j += 1) if ((i + j) % 2 === 0) h.flat('wh_lamp', 84.5 + i * 8, 88.5 + j * 8);
+    hlWall(h, 'hall', 88.5, 84.5, false, '#d'); hlWall(h, 'hall', 80.5, 92.5, true, '#w');                                                // the switch room
+    hlWall(h, 'hall', 80.5, 124.5, true, 'w#d'); hlWall(h, 'hall', 92.5, 124.5, false, 'wdw'); hlWall(h, 'hall', 80.5, 136.5, true, '###');       // the dispatch office
+    hlWall(h, 'hall', 168.5, 84.5, false, '#d#'); hlWall(h, 'hall', 168.5, 96.5, true, 'd#');                                             // where the batteries are charged
+    // the racks. Here and there one is missing, there one gets through
+    for (let k = 0; k < 13; k++) { const x = 92.5 + k * 6; for (const z of [94.5, 98.5, 102.5, 111.5, 115.5, 119.5]) { if ((k * 7 + z * 2) % 23 === 3) { h.set('parcels', x, z, HL_Q); continue; } h.set('rack_high_' + h.pick(['a', 'a', 'b', 'c', 'a']), x, z, HL_Q + (h.rnd() < 0.5 ? Math.PI : 0)); } if (k % 2 === 0) { h.set('wh_post', x, 107); h.set('wh_post', x, 123.5); } if (k < 12) for (const z of [105.6, 122]) h.flat('aisle_' + HL_AISLES[k], x + 3, z); }
+    // the packing hall
+    for (const [a, z] of [[98.5, 127.5], [102.5, 127.5], [106.5, 127.5], [114.5, 127.5], [118.5, 127.5], [134.5, 127.5], [138.5, 127.5], [146.5, 127.5], [150.5, 127.5], [154.5, 127.5], [162.5, 127.5], [100.5, 133.5], [104.5, 133.5], [112.5, 133.5], [116.5, 133.5], [136.5, 133.5], [140.5, 133.5], [148.5, 133.5], [152.5, 133.5]]) h.set('conveyor', a, z);
+    for (const [a, z] of [[97, 130.5], [103, 130.5], [114, 130.5], [119, 130.5], [136, 130.5], [144, 130.5], [152, 130.5], [158, 130.5]]) h.set('pack_table', a, z, z > 130 ? Math.PI : 0);
+    for (const [a, z, y] of [[111, 137.6, 0.3], [116.4, 138.4, 1.2], [132, 136.6, 0.8], [151, 137.8, 0.2], [158.6, 137.2, 1], [161.4, 132.4, 0.4], [122, 125.6, 0.7], [131.2, 124.8, 0.1], [95, 138, 0.5], [95.5, 107.4, 0.2], [149.4, 107.2, 0.9], [170.6, 113.6, 0.3], [85.6, 119.8, 0.7]]) h.set('roll_cage', a, z, y);
+    for (const [a, z, y] of [[128.6, 118, 0.12], [107.2, 107.4, 1.4], [156.4, 107, 1.9], [172.4, 122, 0.4], [84.6, 114.8, 2.8]]) h.set('forklift', a, z, y);
+    for (const [a, z, y] of [[174, 126.6, 0], [168, 127, 0.8], [173, 134, 0.4], [165.5, 88, 1.2], [84, 100.4, 0.3], [122.4, 88.4, 0.6], [146.8, 88.2, 1.7]]) h.set('parcels', a, z, y);
+    for (const [a, z] of [[98, 88.4], [104, 88.2], [116, 88.6], [134, 88.3], [140, 88.5], [160, 88.2], [86.4, 109], [172.6, 107.8], [172, 117]]) hlPile(h, a, z);
+    h.set('switchboard', 82.2, 88.6, HL_Q); h.set('gen_broken', 86.6, 86.2, HL_Q); h.set('terminal', 82.4, 133.4, HL_Q); h.set('table_map', 87, 128, 0.1); h.set('rack', 85.2, 135.7); h.set('rack_empty', 90, 135.7);
+    for (const z of [87, 89.2, 91.4]) h.set('charger', 175.6, z, -HL_Q); h.set('forklift', 171, 93.8, 0.3); h.set('drum', 169.4, 86); h.set('crate_army', 174.8, 95.2, 0.1);
+    // the yard with the trucks at their docks
+    h.flat('wh_sign', 126.5, 140.7); for (const [m, x, z, y] of [['van', 90.5, 145.6, Math.PI], ['van', 98.5, 146, Math.PI], ['army_truck', 106.5, 146.2, Math.PI], ['van', 134.5, 145.8, Math.PI], ['van', 142.5, 146, Math.PI + 0.06], ['van', 150.5, 145.4, Math.PI], ['car_wreck', 158.5, 147, 0.4], ['army_truck', 118.4, 151.4, HL_Q], ['army_truck', 136.6, 152, HL_Q + 0.1], ['skip', 170, 145, HL_Q], ['container_a', 176.5, 151, 0], ['container_c', 80.5, 150, 0], ['bus', 162, 155, HL_Q + 0.05]] as [string, number, number, number][]) h.set(m, x, z, y);
+    hlFence(h, 'fence_iron', true, 76, 182, 160.5, [[127, 18], [92, 5], [168, 5]]); hlFence(h, 'fence_iron', false, 78, 160, 76.5, [[110, 8], [150, 6]]); hlFence(h, 'fence_iron', false, 78, 160, 181.5, [[106, 8], [148, 6]]); hlFence(h, 'fence_iron', true, 76, 182, 78.5, [[110, 8], [154, 8]]);
+    for (let k = 0; k < 18; k++) hlPile(h, 78 + h.rnd() * 102, h.rnd() < 0.5 ? 79.5 + h.rnd() * 3.5 : 143 + h.rnd() * 15);
+  },
+}; };
+
+// a row of containers end to end, the joints are closed for whoever looks for a way
+const hlBoxes = (h: HlKit, alongX: boolean, a: number, n: number, at: number): void => { for (let i = 0; i < n; i++) { const p = a + i * 6.3; h.set(h.pick(['container_a', 'container_b', 'container_c']), alongX ? p : at, alongX ? at : p, alongX ? HL_Q : 0); if (i) for (const o of [-1, 0, 1]) h.shut(alongX ? p - 3.15 : at + o, alongX ? at + o : p - 3.15); } };
+// ---------- the camp of the raiders, a scrapyard behind containers, from 96, 92 to 160, 146 ----------
+const hlCamp = (): HlPlan => ({
+  name: 'Scrapyard', road: 172, cross: [], start: [110.5, 166.5, 2.5], yard: [88, 84, 168, 164],
+  marks: { exit: [106.5, 168.5], gate: [128, 144.5], nest: [132.8, 143.5], mortar: [106.5, 105.8], fuel: [151, 101.5], mast: [122.5, 96.5], leader: [140.5, 118.5], cage: [103.5, 129.5], hole1: [96.5, 121.5], hole2: [160.5, 109.5], more: [122, 88], light1: [128, 130], light2: [140.5, 114.5] },
+  idle: [], boxes: [[146.4, 111.4], [134.5, 117.5], [156.5, 133.5], [99.5, 104.5], [118.5, 99.5], [108.5, 132.5]],
+  squads: [{ n: 4, post: 'mg', when: 'near' }, { n: 3, post: 'mortar', when: 'near' }, { n: 3, when: 'near' }, { n: 2, when: 'near' }, { n: 4, post: 'leader', when: 'near' }, { n: 4, when: 'late', stop: 'mast' }, { n: 3, when: 'late', stop: 'mast' }],
+  foes: [[132.8, 143.2], [124.5, 141.5], [118.5, 134.5], [139.5, 134.5], [106.5, 105.6], [109.5, 109.5], [113.5, 100.5], [150.5, 104.5], [146.5, 107.5], [155.5, 111.5], [121.5, 99.5], [127.5, 102.5], [137.5, 115.5], [143.5, 113.5], [140.5, 111.5], [134.5, 114.5], [121, 87], [123, 87], [120, 85.5], [124, 85.5], [91.5, 120.5], [91.5, 123], [90, 121.8]],
+  build(h) {
+    h.paint(94, 90, 162, 148, 'dirt'); h.paint(122, 142, 134, 169, 'dirt'); h.paint(131, 107, 150, 122, 'paved');
+    // the ring: containers and sheets. One gate, two holes and a way out at the back
+    hlBoxes(h, true, 99.5, 4, 146); hlBoxes(h, true, 137.6, 4, 146); h.set('camp_wall', 123.3, 146.5); h.set('camp_gate', 128, 146.5);
+    hlBoxes(h, false, 94.1, 4, 96.5); hlBoxes(h, false, 129.9, 3, 96.5); h.set('camp_wall', 96.5, 118.1, HL_Q); h.set('camp_wall', 96.5, 124.9, HL_Q); hlBoxes(h, false, 95.3, 2, 160.5); hlBoxes(h, false, 117.3, 5, 160.5); h.set('camp_wall', 160.5, 106, HL_Q); h.set('camp_wall', 160.5, 113, HL_Q);
+    for (const x of [99.5, 103.5, 107.5, 111.5, 115.5, 128.5, 132.5, 136.5, 140.5, 144.5, 148.5, 152.5, 156.5]) h.set('camp_wall', x, 91.5, Math.PI);
+    // the hall of the leader, 16 x 12 m
+    hlWall(h, 'hall', 132.5, 120.5, true, 'wd#w'); hlWall(h, 'hall', 132.5, 108.5, true, '#w#w'); hlWall(h, 'hall', 132.5, 108.5, false, '#dw'); hlWall(h, 'hall', 148.5, 108.5, false, 'w#d'); h.flat('hall_roof', 136.5, 112.5); h.flat('hall_roof', 144.5, 112.5);
+    h.set('table_map', 142, 110.8, 0.1); h.set('rack', 146.4, 109.5); h.set('crates', 134.2, 110, 0.2); h.set('engine_block', 145.5, 116.5, 0.4);
+    // what can be blown up
+    h.set('mg_nest', 132.8, 145.9); h.set('mortar_pit', 106.5, 103.5, 0.6); h.set('fuel_store', 151, 100, 0); h.set('mast', 122.5, 95.5); h.set('container_shut', 103.5, 133.6, Math.PI);
+    // cover between the gate and the hall: wrecks in rows, so that there are always two ways
+    for (const [m, x, z, y] of [['bus', 112.5, 137.5, 0.1], ['car_wreck', 119.5, 139, 1.3], ['raider_truck', 126.5, 133, 0.4], ['car_wreck', 118.6, 128.6, 0.2], ['sandbags', 124.5, 127.5, 0], ['sandbags', 126.5, 127.5, 0], ['car_c', 134.6, 129.4, 1.2], ['tyres_pile', 131, 124.6, 0], ['skip', 111, 126.6, 0.3], ['car_wreck', 104.6, 123, 1.8], ['container_b', 114.5, 117.6, HL_Q], ['sandbags', 121, 119.5, HL_Q], ['sandbags', 121, 117.4, HL_Q], ['car_wreck', 108.4, 114, 0.4], ['raider_van', 125.6, 111.5, 0.2], ['tank_trap', 127.6, 106.5, 0.5], ['car_wreck', 116, 107.5, 1], ['sandbags', 111.6, 101, HL_Q], ['crates', 117.5, 97, 0.2], ['sandbags', 126.5, 100.5, 0], ['container_a', 137.6, 101.8, HL_Q], ['car_wreck', 145.6, 103.5, 0.5], ['sandbags', 153.5, 106.5, 0], ['tyres_pile', 157, 106, 0], ['skip', 153.5, 117, HL_Q + 0.1], ['car_wreck', 154.6, 126.5, 0.8], ['raider_truck', 147.6, 128.5, 1.7], ['car_b', 141, 125.4, 1.5], ['tent_army', 152.5, 136, 0], ['firebarrel', 146, 134.4, 0], ['firebarrel', 116.5, 122.6, 0], ['firebarrel', 139, 123.4, 0], ['container_c', 143.4, 138.8, 0.35], ['raider_van', 105.6, 140.8, 1.2], ['tyres_pile', 100.6, 126, 0], ['tyres_pile', 129.4, 119, 0]] as [string, number, number, number][]) if (x) h.set(m, x, z, y);
+    // the ground before the gate: cover for whoever comes along the road
+    for (const [m, x, z, y] of [['army_truck', 104.5, 171, HL_Q], ['car_wreck', 118.4, 158.6, 0.9], ['wall_brick', 112, 156.5, 0], ['wall_brick', 114, 156.5, 0], ['wall_brick', 138, 157.5, 0], ['wall_brick', 140, 157.5, 0], ['car_b', 134.6, 162.4, 1.9], ['tank_trap', 124, 152.6, 0.3], ['tank_trap', 132, 152.8, 1], ['haystack', 146, 154.5, 0.4], ['haystack', 100.5, 154, 1.2], ['tractor', 91.6, 140.5, 0.4], ['wall_brick', 90.5, 128, HL_Q], ['wall_brick', 90.5, 130, HL_Q], ['wall_brick', 166.5, 116, HL_Q], ['wall_brick', 166.5, 114, HL_Q], ['ruin_b', 172, 128, 0], ['skip', 89.6, 114.6, 0.2]] as [string, number, number, number][]) h.set(m, x, z, y);
+    for (let k = 0; k < 26; k++) hlPile(h, 98 + h.rnd() * 60, 94 + h.rnd() * 48); for (let k = 0; k < 24; k++) h.put(h.pick(['stump', 'bush', 'bush', 'tree_b', 'pine', 'tyres_pile']), 84 + h.rnd() * 88, h.rnd() < 0.5 ? 78 + h.rnd() * 9 : 149 + h.rnd() * 14, h.rnd() * 6.28, { pad: 1.2, zone: true, s: 0.85 + h.rnd() * 0.3 });
+  },
+});
+
 // thin things stand in the middle of their cells, otherwise the map of ways does not know that they are there
 const HL_THIN = new Set(['sandbags', 'pipes', 'barrier', 'freezer', 'rack', 'rack_empty', 'meat_rail', 'machine_a']);
-const HL_PLANS: Record<HallId, () => HlPlan> = { road: hlRoad, machines: hlMachines, depot: hlDepot, coldstore: hlCold };
+/** The raiders of a place in their groups, fewer of them for one, two or three people. Every computer comes to the same list. */
+export const hlFoes = (P: PlaceDef, team: number): { at: [number, number][]; squads: PlaceSquad[] } | null => { if (!P.squads) return null; const few = team < 3 ? 0.65 : team < 4 ? 0.85 : 1, at: [number, number][] = [], squads: PlaceSquad[] = []; let i = 0; for (const q of P.squads) { const n = Math.max(1, Math.round(q.n * few)); squads.push({ ...q, n }); at.push(...P.foes.slice(i, i + n)); i += q.n; } return { at, squads }; };
+const HL_PLANS: Record<HallId, (r: () => number) => HlPlan> = { road: hlRoad, machines: hlMachines, depot: hlDepot, coldstore: hlCold, warehouse: hlWarehouse, camp: hlCamp, bay: r => cpBay(r) };
 export function hallPlace(id: HallId, seed: number): PlaceDef {
-  const p = HL_PLANS[id](), r = makeRng(seed ^ 0x4a11), flip = r() < 0.5, fx = (x: number): number => flip ? 256 - x : x, fp = ([x, z]: HlPoint): HlPoint => [fx(x), z];
-  const keys: HlPoint[] = [[p.start[0], p.start[1]], ...Object.values(p.marks), ...p.idle.map(q => [q[0], q[1]] as HlPoint), ...p.foes], far = (x: number, z: number, m: number): boolean => keys.every(q => Math.hypot(q[0] - x, q[1] - z) > m);
-  return {
-    name: p.name, roadsX: [p.road], roadsZ: p.cross.map(fx), hq: null, dark: p.dark, base: () => {},
+  const p = HL_PLANS[id](makeRng(seed ^ 0x77e1)), r = makeRng(seed ^ 0x4a11), flip = r() < 0.5, fx = (x: number): number => flip ? 256 - x : x, fp = ([x, z]: HlPoint): HlPoint => [fx(x), z];
+  const keys: HlPoint[] = [[p.start[0], p.start[1]], ...Object.values(p.marks), ...p.idle.map(q => [q[0], q[1]] as HlPoint), ...p.foes, ...(p.boxes ?? [])], far = (x: number, z: number, m: number): boolean => keys.every(q => Math.hypot(q[0] - x, q[1] - z) > m);
+  const marks = Object.fromEntries(Object.entries(p.marks).map(([n, q]) => [n, fp(q)])); return {
+    live: p.live?.(marks), name: p.name, roadsX: [p.road], roadsZ: p.cross.map(fx), hq: null, dark: p.dark, base: () => {},
     build(k: PlaceTools) {
       const h: HlKit = { posts: new Set(), shut: (x, z) => { const a = Math.floor(fx(x)), b = Math.floor(z); k.block(a, b, a + 1, b + 1, 2); },
-        rnd: k.rnd, pick: a => a[Math.floor(k.rnd() * a.length)], flat: (m, x, z, yaw = 0, s = 1) => k.flat(m, fx(x), z, flip ? -yaw : yaw, s),
+        rnd: k.rnd, pick: a => a[Math.floor(k.rnd() * a.length)], flat: (m, x, z, yaw = 0, s = 1, y = 0) => k.flat(m, fx(x), z, flip ? -yaw : yaw, s, y), block: (x0, z0, x1, z1, how) => k.block(flip ? 256 - x1 : x0, z0, flip ? 256 - x0 : x1, z1, how),
         set: (m, x, z, yaw = 0, s = 1) => { if (HL_THIN.has(m) && Math.abs(Math.sin(yaw * 2)) < 0.001) { if (Math.abs(Math.sin(yaw)) > 0.5) x = Math.floor(x) + 0.5; else z = Math.floor(z) + 0.5; } k.set(m, fx(x), z, flip ? -yaw : yaw, s); }, put: (m, x, z, yaw = 0, o = {}) => far(x, z, 2.2) && k.put(m, fx(x), z, flip ? -yaw : yaw, o),
         paint: (x0, z0, x1, z1, kind) => k.paint(flip ? 256 - x1 : x0, z0, flip ? 256 - x0 : x1, z1, kind),
       };
-      p.build(h); hlCountry(h, p, far);
+      p.build(h); if (!p.wild) hlCountry(h, p, far);
     },
-    start: [fx(p.start[0]), p.start[1], flip ? -p.start[2] : p.start[2]], marks: Object.fromEntries(Object.entries(p.marks).map(([n, q]) => [n, fp(q)])),
-    idle: p.idle.map(([x, z, n]) => [fx(x), z, Math.max(2, Math.min(6, n - (r() < 0.35 ? 1 : 0)))] as [number, number, number]), foes: p.foes.map(fp),
+    start: [fx(p.start[0]), p.start[1], flip ? -p.start[2] : p.start[2]], marks,
+    idle: p.idle.map(([x, z, n]) => [fx(x), z, Math.max(2, Math.min(6, n - (r() < 0.35 ? 1 : 0)))] as [number, number, number]), foes: p.foes.map(fp), boxes: (p.boxes ?? []).map(fp), words: p.words, squads: p.squads,
   };
 }

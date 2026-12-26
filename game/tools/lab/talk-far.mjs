@@ -1,0 +1,27 @@
+// How much do our people talk away from home: on the road, on the trips by day, at Cape Vesta by night and in the last night? One player drives, or walks from job to job and does them, the others are around. Nobody can die.   node talk-far.mjs [part of a test name]
+import { start, ok, done } from './start.mjs'; import { talkCount, talkText, talkFine } from './talk-count.mjs'; const { open } = await import('./page.mjs'), only = process.argv[2] || '';
+const test = async (n, f) => { if (only && !n.includes(only)) return; console.log('---- ' + n); try { await f(); } catch (e) { ok(n, false, String(e.stack || e).slice(0, 700)); } };
+const judge = (n, p, from) => { const c = talkCount(p.log.lines, from, p.now); ok(n + ': they talk, but not all the time', c.lines > 0 && talkFine(c), talkText(c)); console.log('       ' + p.log.lines.filter(l => l[0] >= from).map(l => ((l[0] - from) / 1000).toFixed(0) + ' ' + l[2].slice(4)).join(' | ')); ok(n + ': no errors', !p.log.errors.length, p.log.errors[0] || ''); return c; };
+const alone = async (f, three = false, seed = 31) => { const p = await open('../../src', { storage: { 'lastpost.settings': JSON.stringify({ name: 'Ada' }) } }); await p.run(100, 20); const L = p.L(); L.fake(true); const s = three ? L.story.newAct3(seed, 'normal') : L.story.newAct2(seed, 'normal'); s.cheats = { god: true }; f(s, L.story); void L.begin(s); p.S = () => p.L().state; p.N = () => p.L().night; p.until2 = async (g, max = 30000) => { for (let t = 0; t < max; t += 20) { if (g()) return true; await p.run(20, 20); } return !!g(); }; await p.run(900, 20); return p; };
+const put = (p, x, z) => { const y = p.N().you; y.x = y.px = x; y.z = y.pz = z; };
+// walks there in a straight line, as fast as somebody runs, and stands still when it is there
+const goTo = (p, [x, z], sec) => { const y = p.N().you, d = Math.hypot(x - y.x, z - y.z), k = d < 0.9 ? 0 : Math.min(1, 4.2 * sec / d); put(p, y.x + (x - y.x) * k, y.z + (z - y.z) * k); return d < 1.1; };
+
+// ---------- the road ----------
+for (const seed of [17, 18, 19]) await test('road ' + seed, async () => {
+  const p = await alone((s, T) => { s.story.next = null; s.story.mission = null; s.story.told.push('seen checkpoint'); s.hour = 7; T.storyMorning(s); }, false, seed), L = () => p.L(); if (!ok('at the choice', await p.until2(() => p.mode() === 'road' && !L().busy), p.mode())) return;
+  L().sui.roadA.pick(seed % 2); await p.run(300, 20); L().sui.roadA.drive(); await p.until2(() => p.S().story.drive && !L().busy); const from = p.now; p.S().story.drive.events = p.S().story.drive.events.filter(e => e.kind !== 'ambush'); await p.until2(() => { if (L().sui.roadV?.step === 'meet') L().sui.roadA.meet(true); return p.mode() !== 'road' || L().busy; }, 240000); ok('they got there', p.mode() !== 'road' || L().busy); judge('the road ' + seed, p, from);
+});
+// ---------- a trip by day ----------
+for (const [part, act] of [['shaft', 2], ['pump', 2], ['radio', 2]]) await test('trip ' + part, async () => {
+  const { A: p, all, until } = await start({ act, map: 'port', seed: 21, day: true, set: s => { s.cheats = { god: true }; } }); ok('they go', !p.L().shipActs.fetch(part, [])); await until(() => p.sui().kind === 'card'); await all(700); p.sui().press(); if (!ok('we are there', await until(() => p.mode() === 'night' && !p.L().busy))) return; const N = p.N(), Q = N.Q, from = p.now, place = p.L().world.place, me = N.you.p.id;
+  for (let t = 0; t < 300000 && !N.leaving && !N.over; t += 100) {   // the next thing that can be done, otherwise a box, otherwise wait at the machine
+    let at = null; if (Q.carries(me)) at = place.marks.exit; else { const j = Q.S.jobs.find(q => !Q.has(q.id) && !Q.s.who[q.id] && q.kind !== 'box' && q.kind !== 'run' && (q.needs || []).every(k => Q.has(k))); if (j) at = Q.spot(j); else if (Q.S.jobs.some(q => q.kind === 'box' && !Q.has(q.id))) { const i = (place.boxes || []).findIndex((_, k) => !Q.s.open.includes(k)); if (i >= 0) at = place.boxes[i]; } else if (Q.s.run) at = Q.spot(Q.job(Q.s.run)); }
+    const there = at && goTo(p, at, 0.1); if (there) p.L().keys.add('KeyE'); else p.L().keys.delete('KeyE'); await all(100); if (N.swarm.n > 60) N.swarm.clearAll(true); }
+  p.L().keys.delete('KeyE'); ok('it is done', !!N.leaving, JSON.stringify(Q.s).slice(0, 200)); await all(1500); judge('the trip for the ' + part, p, from);
+});
+// ---------- Cape Vesta ----------
+const night = async (n, ready) => { const p = await alone((s, T) => { s.story.next = null; s.story.mission = null; s.story.told.push('seen launch'); s.hour = 9; s.weapons = ['pistol', 'smg', 'shotgun', 'rifle']; Object.assign(s.ammo, { shell: 200, light: 900, heavy: 400 }); if (ready) { T.rocketReady(s); T.rocketGo(s, true); } }, true); if (!ok('a day at the base', await p.until2(() => p.mode() === 'day' && !p.L().busy), p.mode())) return; p.act = p.L().act; p.act.startNight(); if (!ok('the night begins', await p.until2(() => p.mode() === 'night' && !p.L().busy))) return;
+  const N = p.N(), from = p.now; while (p.N() === N && !N.over && !N.leaving && p.now - from < 330000) { const b = N.board; if (b?.on && b.helis?.down?.[0] && !N.seats.has(N.you.p.id)) { put(p, ...b.helis.door(0)); await p.run(60, 20); p.L().pressed.add('KeyE'); await p.run(60, 20); } else await p.run(300, 33); if (N.swarm.n > 170) N.swarm.clearAll(true); } judge(n, p, from); };
+await test('cape night', () => night('a night at the base', false)); await test('cape last', () => night('the last night', true));
+done();

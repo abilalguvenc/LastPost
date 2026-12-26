@@ -3,6 +3,13 @@ import type { AmmoId, Cost, Difficulty, PlaceId, RecipeId, RoleId, StructKind, T
 
 export const RES_NAMES = { wood: 'Wood', scrap: 'Scrap', food: 'Food', chem: 'Chemicals', parts: 'Parts' } as const;
 export const DAY_START = 7, DAY_END = 19, SECONDS_PER_HOUR = 14, LAST_NIGHT = 10;
+// the three sorts of townspeople: as always, fast (one bullet, but it hits hard), in armour (slow, the helmet has to go first). hp, v = metres a second, size: [least, how much more at most]
+// pause = seconds between two bites, wall = damage to walls, helm = what the helmet holds, cost = what one of them costs the director
+export const BREEDS = [
+  { hp: [22, 28], v: [4.182, 1.836], size: [0.93, 0.14], bite: 3, pause: [0.78, 0.25], wall: 3, helm: 0, cost: 1 },
+  { hp: [12, 6], v: [7.0, 0.7], size: [0.92, 0.06], bite: 7, pause: [0.70, 0.20], wall: 2, helm: 0, cost: 1 },
+  { hp: [100, 30], v: [2.1, 0.4], size: [1.0, 0.06], bite: 5, pause: [1.2, 0.3], wall: 9, helm: 190, cost: 3 },
+];
 export const HURT_LIMIT = 35;   // below this health a person cannot fight or travel
 
 export interface StructDef { name: string; text: string; w: number; d: number; h: number; hp: number; cost: Cost; solid: boolean; power: number; line: boolean; group: 'defence' | 'base' }
@@ -88,6 +95,24 @@ export const PLACES: Record<PlaceId, PlaceDef> = {
   hospital: { name: 'Hospital', text: 'Full of medicine, and full.', danger: 4, hours: 5, loot: { chem: 16, parts: 5 }, ammo: {}, stranger: 0.3, x: 54, y: 84 },
   army: { name: 'Army roadblock', text: 'Nobody came back from there yet.', danger: 5, hours: 6, loot: { scrap: 20, parts: 12 }, ammo: { heavy: 150 }, stranger: 0.1, x: 88, y: 16 },
 };
+// What only stands around at the post, for the looks. Taking it down gives a little and frees the ground, see clearDeco in economy.ts. key = what the saved game remembers, home = only at Post 7,
+// fire = x and z count from the fire, which makes room when somebody builds there, on = it stands on that other thing and goes with it
+export interface Deco { key: string; m: string; x: number; z: number; yaw: number; name: string; gives: Cost; home?: boolean; fire?: boolean; on?: string }
+export const DECO: Deco[] = [
+  { key: 'crates', m: 'crates', x: 122.6, z: 130.2, yaw: 0.3, name: 'Old crates', gives: { wood: 2 } },
+  { key: 'table', m: 'table_map', x: 134.4, z: 129.6, yaw: 1.2, name: 'Map table', gives: { wood: 1 } },
+  { key: 'line', m: 'washing_line', x: 121.2, z: 123.4, yaw: 1.57, name: 'Washing line', gives: { wood: 1 }, home: true },
+  { key: 'bike', m: 'bike', x: 133.2, z: 126.2, yaw: 1.4, name: 'Bicycle', gives: { scrap: 1 }, home: true },
+  { key: 'barrow', m: 'barrow', x: 116.6, z: 123.7, yaw: 0.6, name: 'Wheelbarrow', gives: { scrap: 1 }, home: true },
+  { key: 'pallet', m: 'pallet', x: 120.4, z: 127.6, yaw: 0.2, name: 'Pallet', gives: { wood: 1 } },
+  { key: 'tyres', m: 'tyres', x: 135.8, z: 124.2, yaw: 0, name: 'Old tyres', gives: { scrap: 1 } },
+  { key: 'box', m: 'w_crate', x: 123, z: 132, yaw: 0.7, name: 'Crate', gives: { wood: 1 } },
+  { key: 'ammobox', m: 'w_ammobox', x: 134.9, z: 130.6, yaw: 0.2, name: 'Empty ammunition box', gives: { scrap: 1 } },
+  { key: 'lantern', m: 'w_lantern', x: 134.3, z: 129.4, yaw: 0, name: 'Lantern', gives: {}, on: 'table' },
+  { key: 'fire', m: 'firebarrel', x: 0, z: 0, yaw: 0, name: 'Fire barrel', gives: { scrap: 2 }, fire: true },
+  { key: 'log1', m: 'bench_log', x: 1.7, z: 1.2, yaw: 0.9, name: 'Log', gives: { wood: 1 }, fire: true },
+  { key: 'log2', m: 'bench_log', x: -1.9, z: 1.5, yaw: -0.5, name: 'Log', gives: { wood: 1 }, fire: true },
+];
 // where they really stand in the town, in metres. yaw = where the door looks. models: the first one there is gets built. street = stands on the road itself
 export const SITES: Record<PlaceId, { x: number; z: number; yaw: number; models: string[]; street?: boolean }> = {
   store: { x: 167, z: 131, yaw: 0, models: ['corner_shop', 'shopfront_a'] },
@@ -104,8 +129,8 @@ export const PLACE_ORDER: PlaceId[] = ['store', 'timber', 'garage', 'hillfarm', 
 
 export const ROLES: Record<RoleId, { name: string; text: string }> = {
   soldier: { name: 'Soldier', text: 'Shoots a third better as a guard' },
-  farmer: { name: 'Farmer', text: 'Gardens first, grows half as much again' },
-  mechanic: { name: 'Mechanic', text: 'Crafts first, half as fast again' },
+  farmer: { name: 'Farmer', text: 'Gardens first, and grows 50% more' },
+  mechanic: { name: 'Mechanic', text: 'Crafts first, and 50% faster' },
   carpenter: { name: 'Carpenter', text: 'Repairs first, twice as much' },
   scout: { name: 'Scout', text: 'Trips are safer and bring back more' },
   medic: { name: 'Medic', text: 'Everybody heals and gets up faster' },
@@ -132,3 +157,5 @@ export const NAMES = [
   'Ruth', 'Selma', 'Signe', 'Silas', 'Sully', 'Sven', 'Tariq', 'Thea', 'Tilda', 'Tobias', 'Tomas', 'Ulla', 'Umar', 'Ursula', 'Vera',
   'Victor', 'Viggo', 'Vilma', 'Walter', 'Wanda', 'Wendell', 'Willa', 'Xenia', 'Yara', 'Yusuf', 'Yvonne', 'Zelda', 'Zeno', 'Zora', 'Zygmunt',
 ];
+// which of them are men, and which can be both. All others are women
+export const NAMES_MEN = 'Anton Arlo Boris Bram Bruno Conrad Cyril Dennis Dov Elias Emil Ezra Farid Felix Floyd Gideon Gus Harold Hugo Igor Ivo Jasper Jonah Karim Keith Kurt Lars Leif Lorne Luka Malik Morris Niko Nils Olaf Omar Otis Pavel Percy Rafe Ralph Silas Sven Tariq Tobias Tomas Umar Victor Viggo Walter Wendell Yusuf Zeno Zygmunt'.split(' '), NAMES_BOTH = ['Hollis', 'Kit', 'Quinn', 'Sully'];

@@ -4,6 +4,56 @@ The number is in the credits, and on the website beside the name of the game. Ev
 
 Every commit has its own number: the third digit goes up each time, the second with a big step. 1.0.0 is the release.
 
+## 0.9.0, 26 December 2026
+
+New:
+
+- **Act three, the last one.** The islands do not answer, but at Cape Vesta one rocket is left, and raiders are about to blow it up. Land on the beach, take the base, get the rocket ready and hold out until it flies to Mars. With two films and an end for the whole story.
+- **The rocket is 47 metres high and stands inside your walls.** An engineer and up to three helpers work on it day and night. Fetch the guidance computer and the liquid oxygen yourself, and make the fuel out of your own chemicals.
+- **The last night has a countdown.** In the last minute the lift opens, and everybody has to be in it before the doors close. It waits a little for whoever is late, and your people call when they are in.
+- **The road of act two is a real map.** Pick a road and watch your trucks drive it. On the way you find goods and people, sometimes raiders stop you, and in the evening you set up camp. Turn the map, move it, zoom in, or hold Space to drive faster.
+- **One key for orders at night.** Look at something and tap G or the mouse wheel: your people shoot it, repair it, clean it, cover it, or help whoever lies there. Tap twice, and they watch that place. Hold it, and a wheel offers six orders. Friends see where you point.
+- **Your people talk**, and raiders shout. They warn you, call for help and answer your orders. The slider Voices in the settings makes them quieter or turns them off.
+- **Five new kinds of infected.** Fast ones die quickly and bite hard. Armoured ones wear helmets, so aim for the legs. The Rammer runs at your walls, breaks them and stumbles. The Spitter hits from far whoever stands still. The Clogger throws tar on a sentry gun until somebody cleans it.
+- **A camp of the raiders.** Once in every game it lies across the last road to the port. Blow up the machine gun, the mortar, the fuel and the radio mast in the order you like, and get their leader. Listen for the knocking. Losing costs half of your stores, but the drive goes on.
+- **A warehouse as long as a street.** The ship radio lies in a mail order warehouse with high racks, belts and an office that knows the aisle. Turn the power on, and the lamps go on row by row.
+- **The morning tells what happened.** One line about the night, three numbers, and what somebody did. All numbers and the curve are behind More. The last page of a game looks the same way.
+- **Point at something by day, and a small card tells you what it is.** A place in town shows what two people would bring back, how long it takes and how dangerous it is. People, buildings, stores and teams on the way have a card too.
+- **Old things in the post can be taken down.** Crates, tyres, the table, the bicycle and more give 1 or 2 wood or scrap, and the place is free to build on.
+- **F8 takes a picture, wherever you are.** The last twelve stay in your browser. When you send feedback, up to three of them go along. On a phone it is Take a picture in the pause menu.
+- **A new game can start with any of the three acts.** Two new cheats go to the last one: /launch to Cape Vesta, /rocket to the finished rocket.
+- **Quit game**, in the Windows app and in a downloaded page. The game is saved first.
+
+Changed:
+
+- **Crouching is worth it.** C crouches now: tap it, or hold it as long as you like. You aim better, those who sleep notice you later, and a wall hides you from raiders and Spitters.
+- **A stop on the road is a camp for one night.** You arrive in the evening. The walls stand where they make sense, and every camp has its own two or three things to build, only a few of each.
+- **At the port the sea and a wall cover two sides**, and your base stands beside the ship. The crew works on at night, out of danger.
+- **A game from before goes on.** The places of act two have new walls. What you had built there comes back into your stores.
+- **Act two starts with the submachine gun and the army rifle.**
+- **The fight for the checkpoint is longer and has a plan.** 16 raiders come in groups, their machine gun holds the barrier, and two charges in the wreck of your helicopter take care of it.
+- **Raiders take more hits and keep to their cover.** After an ambush you can search their vehicles before you drive on.
+- **Trips for ship parts have jobs that make sense.** The pump is unbolted after its valves are shut, the radio and a battery are carried home, and a hoist brings the shaft down. All jobs are on the screen at once, and friends can share them.
+- **All crates can be opened, in any order.** They hold ammunition, bandages and goods for home.
+- **The Wrecker has a third less health.**
+- **By day the right mouse button turns the view.** Hold it and move the mouse. A click still puts a piece away.
+- **Settings have four pages:** Picture, Sound, Controls and Game.
+- **The pause menu is easier to read.** It works with Tab and the arrow keys too, and leaving is always called Leave game.
+- **Less text by day.** The top bar shows how much food your people eat in a day, and work that people choose by themselves is called Auto.
+- **No siren at dusk any more.** The gate falls shut, and in the morning it opens again.
+- **The feedback form is shorter.** After sending you can close it or send another one, and it says clearly whether your message arrived.
+- **The credits fit on one page.**
+- **The game starts much faster.** It is 30 MB instead of 54, and the menu no longer waits for the music and the voices. The loading screen has the logo, a bar and nothing to read.
+- **Signs no longer lie on top of each other**, neither on a trip nor in the town nor at the edge of the screen at night.
+
+Repaired:
+
+- **Nobody floats above the roof any more.** At the first stop of act two your people stood in the air.
+- **Dead raiders fall down.** Some of them stayed on their feet.
+- **The Send button stays on the screen** when the feedback form grows on the title page.
+- **If you close the page at night,** you come back to the evening before it and can still build. That did not work before.
+- **When the game cannot start, it says why and what to do.**
+
 ## 0.8.5, 26 December 2026
 
 New:

@@ -11,7 +11,7 @@ import { envAt } from './sky.ts';
 import { advance, drawPuppet, hold, makePuppet, personPuppet, play } from './puppet.ts';
 import type { Puppet } from './puppet.ts';
 
-export interface FilmDeps { R: Renderer; pack: ModelPack; w: World; scene: Scene; fx: Fx; people: Person[]; helis: number; seed: number; sound(name: string, x: number, y: number, z: number, loud?: number): void; loop(name: string, loud: number): void; music?(name: string): void }
+export interface FilmDeps { R: Renderer; pack: ModelPack; w: World; scene: Scene; fx: Fx; people: Person[]; helis: number; seed: number; sound(name: string, x: number, y: number, z: number, loud?: number): void; loop(name: string, loud: number): void; music?(name: string): void; shake?: number }   // shake: how much the player wants the camera to shake, 0.8 as long as nobody has touched it
 export interface Film { tick(dt: number): void; draw(): void; readonly caption: string; readonly done: boolean; readonly black: number; readonly title?: [string, string] | null }   // title: a small line and a big one over the picture
 export interface HeliSpot { x: number; z: number; yaw: number }
 type FlCall = (name: string, x: number, y: number, z: number, loud?: number) => void;
@@ -107,7 +107,7 @@ export function flightFilm(d: FilmDeps): Film {
   const folk = flFolk(d, 6), up = folk.map((_, i) => { const a = -0.5 + i * 0.62; let r = 5.4, x = 0, z = 0; for (; r < 9; r += 0.6) { x = W2[0] - ax * Math.cos(a) * r - az * Math.sin(a) * r; z = W2[1] - az * Math.cos(a) * r + ax * Math.sin(a) * r; if (!w.blocked(w.at(x, z))) break; } return { x, z, yaw: Math.atan2(x - W2[0], z - W2[1]) + (i - 2) * 0.3, t0: 28.1 + i * 0.36 }; });
   const wreck = (i: number): boolean => w.items.some(q => q.m === 'heli_wreck' && Math.hypot(q.x - (i ? W2[0] : W1[0]), q.z - (i ? W2[1] : W1[1])) < 4);
   const T = { out: 0, door: 4.8, ahead: 9.6, low: 14, fire: 17.8, spin: 20.8, hard: 24.4, dark: 26.9, wreck: 28 }, hitAt = 20.1, start = Math.min(-52, -Math.min(100, (() => { let k = 40; for (; k < 128; k += 2) { const p = on(-k, 0, 0); if (Math.hypot(p[0] - MID, p[2] - MID) > 108) break; } return k; })()));
-  const seat = flMeta(pack, 'heli'), cabin: V3 = Array.isArray(seat.cabin) ? seat.cabin : [0, 1.0, 0.4];
+  const seat = flMeta(pack, 'heli'), cabin: V3 = Array.isArray(seat.cabin) ? seat.cabin as V3 : [0, 1.0, 0.4];
   // where every machine is at a moment
   const fly = (): void => {
     const lead = t < T.door ? start + 8 + t * 9.5 : t < T.ahead ? start + (t - T.door) * 11 : t < T.low ? start + 14 + (t - T.ahead) * 7 : t < T.fire ? -44 + (t - T.low) * 5 : -27 + (t - T.fire) * 3.2, high = t < T.door ? 19 : t < T.ahead ? 17.5 : t < T.low ? 18 - (t - T.ahead) * 0.7 : t < T.fire ? 14.4 - (t - T.low) * 0.6 : 12.4;
@@ -140,7 +140,7 @@ export function flightFilm(d: FilmDeps): Film {
     tick(dt: number): void {
       if (t >= END) { if (skip) skip.delete('heli_wreck'); d.loop('heli_loop', 0); d.loop('fire', 0); return; } last = t || -1; t += dt; spin = (spin + dt * 27) % 6283.18; fly(); scene.flameTick(dt);
       const q = shots.findIndex(s => t < s.to), n = q < 0 ? shots.length - 1 : q; if (n !== shotAt) { shotAt = n; fx.clear(); if (skip) { if (shots[n].from === T.spin) skip.add('power_pole'); else skip.delete('power_pole'); } if (shots[n].from === T.wreck) { if (skip) skip.delete('heli_wreck'); for (let i = 0; i < 90; i++) { burn(1 / 20); fx.step(1 / 20, eye[0], eye[2]); } } }
-      hum += ((t < T.dark ? 0.8 : 0) - hum) * Math.min(1, dt * 6); d.loop('heli_loop', hum); d.loop('wind', 0.4); if (begun(9.6) || begun(14.2)) d.sound('radio_call', eye[0], eye[1], eye[2], 0.8);
+      hum += ((t < T.dark ? 0.8 : 0) - hum) * Math.min(1, dt * 6); d.loop('heli_loop', hum); d.loop('wind', 0.4); for (const [at, n] of [[9.6, 'copper_beacon'], [14.2, 'copper_read'], [20.8, 'copper_hit'], [24.4, 'copper_down']] as const) if (begun(at)) d.sound(n, eye[0], eye[1], eye[2], 1);
       if (t > T.fire + 0.5 && t < T.dark) shoot(dt); const h = poses[0];
       if (begun(hitAt)) { const s = flAt(h, [0, 1.8, -5.6]); fx.boom(s[0], s[1], s[2], 2); d.sound('heli_hit', s[0], s[1], s[2], 1); } if (t > hitAt && t < T.spin + 4.6) { const s = flAt(h, [0, 1.8, -5]); if (rnd() < dt * 34) fx.smoke(s[0], s[1], s[2], 0.7, 0.05); if (rnd() < dt * 12) fx.chips(s[0], s[1], s[2], 0, 1, 0, 'metal'); }
       if (begun(hitAt + 3.85)) { fx.boom(W1[0], 0.6, W1[1], 5); fx.light(W1[0], 6, W1[1], 40, [5, 2.6, 0.9], 0.6); d.sound('explosion', W1[0], 1, W1[1], 1); }
@@ -174,22 +174,22 @@ const flIsland = (): PropModel => {
 export function sailFilm(d: FilmDeps): Film {
   const { R, pack, w, scene, fx } = d, rnd = makeRng(d.seed ^ 0x5a11), berth = w.items.find(i => i.m === 'ship'), S = berth ? [berth.x, berth.z] : [161.2, 128], X = S[0], Z = S[1], quay = X - 4.4, skip = flSkip(scene), END = 25, SEA = 900, meta = flMeta(pack, 'ship'), tide = R.propId.water;
   if (skip) { skip.add('ship'); skip.add('gangway'); skip.add('scaffold'); } if (R.propId.fl_island === undefined) R.addProp('fl_island', flIsland()); const isle = R.propId.fl_island;
-  const T = { start: 0, rail: 4.6, lines: 7.2, late: 9.8, turn: 15, sea: 20 }, funnel: V3 = Array.isArray(meta.funnel) ? meta.funnel : [0, 9.3, -12.9], deck: number = typeof meta.deck === 'number' ? meta.deck : Array.isArray(meta.deck) ? meta.deck[1] : 2.4;
+  const T = { start: 0, rail: 4.6, lines: 7.2, late: 9.8, turn: 15, sea: 20 }, funnel: V3 = Array.isArray(meta.funnel) ? meta.funnel as V3 : [0, 9.3, -12.9], deck: number = typeof meta.deck === 'number' ? meta.deck : Array.isArray(meta.deck) ? meta.deck[1] : 2.4;
   const ship: FlPose = { x: X, y: 0, z: Z, yaw: 0 }; let t = 0, last = -1, black = 1, eye: V3 = [X + 20, 5, Z], shotAt = 0;
   // the way of the ship: s metres along the quay, then round to the east into the morning
   const sail = (): void => { const go = (s: number): void => { const straight = 34, r = 58, a = clamp((s - straight) / r, 0, 1.25); ship.x = X + 1.2 * smooth(0, 14, s) + r * (1 - Math.cos(a)); ship.z = Z + Math.min(s, straight) + r * Math.sin(a); ship.yaw = a; const more = s - straight - 1.25 * r; if (more > 0) { ship.x += Math.sin(a) * more; ship.z += Math.cos(a) * more; } };
     if (t < T.turn) { const u = Math.max(0, t - 8.8); go(u * u * 0.6); } else if (t < T.sea) go(45 + (t - T.turn) * 7); else { ship.x = SEA + (t - T.sea) * 4.6; ship.z = SEA; ship.yaw = Math.PI / 2 - 0.16; } ship.y = t > 8.8 ? Math.sin(t * 1.1) * 0.07 : 0; };
   const folk = flFolk(d, 8), rails: number[][] = Array.isArray(meta.rail) && Array.isArray(meta.rail[0]) ? meta.rail : [[2.9, 5], [2.9, 3.4], [2.9, 1.2], [2.9, -0.6], [-2.9, 4.4], [-2.9, 2.6], [-2.9, 0.4], [-2.9, -1.2]].map(q => [q[0], deck, q[1]]); folk.forEach((p, i) => play(p, i % 4 === 1 ? 'wave' : i % 2 ? 'idle2' : 'idle'));
-  // the infected that come too late
-  const herd: { p: Puppet; x: number; z: number; to: number; t0: number; v: number }[] = [], sick = flCast(pack, Object.keys(pack.chars).filter(n => /^common_/.test(n)), []); if (sick) for (let i = 0; i < 16; i++) { const z = Z - 14 + i * 2.3 + rnd() * 1.4, p = makePuppet(sick, R, i * 5 + 2); play(p, 'run'); p.t = rnd() * p.c.dur; herd.push({ p, x: quay - 23 - rnd() * 12, z, to: quay - 1.1 - rnd() * 1.6, t0: 8.4 + rnd() * 1.6, v: 5 + rnd() * 1.2 }); }
-  const spotX = (h: { x: number; to: number; t0: number; v: number }): number => Math.min(h.to, h.x + Math.max(0, t - h.t0) * h.v);
+  // the infected that come too late. Past the office on both sides, then they spread along the edge of the quay
+  const herd: { p: Puppet; x: number; z: number; zt: number; to: number; t0: number; v: number }[] = [], sick = flCast(pack, Object.keys(pack.chars).filter(n => /^common_/.test(n)), []); if (sick) for (let i = 0; i < 16; i++) { const z = i < 6 ? Z - 7.4 + i * 0.6 : Z + 8.6 + (i - 6) * 0.6, p = makePuppet(sick, R, i * 5 + 2); play(p, 'run'); p.t = rnd() * p.c.dur; herd.push({ p, x: quay - 18 - rnd() * 11, z, zt: Z - 9 + i * 1.45 + rnd() * 0.6, to: quay - 1.1 - rnd() * 1.6, t0: 8.4 + rnd() * 1.6, v: 5 + rnd() * 1.2 }); }
+  const spotX = (h: { x: number; to: number; t0: number; v: number }): number => Math.min(h.to, h.x + Math.max(0, t - h.t0) * h.v), spotZ = (h: { z: number; zt: number }, x: number): number => lerp(h.z, h.zt, smooth(quay - 10, quay - 2.4, x));
   // more water where the map of the port has none
   const own: [number, number][] = []; if (tide !== undefined) { const has = w.items.filter(i => i.m === 'water'), x0 = has.length ? Math.min(...has.map(i => i.x)) : quay + 8.4, z0 = has.length ? has[0].z : Z; for (let j = -14; j <= 14; j++) for (let i = 0; i < 22; i++) { const x = x0 + i * 16, z = z0 + j * 16; if (!has.some(q => Math.abs(q.x - x) < 12 && Math.abs(q.z - z) < 12) && !w.items.some(q => q.h > 0.6 && q.m !== 'ship' && Math.abs(q.x - x) < 8 && Math.abs(q.z - z) < 8)) own.push([x, z]); } }
   const shots: FlShot[] = [
     { from: T.start, to: T.rail, free: true, cam: u => ({ eye: [X + 25 - u * 3, 4.6 + u * 0.8, Z + 23 - u * 5], at: [X, 4.4, Z - 2 + u], fov: 0.82 }) },
     { from: T.rail, to: T.lines, free: true, cam: u => ({ eye: [ship.x + 11 - u * 1.2, deck + 1.9, ship.z + 9 - u * 3], at: [ship.x + 1, deck + 0.9, ship.z + 1.2], fov: 0.74 }) },
-    { from: T.lines, to: T.late, cam: u => ({ eye: [quay - 6.5, 2.3, Z + 21 - u], at: [quay + 1.2, 2.2 - u * 0.5, Z + 11], fov: 0.8 }) },
-    { from: T.late, to: T.turn, cam: u => ({ eye: [quay - 9.5 + u * 1.2, 2.7 + u * 0.7, Z - 17 + u * 2], at: [quay + 3, 2.4, lerp(Z + 2, Z + 9, u)], fov: 0.92 }) },
+    { from: T.lines, to: T.late, cam: u => ({ eye: [quay - 6.5, 2.3, Z + 12.4 - u], at: [quay + 1.2, 2.2 - u * 0.5, Z + 2.4], fov: 0.8 }) },
+    { from: T.late, to: T.turn, cam: u => ({ eye: [quay - 9.5 + u * 1.2, 2.7 + u * 0.7, Z - 13.2 + u * 1.6], at: [quay + 3, 2.4, lerp(Z + 2, Z + 9, u)], fov: 0.92 }) },
     { from: T.turn, to: T.sea, free: true, cam: u => ({ eye: [X + 6 + u * 2, 6 + u * 4, Z + 16 + u * 6], at: [ship.x, 4, ship.z], fov: 0.74 }) },
     { from: T.sea, to: END, free: true, cam: u => ({ eye: [SEA - 44 - u * 3, 6.5 + u * 3, SEA + 17], at: [SEA + 60, 7, SEA - 6], fov: 0.72 }) },
   ];
@@ -210,9 +210,9 @@ export function sailFilm(d: FilmDeps): Film {
       R.begin({ eye, at: c.at, fov: c.fov || 0.8, near: 0.1, far: sea ? 620 : 330 }, env, t, sea ? [ship.x, 0, ship.z] : [ship.x - 4, 0, ship.z], 44); if (!sea) scene.draw({ night: 0.4, time: t, power: new Set(), open: new Set(), day: 1, hour: 30, eye, far: 230 });
       if (tide !== undefined) { if (sea) for (let j = -16; j <= 16; j++) for (let i = -4; i < 38; i++) R.prop(tide, SEA + i * 16, 0, SEA + j * 16, 0, 1); else for (const q of own) R.prop(tide, q[0], 0, q[1], 0, 1); }
       const id = R.propId.ship; if (id !== undefined && (skip || t > 8.8)) R.prop(id, ship.x, ship.y, ship.z, Math.sin(ship.yaw), Math.cos(ship.yaw)); rails.slice(0, folk.length).forEach((q, i) => { const p = flAt(ship, q), a = ship.yaw + (q[0] > 0 ? Math.PI / 2 : -Math.PI / 2); drawPuppet(R, folk[i], p[0], p[1], p[2], Math.sin(a), Math.cos(a)); });
-      const lamp = flAt(ship, [0, deck + 3.2, -2]); R.light(lamp[0], lamp[1], lamp[2], 12, 1.7, 1.1, 0.5); if (!sea) for (const h of herd) if (t > h.t0) { const x = spotX(h); drawPuppet(R, h.p, x, 0, h.z, 1, 0); }
+      const lamp = flAt(ship, [0, deck + 3.2, -2]); R.light(lamp[0], lamp[1], lamp[2], 12, 1.7, 1.1, 0.5); if (!sea) for (const h of herd) if (t > h.t0) { const x = spotX(h), dz = x < h.to ? (spotZ(h, x + 0.3) - spotZ(h, x)) / 0.3 : 0, n = Math.hypot(1, dz); drawPuppet(R, h.p, x, 0, spotZ(h, x), 1 / n, dz / n); }
       // the lines between ship and quay, until they fall
-      if (t < 9.6) for (const [e, z, off] of [[1, 12, 7.8], [-1, -12, 8.7]]) { const k = clamp((t - off) / 0.7, 0, 1); if (k >= 1) continue; const a = flAt(ship, [-3.2, deck + 0.3, z]), b: V3 = [quay - 0.4, 0.5, Z + z + e * 5]; for (let i = 0; i < 130; i++) { const v = i / 129, y = lerp(a[1], b[1], v) - Math.sin(v * Math.PI) * (0.35 + k * 2.6); if (y > 0.02) R.particle(lerp(a[0], b[0], v), y, lerp(a[2], b[2], v), 0.035, 0.12, 0.10, 0.075, 6, 0, 1, 1, 0.5); } }
+      if (t < 9.6) for (const [e, z, off] of [[1, 12, 7.8], [-1, -12, 8.7]]) { const k = clamp((t - off) / 0.7, 0, 1); if (k >= 1) continue; const a = flAt(ship, [-3.2, deck + 0.3, z]), b: V3 = [quay - 0.4, 0.5, Z + z + e * 2.2]; for (let i = 0; i < 130; i++) { const v = i / 129, y = lerp(a[1], b[1], v) - Math.sin(v * Math.PI) * (0.35 + k * 2.6); if (y > 0.02) R.particle(lerp(a[0], b[0], v), y, lerp(a[2], b[2], v), 0.035, 0.12, 0.10, 0.075, 6, 0, 1, 1, 0.5); } }
       // white water behind the screw and at the bow
       if (t > 8.8) { const k = smooth(8.8, 12, t); for (let i = 0; i < 110; i++) { const v = ((i * 0.618 + Math.sin(i * 78.2) * 0.2 + 1 + t * 0.32) % 1), side = Math.sin(i * 12.9), p = flAt(ship, [side * (0.8 + v * 4), 0.12, -16.5 - v * 26]); R.particle(p[0], p[1], p[2], 0.45 + v * 1.1, 0.6, 0.66, 0.67, 1, i, Math.min(1, v * 8) * (1 - v) * 0.22 * k, 1, i / 110); } for (let i = 0; i < 20; i++) { const v = (i * 0.618 + t * 0.5) % 1, e = i & 1 ? 1 : -1, p = flAt(ship, [e * (0.6 + v * 4.2), 0.15 + 0.3 * (1 - v), 15 - v * 13]); R.particle(p[0], p[1], p[2], 0.22 + v * 0.35, 0.65, 0.7, 0.7, 1, i, (1 - v) * 0.36 * k, 1, i / 20); } }
       if (sea) { const x = SEA + 330, z = SEA - 46; R.prop(isle, x, 0, z, Math.sin(1.2), Math.cos(1.2)); const g = 0.75 + 0.25 * Math.sin(t * 2.1), y = 24; flGlow(R, x - 50, y, z + 8, g, 1.7, [5, 2.9, 1]); flGlow(R, x - 50, y, z + 8, g, 6.5, [0.7, 0.36, 0.1]); }

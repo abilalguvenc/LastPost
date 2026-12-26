@@ -46,5 +46,7 @@ export function createFx(R: Renderer, w: World) {
     for (const f of flashes) { const k = f.t / f.max; R.light(f.x, f.y, f.z, f.r, f.c[0] * k, f.c[1] * k, f.c[2] * k); } const br = R.propId['w_shell_brass'], sh = R.propId['w_shell_shot']; for (const c of cases) { const id = c.shell ? sh : br; if (id !== undefined) R.prop(id, c.x, c.y, c.z, Math.sin(c.a), Math.cos(c.a)); }
   };
   const clear = (): void => { n = 0; flashes.length = tracers.length = cases.length = 0; shake = 0; };
-  return { blood, burstHead, splat, muzzle, tracer, chips, breakWall, dust, boom, casing, flame, wick, gasPuff, breath, smoke, light, shakeAt, step, draw, clear, get shake() { return shake; }, set shake(v: number) { shake = v; }, get count() { return n; } };
+  // cold vapour that is blown out to one side and sinks a little. k = how much light falls on it, less at night
+  const steam = (x: number, y: number, z: number, dx: number, dz: number, size: number, k = 1): void => { if (rnd() > share()) return; const v = r1(1.4, 3.2); add(1, x + dx * r1(0, 0.5), y + r1(-0.1, 0.1), z + dz * r1(0, 0.5), dx * v + r1(-0.35, 0.35), r1(-0.45, 0.3), dz * v + r1(-0.35, 0.35), r1(1.3, 2.7), size * r1(0.7, 1.2), 0.9, 0.6 * k, 0.64 * k, 0.65 * k, 0.12 + 0.2 * k, 0.05); };
+  return { blood, burstHead, splat, muzzle, tracer, chips, breakWall, dust, boom, casing, flame, wick, gasPuff, breath, smoke, steam, light, shakeAt, step, draw, clear, get shake() { return shake; }, set shake(v: number) { shake = v; }, get count() { return n; } };
 }

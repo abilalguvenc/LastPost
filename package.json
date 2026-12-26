@@ -1,6 +1,6 @@
 {
   "name": "last-post",
-  "version": "0.8.5",
+  "version": "0.9.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "author": "bilalguvenc (https://github.com/abilalguvenc)",
@@ -13,7 +13,7 @@
     "build": "node game/build.mjs",
     "build:test": "node game/build.mjs --test",
     "commit": "node game/tools/commit.mjs",
-    "test": "node game/tools/test-economy.mjs && node game/tools/test-story.mjs 25 && node game/tools/lab/story-two.mjs && node game/tools/lab/story-four.mjs && node game/tools/lab/cheats.mjs && node game/tools/lab/two-players.mjs && node game/tools/lab/four-players.mjs && node game/tools/lab/handover.mjs && node game/tools/lab/sunrise-click.mjs && node game/tools/lab/tower-falls.mjs && node game/tools/lab/stranger.mjs && node game/tools/lab/orders.mjs && node game/tools/lab/bomb-wrecker.mjs && node game/tools/lab/feedback.mjs",
+    "test": "node game/tools/test-economy.mjs && node game/tools/test-story.mjs 25 && node game/tools/test-quests.mjs && node game/tools/test-raiders.mjs && node game/tools/test-road.mjs && node game/tools/test-roofs.mjs && node game/tools/test-morning.mjs && node game/tools/test-clips.mjs && node game/tools/test-pieces.mjs && node game/tools/lab/story-two.mjs && node game/tools/lab/story-four.mjs && node game/tools/lab/cheats.mjs && node game/tools/lab/two-players.mjs && node game/tools/lab/four-players.mjs && node game/tools/lab/handover.mjs && node game/tools/lab/sunrise-click.mjs && node game/tools/lab/tower-falls.mjs && node game/tools/lab/stranger.mjs && node game/tools/lab/orders.mjs && node game/tools/lab/ping-two.mjs && node game/tools/lab/crouch.mjs && node game/tools/lab/kinds.mjs && node game/tools/lab/bomb-wrecker.mjs && node game/tools/test-lines.mjs && node game/tools/lab/callouts.mjs && node game/tools/lab/feedback.mjs && node game/tools/lab/quit.mjs",
     "preversion": "node game/tools/version.mjs check && npm test",
     "version": "node game/tools/version.mjs stamp && node game/build.mjs && git add CHANGELOG.md"
   }

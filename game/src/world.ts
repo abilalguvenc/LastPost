@@ -8,17 +8,29 @@ import type { Solids, SolidShape, SolidThing } from './solid.ts';
 import type { PropModel } from './render.ts';
 
 export const SIZE = 256, MID = 128, ZONE = 26, FAR_DIST = 1 << 28;
-export interface TownItem { m: string; x: number; z: number; yaw: number; s: number; h: number }
+export interface TownItem { m: string; x: number; z: number; yaw: number; s: number; h: number; y?: number }   // y = how high it hangs, only for what is drawn and not touched
 export interface RayHit { t: number; x: number; y: number; z: number; nx: number; ny: number; nz: number; kind: 'none' | 'ground' | 'town' | 'struct'; id: number }
 export type SizeInfo = (name: string) => { size: V3; solid: [number, number] | null } | null;
 // what the pictures are made of (scene.ts knows), so that people and bullets meet the same things. pieces: every model a structure is drawn with
 export interface Looks { model: (name: string) => PropModel | null; decor: () => [string, number, number, number][]; pieces: (s: Struct, open: boolean, tell: (m: PropModel, x: number, z: number, yaw: number, s: number) => void) => void }
 export type World = ReturnType<typeof createWorld>;
-const THIN = new Set(['tree_a', 'tree_b', 'tree_c', 'pine', 'power_pole', 'street_lamp', 'fence_iron', 'sign_road', 'sign_town', 'bicycle', 'gate_post']);   // bullets pass
+const THIN = new Set(['tree_a', 'tree_b', 'tree_c', 'pine', 'power_pole', 'street_lamp', 'fence_iron', 'sign_road', 'sign_town', 'bicycle', 'gate_post', 'cape_fence', 'flood_mast', 'cape_pipes']);   // bullets pass
 export const footprint = (kind: StructKind, rot: number): [number, number] => { const d = STRUCTS[kind]; return rot & 1 ? [d.d, d.w] : [d.w, d.d]; };
 export const wallLike = (k: StructKind): boolean => k === 'wall' || k === 'steel' || k === 'gate';
 // one can stand on whole cells of this: barricades, roofs, the tower. On everything else only where it really is
 const cellFloor = (k: StructKind): boolean => { const d = STRUCTS[k]; return k === 'wall' || k === 'steel' || (d.solid && d.h > 1.75 && d.h < 5 && d.w * d.d > 1); };
+// The roofs of the posts as they are drawn, in metres from the middle of the post, so that nobody floats, sinks or walks on air up there. tools/test-roofs.mjs compares every number with the triangles of the models
+// y: how high one stands. up: there is a way up. on: what one can stand on (x0, z0, x1, z1, how high), whatever is more than a step above y is in the way. spots: where our people stand, clear of the edge and of what lies there
+// hurt: how it looks with less than half of its strength. sunk: beyond this x and z the roof hangs down, so much per square metre
+export interface HqRoof { y: number; up: boolean; on: number[][]; spots: [number, number][]; hurt?: { on: number[][]; sunk?: number[] } }
+const wdSofa = [[-2.78, -1.93, -0.83, -1.07, 4.15], [-3.72, -1.57, -3.28, -1.13, 4.3], [-3.45, -2.75, -1.65, -2.35, 7.2], [-0.7, -1.5, 0.05, -0.65, 4.3], [-1.15, -0.72, -0.75, -0.28, 4.1], [-1.08, -2.73, -0.32, -2.08, 3.77], [0.18, -2.58, 0.52, -2.18, 7.7]], wdPort = [[-3.95, -2.95, 3.95, 2.93, 2.68], [-3.7, -2.7, 3.7, 2.72, 2.55], [-3.65, -2.7, 2.07, -0.15, 3.98], [2.4, -2.35, 3.3, -1.45, 3.28]];
+export const HQ_ROOFS: Record<string, HqRoof> = {
+  hq: { y: 3.6, up: true, on: [[-3.97, -2.95, 0.72, 0.65, 3.6], [0.57, -2.66, 3.97, 3.04, 3.6], ...wdSofa, [-0.42, -0.42, 0.68, 0.42, 4.7], [-3.65, 0.16, -0.72, 0.5, 3.86]], spots: [[1.1, 2.55], [2.3, 2.55], [3.5, 2.55], [3.55, 1.2], [3.55, 0], [3.55, -1.2], [3.4, -2.25], [2.2, -2.25], [1.2, -1], [-3.5, -0.5], [-2.4, -0.4], [1.05, 1.3], [1.05, 0.15]], hurt: { on: [[-3.97, -2.95, 0.72, 0.65, 3.6], [0.72, -2.66, 3.97, 1.8, 3.6], [0.95, 1.8, 3.6, 2.75, 3.6], ...wdSofa, [-0.85, -0.3, 0.35, 0.55, 4.7], [-2.7, 0.16, -0.85, 0.5, 3.86]], sunk: [-2, 1.85, 0.31] } },
+  bunker: { y: 2.72, up: true, on: [[-3.82, -2.88, 3.8, 2.64, 2.72], [-3.65, -2.75, -2.05, -2.35, 3.08], [2.05, -2.75, 3.65, -2.35, 3.08], [-3.65, 2.15, -2.05, 2.55, 3.08], [2.05, 2.15, 3.65, 2.55, 3.08], [-3.1, -1.45, -2.6, -0.95, 3.01], [-3.1, 0.05, -2.6, 0.75, 2.99], [2.4, -1.25, 3.1, -0.55, 2.84]], spots: [[-3.1, 1.8], [-1.9, 1.8], [-0.65, 2.1], [0.65, 2.1], [1.9, 1.8], [3.1, 1.8], [3.3, 0.4], [3.3, -2], [2.1, -2], [0.9, -2.4], [-0.3, -2.4], [-1.6, -2.3], [-2.9, -2]], hurt: { on: [[-3.82, -2.88, 3.8, 2.64, 2.72], [-3.65, -2.75, -2.05, -2.35, 3.08], [-3.65, 2.12, -2.05, 2.55, 3.08], [-3.1, -1.4, -2.6, -0.95, 3.01], [-3.1, 0.05, -2.6, 0.75, 2.99], [2.4, -1.25, 3.1, -0.55, 2.84]], sunk: [1.7, 0.5, 0.135] } },
+  harbour: { y: 2.55, up: true, on: wdPort, spots: [[-3.3, 2.3], [-2, 2.3], [-0.7, 2.3], [0.7, 2.3], [2, 2.3], [3.3, 2.3], [3.3, 1], [3.3, -0.3], [-3.3, 1], [-2, 0.9], [-0.7, 0.9], [0.7, 0.9], [2, 0.9]] },
+  convoy: { y: 3, up: false, on: [[-3.55, -0.05, -1.88, 2.5, 3], [1.93, -0.05, 3.55, 2.5, 3]], spots: [], hurt: { on: [[-3.3, -0.05, -1.72, 2.5, 3], [1.93, -0.05, 3.55, 2.5, 3]] } },
+  control_room: { y: 3, up: true, on: [[-3.95, -2.95, 3.95, 2.95, 3], [3.15, 2.2, 3.95, 2.95, 4.7]], hurt: { on: [[-3.95, -2.95, 3.95, 2.95, 3], [3.2, 2.2, 3.7, 2.7, 3.35]] }, spots: [[-3.3, 1.75], [-2, 2.3], [-0.7, 2.3], [0.7, 2.3], [2, 2.3], [2.8, 1.4], [3.3, 0.3], [3.3, -0.8], [3.3, -2.3], [1.2, -2.3], [-1.2, -2.3], [-3.3, -2.3], [-3.3, 0]] },
+};
 
 export function createWorld(seed: number, info: SizeInfo, place: PlaceDef | null = null) {   // place = somewhere else than the town, see places.ts
   const N = SIZE * SIZE, town = new Uint8Array(N), top = new Float32Array(N), cell = new Int16Array(N).fill(-1), over = new Int16Array(N).fill(-1), ring = new Uint8Array(N), items: TownItem[] = [], ground = new Uint8Array(N * 4), rnd = makeRng(seed ^ 0x51ed);
@@ -46,7 +58,7 @@ export function createWorld(seed: number, info: SizeInfo, place: PlaceDef | null
   // the nine places people are sent to stand first, so every town has them in the same spot. sites = where they ended up
   const front = new Uint8Array(N);   // the ground before their doors and gates, nothing may stand there
   const sites = {} as Record<PlaceId, { x: number; z: number; yaw: number; model: string }>;
-  const flat = (m: string, x: number, z: number, yaw: number, s = 1): void => { if (info(m)) items.push({ m, x, z, yaw, s, h: 0.02 }); };
+  const flat = (m: string, x: number, z: number, yaw: number, s = 1, y = 0): void => { if (info(m)) items.push({ m, x, z, yaw, s, h: 0.02, y }); };
   const blocks: [number, number, number, number, number][] = [];   // ground nobody gets onto although nothing stands there, like water
   if (place) {
     const each = (x0: number, z0: number, x1: number, z1: number, f: (c: number) => void): void => { for (let j = Math.max(0, Math.round(z0)); j < Math.min(SIZE, Math.round(z1)); j++) for (let i = Math.max(0, Math.round(x0)); i < Math.min(SIZE, Math.round(x1)); i++) f(j * SIZE + i); };
@@ -83,8 +95,10 @@ export function createWorld(seed: number, info: SizeInfo, place: PlaceDef | null
 
   // ---------- things you build ----------
   const wipe = (): void => { cell.fill(-1); over.fill(-1); ring.fill(0); list.length = 0; slotOf.clear(); };
-  const stamp = (s: Struct): void => { const d = STRUCTS[s.kind], [w, h] = footprint(s.kind, s.rot), k = list.length; list.push(s); slotOf.set(s.id, k); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = at(s.x + i, s.y + j); if (d.solid && !(s.kind === 'hq' && !s.rot && i < 4 && j > 3)) { cell[c] = k; top[c] = d.h; ring[c] = wallLike(s.kind) ? 1 : 0; } else over[c] = k; } };
-  const sync = (all: Struct[]): void => { structs = all; wipe(); for (const s of all) if (s.hp > 0) stamp(s); shadeGround(); version.n++; };
+  const roof: HqRoof = HQ_ROOFS[(place ? place.hq : 'hq') || ''] || { y: STRUCTS.hq.h, up: false, on: [[-4, -3, 4, 3, STRUCTS.hq.h]], spots: [] }, roofNow = (s: Struct): { on: number[][]; sunk?: number[] } => (s.hp < STRUCTS.hq.hp / 2 && roof.hurt) || roof;
+  const tall = (k: StructKind): number => k === 'hq' ? roof.y : STRUCTS[k].h;   // where one stands on it
+  const stamp = (s: Struct): void => { const d = STRUCTS[s.kind], [w, h] = footprint(s.kind, s.rot), k = list.length; list.push(s); slotOf.set(s.id, k); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = at(s.x + i, s.y + j); if (d.solid && !(s.kind === 'hq' && !s.rot && i < 4 && j > 3)) { cell[c] = k; top[c] = tall(s.kind); ring[c] = wallLike(s.kind) ? 1 : 0; } else over[c] = k; } };
+  let off: string[] = []; const sync = (all: Struct[], gone: string[] = []): void => { off = gone; structs = all; wipe(); for (const s of all) if (s.hp > 0) stamp(s); shadeGround(); version.n++; };
   const version = { n: 0 };
   const canPlace = (kind: StructKind, x: number, z: number, rot: number): string | null => {
     const [w, h] = footprint(kind, rot); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = x + i, b = z + j; if (Math.abs(a + 0.5 - MID) > ZONE || Math.abs(b + 0.5 - MID) > ZONE) return place ? 'Too far out.' : 'Too far from the post.'; const c = at(a, b); if (place && place.only && !place.only.includes(kind)) return 'There is no time to build that here.'; if (town[c]) return 'Something is in the way.'; if (cell[c] >= 0 || over[c] >= 0) { const q = cell[c] >= 0 ? list[cell[c]] : null; if (kind === 'steel' && q && q.kind === 'wall') continue;   /* steel takes the place of a barricade */ return 'There is already something here.'; } } return null;
@@ -124,7 +138,7 @@ export function createWorld(seed: number, info: SizeInfo, place: PlaceDef | null
   };
   // short ways for our own people: around everything solid (they may use gates)
   const path = (x0: number, z0: number, x1: number, z1: number): [number, number][] | null => {
-    const R = 44, ox = MID - R, W2 = R * 2, inb = (x: number, z: number): boolean => x >= ox && z >= ox && x < ox + W2 && z < ox + W2; const a = [x0 | 0, z0 | 0], b = [x1 | 0, z1 | 0]; if (!inb(a[0], a[1]) || !inb(b[0], b[1])) return null; const from = new Int32Array(W2 * W2).fill(-2), id = (x: number, z: number): number => (z - ox) * W2 + x - ox, q = [id(b[0], b[1])]; from[q[0]] = -1;
+    const R = place && !place.hq ? 64 : 44, ox = MID - R, W2 = R * 2, inb = (x: number, z: number): boolean => x >= ox && z >= ox && x < ox + W2 && z < ox + W2; const a = [x0 | 0, z0 | 0], b = [x1 | 0, z1 | 0]; if (!inb(a[0], a[1]) || !inb(b[0], b[1])) return null; const from = new Int32Array(W2 * W2).fill(-2), id = (x: number, z: number): number => (z - ox) * W2 + x - ox, q = [id(b[0], b[1])]; from[q[0]] = -1;
     for (let h = 0; h < q.length; h++) { const c = q[h], x = c % W2 + ox, z = ((c / W2) | 0) + ox; if (x === a[0] && z === a[1]) { const out: [number, number][] = []; let k = c; while (from[k] >= 0) { k = from[k]; out.push([k % W2 + ox + 0.5, ((k / W2) | 0) + ox + 0.5]); } return out; } for (let k = 0; k < 8; k++) { const nx = x + OX[k], nz = z + OZ[k]; if (!inb(nx, nz)) continue; const n = id(nx, nz); if (from[n] !== -2) continue; const free = (u: number, v: number): boolean => { const m = v * SIZE + u, s = solidStruct(m); return !town[m] && (!s || s.kind === 'gate') || (u === a[0] && v === a[1]); }; if (!free(nx, nz) || (k > 3 && (!free(nx, z) || !free(x, nz)))) continue; from[n] = c; q.push(n); } } return null;
   };
   // the way a team takes from the post to a place, along the streets where it can. Points two metres apart, the first one at the gate
@@ -164,24 +178,31 @@ export function createWorld(seed: number, info: SizeInfo, place: PlaceDef | null
   const boxOf = (w: number, d: number, y0: number, y1: number): SolidShape => { const k = [w, d, y0, y1].join(); let b = boxes.get(k); if (!b) boxes.set(k, b = cutShape(soBox(-w / 2, w / 2, y0, y1, -d / 2, d / 2))); return b; }, wallAtCell = (x: number, z: number): boolean => ring[at(x, z)] === 1;
   // puts on what a structure looks like right now. A test without pictures gets plain boxes, one for every cell
   const dress = (s: Struct, open: boolean, key: number): void => {
-    const F = fine!, d = STRUCTS[s.kind], old = worn.get(s.id), wall = s.kind === 'wall' || s.kind === 'steel', got: Piece[] = [], near = wall ? (wallAtCell(s.x + 1, s.y) ? 1 : 0) | (wallAtCell(s.x - 1, s.y) ? 2 : 0) | (wallAtCell(s.x, s.y + 1) ? 4 : 0) | (wallAtCell(s.x, s.y - 1) ? 8 : 0) : 0; if (looks) looks.pieces(s, open, (m, x, z, yaw, k) => got.push([m, x, z, yaw, k]));
+    const F = fine!, old = worn.get(s.id), wall = s.kind === 'wall' || s.kind === 'steel', got: Piece[] = [], near = wall ? (wallAtCell(s.x + 1, s.y) ? 1 : 0) | (wallAtCell(s.x - 1, s.y) ? 2 : 0) | (wallAtCell(s.x, s.y + 1) ? 4 : 0) | (wallAtCell(s.x, s.y - 1) ? 8 : 0) : 0; if (looks) looks.pieces(s, open, (m, x, z, yaw, k) => got.push([m, x, z, yaw, k]));
     if (old && old.near === near && old.got.length === got.length && got.every((p, i) => { const q = old.got[i]; return p[0] === q[0] && Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 0.12 && Math.abs(p[3] - q[3]) < 0.1; })) { old.key = key; return; }
-    if (old) for (const q of old.things) F.drop(q); const things: SolidThing[] = [], o = { id: s.id, top: d.h, fix: cellFloor(s.kind), low: wallLike(s.kind) }; worn.set(s.id, { s, key, got, near, things });
-    if (!got.length) { const [w, h] = footprint(s.kind, s.rot), low = s.kind === 'tower' ? 3.1 : 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = at(s.x + i, s.y + j); if (cell[c] < 0 || list[cell[c]] !== s) continue; if (s.kind !== 'gate') things.push(F.add(boxOf(1, 1, 0, d.h), s.x + i + 0.5, s.y + j + 0.5, 0, 1, { ...o, shot: !low })); if (low || s.kind === 'gate') things.push(F.add(boxOf(1, 1, low, low ? 4.2 : d.h), s.x + i + 0.5, s.y + j + 0.5, 0, 1, { ...o, walk: false })); } return; }
+    if (old) for (const q of old.things) F.drop(q); const things: SolidThing[] = [], o = { id: s.id, top: tall(s.kind) - (s.kind === 'hq' ? 0.2 : 0), fix: cellFloor(s.kind), low: wallLike(s.kind) }; worn.set(s.id, { s, key, got, near, things });
+    if (s.kind === 'hq') { const [w, h] = footprint('hq', s.rot); for (const [a, b, c, d, y] of roofNow(s).on) if (y > roof.y + STEP_UP) things.push(F.add(boxOf(c - a, d - b, 0, y), s.x + (w + a + c) / 2, s.y + (h + b + d) / 2, 0, 1, { ...o, top: y, shot: false })); }   // what stands on the roof is in the way up there
+    if (!got.length) { const [w, h] = footprint(s.kind, s.rot), low = s.kind === 'tower' ? 3.1 : 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = at(s.x + i, s.y + j); if (cell[c] < 0 || list[cell[c]] !== s) continue; if (s.kind !== 'gate') things.push(F.add(boxOf(1, 1, 0, tall(s.kind)), s.x + i + 0.5, s.y + j + 0.5, 0, 1, { ...o, shot: !low })); if (low || s.kind === 'gate') things.push(F.add(boxOf(1, 1, low, low ? 4.2 : tall(s.kind)), s.x + i + 0.5, s.y + j + 0.5, 0, 1, { ...o, walk: false })); } return; }
     got.forEach(([m, x, z, yaw, k], i) => things.push(F.add(soShape(m), x, z, yaw, k, { ...o, walk: !o.low && !i })));   // only the first piece stands on the ground, heads turn
     if (s.kind === 'gate') looks!.pieces(s, true, (m, x, z, yaw, k) => { things.push(F.add(soShape(m), x, z, yaw, k, { ...o, shot: false })); });   // it opens for our people
     else if (wall && got.length === 1) things.push(F.add(soWall(got[0][0]), got[0][1], got[0][2], got[0][3], 1, { ...o, shot: false })); else if (wall) { [0, Math.PI, -Math.PI / 2, Math.PI / 2].forEach((yaw, i) => { if (near >> i & 1) things.push(F.add(soArm(), s.x + 0.5, s.y + 0.5, yaw, 1, { ...o, shot: false })); }); for (const [m, x, z, yaw, k] of got) if (m.size[0] > 0.9) things.push(F.add(soWall(m), x, z, yaw, k, { ...o, shot: false })); }   // a corner that is nearly broken shows two crossed pieces
   };
+  const things = new Map<TownItem, SolidThing>(), taken = new Set<TownItem>();   // what stands in the town, and what of it was blown up
   // keeps it true: called with every step of the night. gates = the open ones
   const fit = (gates?: Set<number>): Solids => {
-    if (!fine) { const F = fine = createSolids({ town, cell, ring }); for (const i of items) { if (i.h < 0.1) continue; const m = looks && looks.model(i.m), f = m ? null : info(i.m); if (m) F.add(soShape(m), i.x, i.z, i.yaw, i.s, { top: i.h }); else if (f && f.solid) F.add(boxOf(f.solid[0], f.solid[1], 0, f.size[1]), i.x, i.z, i.yaw, i.s, { top: i.h }); } for (const [x0, z0, x1, z1, how] of blocks) F.add(boxOf(x1 - x0, z1 - z0, 0, how === 2 ? 0.9 : 4), (x0 + x1) / 2, (z0 + z1) / 2, 0, 1, { top: how === 2 ? 0.9 : 4, walk: true, shot: how !== 2 }); }
+    if (!fine) { const F = fine = createSolids({ town, cell, ring }); for (const i of items) { if (i.h < 0.1) continue; const m = looks && looks.model(i.m), f = m ? null : info(i.m); if (m) things.set(i, F.add(soShape(m), i.x, i.z, i.yaw, i.s, { top: i.h })); else if (f && f.solid) things.set(i, F.add(boxOf(f.solid[0], f.solid[1], 0, f.size[1]), i.x, i.z, i.yaw, i.s, { top: i.h })); } for (const [x0, z0, x1, z1, how] of blocks) F.add(boxOf(x1 - x0, z1 - z0, 0, how === 2 ? 0.9 : 4), (x0 + x1) / 2, (z0 + z1) / 2, 0, 1, { top: how === 2 ? 0.9 : 4, walk: true, shot: how !== 2 }); }
     const all = fitted !== version.n; beat++; if (all) { fitted = version.n; for (const [id, q] of worn) if (byId(id) !== q.s || q.s.hp <= 0) { for (const p of q.things) fine.drop(p); worn.delete(id); }
       for (const q of decorOn) fine.drop(q); decorOn.length = 0; if (looks) for (const [n, x, z, yaw] of looks.decor()) { const m = looks.model(n); if (m && m.size[1] > 0.35) decorOn.push(fine.add(soShape(m), x, z, yaw, 1, { top: m.size[1] })); } }   // crates, table, fire: they make room for buildings, so they are asked again every time
     for (const s of list) { if (!s || s.hp <= 0 || !STRUCTS[s.kind].solid) continue; const open = !!gates && gates.has(s.id), key = Math.floor(s.hp / STRUCTS[s.kind].hp * 50) * 2 + (open ? 1 : 0), q = worn.get(s.id); if (all || !q || q.key !== key || (beat % 6 === 0 && q.got.length > 1 && !ring[at(s.x, s.y)])) dress(s, open, key); } return fine;
   };
   // how high one stands on this cell, 0 = its floor is the ground. And the highest floor at a point that is not above y
   const stand = (c: number): number => { const s = cell[c] >= 0 ? list[cell[c]] : null; return s && cellFloor(s.kind) ? top[c] : 0; };
-  const floorOf = (x: number, z: number, y: number): number => { const a = stand(at(x, z)), b = (fine || fit()).under(x, z, y - STEP_UP); return a <= y && a > b ? a : b; };
+  // the same at one point: the post has a floor only where its roof really is
+  const standAt = (x: number, z: number): number => {
+    const c = at(x, z), s = cell[c] >= 0 ? list[cell[c]] : null; if (!s || s.kind !== 'hq') return s ? stand(c) : 0; const [fw, fd] = footprint('hq', s.rot), a = x - s.x - fw / 2, b = z - s.y - fd / 2, q = roofNow(s); let h = 0;
+    for (const r of q.on) if (a >= r[0] && b >= r[1] && a <= r[2] && b <= r[3]) h = r[4]; return h && q.sunk ? h - Math.max(0, a - q.sunk[0]) * Math.max(0, b - q.sunk[1]) * q.sunk[2] : h;   // the later one lies on top
+  };
+  const floorOf = (x: number, z: number, y: number): number => { const a = standAt(x, z), b = (fine || fit()).under(x, z, y - STEP_UP); return a <= y && a > b ? a : b; };
 
   // ---------- straight lines ----------
   const hit: RayHit = { t: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, kind: 'none', id: -1 };
@@ -197,7 +218,11 @@ export function createWorld(seed: number, info: SizeInfo, place: PlaceDef | null
   const topAt = (x: number, z: number): number => { const c = at(x, z); return town[c] || cell[c] >= 0 ? top[c] : 0; };
   // something big that comes and stays, like a helicopter. This draws nothing
   const park = (x: number, z: number, yaw: number, wide: number, deep: number, high: number): void => { for (const c of cells(x, z, wide, deep, yaw)) { town[c] = 1; top[c] = high; } fit(); fine!.add(boxOf(wide, deep, 0, high), x, z, yaw, 1, { top: high }); version.n++; };
-  return { park, place, seed, sites, street, room, town, top, cell, over, items, ground, sync, stamp, lift, canPlace, structAt, solidStruct, flatStruct, byId, middle, at, startFlow, flowWork, flowNow, flowDist, flowNext, throng, flowDir, path, openings, ray, sees, clear, blocked, topAt, ring, wear, fit, stand, floorOf, get fine() { return fine; }, version, shadeGround, get list() { return list; }, get structs() { return structs; }, isBusy: () => busy, inZone, nearRoad };
+  // A charge went off: the thing is gone for walking, shooting and finding ways. Its neighbours stay closed where they touch it. Every computer does it for itself, null = there is none of these
+  const takeOut = (m: string): TownItem | null => {
+    const i = items.find(q => q.m === m && !taken.has(q)); if (!i) return null; taken.add(i); fit(); const q = things.get(i), f = info(m); if (q) fine!.drop(q); if (f && f.solid) { const keep = new Set<number>(); for (const o of items) { const g = info(o.m); if (o !== i && !taken.has(o) && g && g.solid && Math.hypot(o.x - i.x, o.z - i.z) < 14) for (const c of cells(o.x, o.z, g.solid[0] * o.s, g.solid[1] * o.s, o.yaw)) keep.add(c); } for (const c of cells(i.x, i.z, f.solid[0] * i.s, f.solid[1] * i.s, i.yaw)) if (!keep.has(c) && town[c]) { town[c] = 0; top[c] = 0; } } version.n++; return i;
+  };
+  return { tall, roof, standAt, park, takeOut, place, seed, sites, street, room, town, top, cell, over, items, ground, sync, off: (): string[] => off, stamp, lift, canPlace, structAt, solidStruct, flatStruct, byId, middle, at, startFlow, flowWork, flowNow, flowDist, flowNext, throng, flowDir, path, openings, ray, sees, clear, blocked, topAt, ring, wear, fit, stand, floorOf, get fine() { return fine; }, version, shadeGround, get list() { return list; }, get structs() { return structs; }, isBusy: () => busy, inZone, nearRoad };
 }
 
 // what is already standing on the first morning: the post, a ring with holes, a garden, a lamp

@@ -7,6 +7,9 @@
 /feedback.local.json
 /LastPost-trailer.mp4
 
+# Notes for Claude that only make sense on this computer
+/CLAUDE.local.md
+
 # 220 MB of original recordings, only needed to make the sounds again. game/audio/CREDITS.md says where each one comes from
 /game/audio/raw/
 

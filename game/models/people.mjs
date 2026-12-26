@@ -1,6 +1,6 @@
 // Our people: four without a trade, six with one, a helicopter crew of three and three raiders (models/raiders.mjs), all on one rig, with a rifle, a hammer, a spade and a sack on bones of their own.
 //   node models/people.mjs [folder]      makes people.json. ONLY=person_a,role_medic makes only those
-//   node models/raiders.mjs [folder]     makes raiders.json from the same program
+//   node models/raiders.mjs [folder]     makes raiders.json from the same program, node models/suits.mjs makes suits.json
 // The bodies are carved from lofts (rings of points joined to big clean planes) instead of soft shapes,
 // so that a collar, a cuff or an eyelid has a real edge. Everything else is the kit: bones, clips, baked shading, saving.
 import * as K from '../tools/kit.mjs';
@@ -719,6 +719,24 @@ PEOPLE.raider_c = () => {
   return { B, height: 1.86, looks: looksFrom(6, 2, { ...RAID, top: ['#33302B', '#2C3338', '#3A3A2E'], legs: ['#2B2D2E', '#322D27'], extra: ['#564B3A', '#46504C'], extra2: ['#40362C', '#383129', '#3D3A31'], bone: ['#8F8A74', '#7E8480'], strap: ['#2A211B', '#26231F'], shoes: '#1E1A17', under: '#5A5344' }) };
 };
 
+// ---------- the suit of the last flight (models/suits.mjs): white cloth, a round helmet with a dark pane, a box with air on the back ----------
+PEOPLE.suit_a = () => {
+  const B = sculpture(), T = { keys: MAN.map(q => [q[0], q[1] * 1.12, q[2] * 1.18, q[3] || 0, q[4] || 0]) }; trousers(B, { k: 1.20, end: .640, hip: .385, seat: .262 }); boots(B, { k: 1.16, top: .575, band: 'extra' });
+  B.both(() => { const n = rot(rig.bindRot('legL'), [0, 0, 1]); B.brick(legPt(.400, 0, .076), [.112, .150, .040], frameOf(n), { mat: 'strap', w: 'shinL', noBack: true, far: 1, bevel: .010 }); limb(B, 'leg', [[.205, .170, .190, -.004, .006], [.207, .206, .224, -.004, .006], [.245, .194, .212, 0, .006], [.247, .150, .170, 0, .006]], { mat: 'extra', far: 2, cut: .25 }); limb(B, 'arm', [[.148, .130, .150], [.150, .166, .182], [.188, .154, .172], [.190, .116, .134]], { mat: 'extra', far: 2, cut: .25 }); });
+  wrap(B, T, [[.945, .010], [1.00, .024], [1.055, .034], [1.13, .032], [1.21, .028], [1.30, .024], [1.36, .022], [1.41, .020], [1.45, .014], [1.485, -.006]], { mat: 'top' }); belt(B, T, 1.012, .044, .034, { mat: 'strap' });
+  // the box in front with its lamps and two hoses, the box with air behind
+  { const z = trunkPt(T, 1.27, 0, .026)[2]; B.brick([0, 1.270, z + .026], [.205, .125, .070], I3, { mat: 'metal', w: 'chest', far: 2, bevel: .012, noBack: true }); for (const [x, y, w, h, m] of [[-.055, 1.295, .060, .030, 'dark'], [.030, 1.295, .026, .026, 'extra'], [.068, 1.295, .026, .026, 'bone'], [.012, 1.245, .120, .022, 'dark']]) B.brick([x, y, z + .062], [w, h, .012], I3, { mat: m, w: 'chest', far: 0, noBack: true, plain: true, bevel: .003 }); }
+  B.both(() => B.strap([[1.225, .55, .058], [1.150, 1.25, .064], [1.180, 2.3, .058], [1.270, 3.0, .040]].map(([y, u, o]) => onTrunk(T, y, u, o)), .030, .020, { mat: 'strap', w: wTrunk, far: 0 }));
+  { const m = frameOf([0, .02, -1]), z = trunkPt(T, 1.25, 6, .02)[2] - .075, c = { w: 'chest' }; B.brick([0, 1.265, z], [.345, .460, .165], m, { ...c, mat: 'top', bevel: .030, tone: .94 }); B.brick([0, 1.390, z - .080], [.230, .070, .020], m, { ...c, mat: 'extra', bevel: .006, noBack: true, plain: true, far: 2 }); B.brick([0, 1.200, z - .082], [.250, .200, .024], m, { ...c, mat: 'metal', bevel: .010, noBack: true, far: 1, tone: .9 }); for (const s of [1, -1]) B.brick([s * .120, 1.520, z], [.050, .070, .050], m, { ...c, mat: 'dark', bevel: .010, far: 0 }); }
+  sleeves(B, { k: 1.20, end: .505, cuffW: .122, inn: .010, cuffMat: 'strap' }); hands(B, { k: 1.16 });
+  // the ring at the neck, the helmet, the pane in its frame and one light stripe on it
+  B.loft([[1.452, .150], [1.462, .172], [1.500, .168], [1.512, .140]].map(([y, r]) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU; return [Math.sin(a) * r, y, Math.cos(a) * r - .010]; })), { mat: 'metal', w: 'chest', far: 2 });
+  const S = [[-3.4, 10.4, 11.8, 12.0], [-1.2, 12.6, 14.4, 14.0], [5, 15.0, 17.2, 16.2], [12, 15.8, 18.2, 16.8], [19, 14.6, 16.6, 15.6], [24.6, 10.8, 12.0, 11.6], [28.2, 5.4, 6.0, 5.8]]; B.loft(S.map(([y, w, f, b]) => oval(14, y, w, f, b)), { mat: 'top', ...HD, cap1: true, crease: .9 });
+  const V = [-1.30, -1.18, -.78, -.39, 0, .39, .78, 1.18, 1.30], on = (a, y, o) => { const [, w, f] = at1(S, y), q = v => Math.sign(v) * Math.abs(v) ** .9; return headPt([q(Math.sin(a)) * (w + o), y, q(Math.cos(a)) * (f + o)]); }; B.loft([[2.4, -.5], [3.4, .8], [9.0, 1.1], [15.0, 1.1], [20.0, .8], [21.2, -.5]].map(([y, o]) => V.map((a, k) => on(a, y, k % 8 ? o : -.5))), { mat: (i, k) => i % 4 && k % 7 ? 'spare' : 'extra', ...HD, open: true, out: [0, 0, 1], tone: 1.1 });
+  B.put([on(.30, 17.6, 1.3), on(.58, 17.6, 1.3), on(.74, 11.4, 1.5), on(.60, 11.4, 1.5)], [[0, 1, 2, 3]], { mat: 'bone', ...HD, far: 0, out: [0, 0, 1] });
+  return { B, bare: true, height: 1.90, looks: looksFrom(8, 0, { top: ['#D9D2C0', '#CEC7B4'], extra: ['#A8502C', '#3F5C78', '#6B7340', '#B9812F'], legs: ['#CFC8B6', '#C4BDAA'], skin: '#4A4E50', shoes: '#4E5557', strap: '#7D7F78', dark: '#262829', bone: '#EFE6CF' }).map(l => ({ ...l, skin: '#565B5C', spare: '#7A4A20', metal: '#8B9190' })) };
+};
+
 // ---------- from pieces to the finished mesh, for four distances ----------
 const s8 = v => clamp(Math.round(v * 127), -127, 127), q3 = v => Math.round(v * 2000) / 2000;
 const pack = list => { const map = new Map(), order = [], idx = []; for (const v of list) { const k = v.join(','); if (!map.has(k)) { map.set(k, order.length); order.push(v); } idx.push(map.get(k)); } const buf = new ArrayBuffer(order.length * 20), dv = new DataView(buf); order.forEach((v, i) => { const o = i * 20; for (let k = 0; k < 3; k++) dv.setFloat32(o + k * 4, v[k], true); for (let k = 0; k < 4; k++) dv.setInt8(o + 12 + k, v[3 + k]); for (let k = 0; k < 4; k++) dv.setUint8(o + 16 + k, v[7 + k]); }); return { v: new Uint8Array(buf), i: new Uint16Array(idx), tris: idx.length / 3 }; };
@@ -752,11 +770,11 @@ function thin(q, share) {
   const wd = (a, b) => { const x = full(q.W[near(a)]), y = full(q.W[near(b)]); let s = 0; for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) s += Math.abs((x[k] || 0) - (y[k] || 0)); return s; };
   const m = simplify(q.P, q.T, [Math.round(q.T.length * share)], wd)[0]; return { ...q, P: m.P, T: m.T, W: m.P.map(p => q.W[near(p)]) };
 }
-function finish(B) {
+function finish(B, bare) {   // bare = nothing for the hands
   B.pieces = B.pieces.map(q => q.thin ? thin(q, q.thin) : q);
   const headOf = q => q.W.every(w => w[0] === 'head'), near = corners(B.pieces, .13, true);
-  const lods = [pack([...near, ...gearNear])]; if (process.env.COUNT) { let i = 0; console.log(B.pieces.map(q => MATS[q.T[0][3]] + ':' + q.W[0][0] + ':' + q.T.length).join(' ')); } console.log('   body ' + near.length / 3 + ', gear ' + gearNear.length / 3 + ' ' + GEAR.map(g => g.bone + ' ' + g.B.pieces.reduce((n, q) => n + q.T.length, 0)).join(' '));
-  BODY.forEach((goal, i) => { const keep = B.pieces.filter(q => q.far > i); lods.push(pack([...simpler(keep, goal, .13), ...gearFar[i]])); }); return lods;
+  const lods = [pack(bare ? [...simpler(B.pieces.filter(q => q.far), 1400, .13), ...corners(B.pieces.filter(q => !q.far), .13, false)] : [...near, ...gearNear])]; if (process.env.COUNT) { let i = 0; console.log(B.pieces.map(q => MATS[q.T[0][3]] + ':' + q.W[0][0] + ':' + q.T.length).join(' ')); } console.log('   body ' + near.length / 3 + ', gear ' + gearNear.length / 3 + ' ' + GEAR.map(g => g.bone + ' ' + g.B.pieces.reduce((n, q) => n + q.T.length, 0)).join(' '));
+  BODY.forEach((goal, i) => { const keep = B.pieces.filter(q => q.far > i); lods.push(pack(bare ? simpler(keep, goal, .13) : [...simpler(keep, goal, .13), ...gearFar[i]])); }); return lods;
 }
 
 // ---------- movement ----------
@@ -831,9 +849,10 @@ const DOWNWARD = { ...AIM, hips: [.005, -.055, -.05], hr: [.20, -.50, 0], sp: [.
 clip('aimDown', 3, true, 8, (t, P) => gunPose(P, breathe(DOWNWARD, t)));
 clip('shoot', .18, false, 50, (t, P) => { const k = t <= 0 ? 0 : t < .24 ? t / .24 : Math.max(0, 1 - (t - .24) / .76) ** 1.7; gunPose(P, { ...AIM, O: add(AIM.O, [0, .014 * k, -.048 * k]), G: [-.095 * k, .012 * k, 0], ch: add(AIM.ch, [-.075 * k, -.05 * k, 0]), hr: add(AIM.hr, [-.02 * k, 0, 0]), hd: add(AIM.hd, [-.05 * k, 0, .03 * k]), hips: add(AIM.hips, [0, 0, -.012 * k]) }); });
 const LOW = { ...AIM, hr: [.05, -.40, 0], hd: [.34, -.10, .06], O: [-.130, 1.235, .235], G: [-.30, .30, .30], eR: [-.8, -.8, -.4] }, bolt = [-.215, 1.300, .245], far = (o) => ({ ...LOW, free: 1, ...o });
-clip('reload', 1.8, false, 24, (t, P) => gunPose(P, keyed(t, [[0, AIM], [.13, { ...LOW }], [.20, far({ H: bolt, Hf: [.45, .1, .9], Ht: [.2, 1, .1] })], [.28, far({ H: add(bolt, [.0, .03, -.10]), Hf: [.45, .2, .9], Ht: [.2, 1, 0], G: [-.36, .30, .20] }), 'out'],
+const RELOAD = [[0, AIM], [.13, { ...LOW }], [.20, far({ H: bolt, Hf: [.45, .1, .9], Ht: [.2, 1, .1] })], [.28, far({ H: add(bolt, [.0, .03, -.10]), Hf: [.45, .2, .9], Ht: [.2, 1, 0], G: [-.36, .30, .20] }), 'out'],
   [.42, far({ H: [-.195, .965, .115], Hf: [.35, -.9, .3], Ht: [.2, .3, 1], hd: [.42, -.35, .06], hr: [.08, -.34, 0] })], [.48, far({ H: [-.195, .945, .125], Hf: [.35, -.9, .3], Ht: [.2, .3, 1], hd: [.42, -.30, .06], hr: [.08, -.34, 0] })], [.62, far({ H: [-.150, 1.395, .300], Hf: [.35, -.55, .75], Ht: [.6, .6, .2] })], [.69, far({ H: [-.145, 1.345, .305], Hf: [.35, -.65, .7], Ht: [.6, .6, .2], O: [-.130, 1.215, .235] }), 'in'],
-  [.77, far({ H: add(bolt, [.0, .03, -.09]), Hf: [.45, .2, .9], Ht: [.2, 1, 0] })], [.83, far({ H: add(bolt, [.0, 0, .02]), Hf: [.45, .0, .9], Ht: [.2, 1, 0], G: [-.27, .30, .32] }), 'in'], [.90, { ...LOW, O: [-.115, 1.30, .25], G: [-.15, .15, .15], hd: [.22, -.04, .13] }], [1, AIM]])));
+  [.77, far({ H: add(bolt, [.0, .03, -.09]), Hf: [.45, .2, .9], Ht: [.2, 1, 0] })], [.83, far({ H: add(bolt, [.0, 0, .02]), Hf: [.45, .0, .9], Ht: [.2, 1, 0], G: [-.27, .30, .32] }), 'in'], [.90, { ...LOW, O: [-.115, 1.30, .25], G: [-.15, .15, .15], hd: [.22, -.04, .13] }], [1, AIM]];
+clip('reload', 1.8, false, 24, (t, P) => gunPose(P, keyed(t, RELOAD)));
 // the pistol in both hands. The game takes these by itself for everybody who holds one (puppet.ts)
 const PAIM = { ...AIM, two: 1, hr: [.05, -.16, 0], sp: [.05, -.04, 0], ch: [.06, -.02, 0], hd: [.08, .02, .02], O: [-.020, 1.425, .430], L: [.110, .16, .16, 0], R: [-.130, -.120, -.45, 0], eR: [-.75, -1, -.1], eL: [.75, -1, -.1] }, PDOWN = { ...PAIM, hips: [.005, -.055, -.05], hr: [.18, -.16, 0], sp: [.14, -.04, 0], ch: [.14, -.02, 0], hd: [.42, .02, .02], O: [-.020, 1.235, .455], G: [.436, 0, 0] }, PLOW = { ...PAIM, hd: [.30, -.02, .02], O: [-.030, 1.250, .300], G: [-.45, .10, .20] };
 clip('aim_p', 3, true, 8, (t, P) => gunPose(P, breathe(PAIM, t)));
@@ -889,10 +908,38 @@ clip('wave', 1.2, false, 24, (t, P) => { const k = soft(0, .26, t) * (1 - soft(.
 clip('warm', 4, true, 9, (t, P) => { const b = TAUs(t), r = wave(t, [[0, 0], [.55, 0], [.64, 1], [.80, 1], [.90, 0]]), w = .02 * TAUs(t * 9) * r; body(P, { hips: [.022 * b, -.035, -.01], hr: [.07, 0, .03 * b], sp: [.09, 0, -.03 * b], ch: [.10 + .012 * TAUs(t + .2), 0, -.01], nk: [.10, 0, 0], hd: [.12, .08 * b, .02 * b] }); foot(P, 'L', .125, .03, { yaw: .28 }); foot(P, 'R', -.125, -.01, { yaw: -.26 });
   for (const [S, s] of [['L', 1], ['R', -1]]) hand(P, S, mix([s * .150, 1.030 + .010 * b * s, .435], [s * .034, 1.055, .400 + w * s], r), mix([-s * .10, .30, .95], [-s * .12, .35, .90], r), mix([-s, .05, .1], [-s * .25, 1, -.2], r), [s * .9, -1, -.3]); });
 
+const UNJAM = [[0, AIM], [.14, { ...LOW, G: [-.20, .30, .75] }], [.24, far({ H: bolt, Hf: [.45, .1, .9], Ht: [.2, 1, .1], G: [-.20, .30, .75] })], [.34, far({ H: add(bolt, [.0, .03, -.10]), Hf: [.45, .2, .9], Ht: [.2, 1, 0], G: [-.24, .30, .85] }), 'out'], [.44, far({ H: add(bolt, [.0, 0, .02]), Hf: [.45, .0, .9], Ht: [.2, 1, 0], G: [-.14, .30, .75] }), 'in'], [.56, far({ H: add(bolt, [.0, .03, -.10]), Hf: [.45, .2, .9], Ht: [.2, 1, 0], G: [-.24, .30, .85] }), 'out'], [.66, far({ H: add(bolt, [.0, 0, .02]), Hf: [.45, .0, .9], Ht: [.2, 1, 0], G: [-.14, .30, .70] }), 'in'], [.82, { ...LOW, O: [-.115, 1.30, .25], G: [-.15, .15, .25], hd: [.22, -.04, .13] }], [1, AIM]];
+
+// --- low behind cover: the same poses 38 cm lower, the right knee on the ground ---
+const LOWER = .375, lowered = q => ({ ...q, hips: add(q.hips, [0, -LOWER, -.02]), O: add(q.O, [0, -LOWER, 0]), H: add(q.H, [0, -LOWER, 0]), L: [.155, .27, .16, 0] });
+const kneelR = P => footAt(P, 'R', [-.135, .180, -.42], [0, .64, .77], [0, -.80, .60], [-.25, -.6, 1]);
+const lowPose = (P, q) => { gunPose(P, lowered(q)); kneelR(P); };
+const recoilAt = t => t <= 0 ? 0 : t < .24 ? t / .24 : Math.max(0, 1 - (t - .24) / .76) ** 1.7;
+const lowWalk = (P, t, q, x) => { const bob = -Math.cos((t - .06) * 2 * TAU); gunPose(P, { ...lowered(q), hips: [.016 * TAUc(t - .30), -.395 + .010 * bob, -.03], hr: [.30, q.hr[1] * .7 - .04 * TAUc(t), 0], sp: [.14, -.10, 0], ch: [-.02, -.10, .02], O: add(q.O, [.004 * TAUc(t - .3), -LOWER + .02 + .008 * bob, .05]) }); legs(P, t, { front: .24, back: .24, part: .64, lift: .05, x: .115, yaw: .26, toe: .75, kick: .75, heel: .10 }); };
+clip('crouch', 3, true, 8, (t, P) => lowPose(P, breathe({ ...LOW, hr: [.12, -.34, 0], sp: [.12, -.08, 0], hd: [.10, .06, .05] }, t)));
+clip('crouchWalk', 1.0, true, 24, (t, P) => lowWalk(P, t, { ...LOW, hd: [.10, .04, .05] }));
+clip('crouchAim', 3, true, 8, (t, P) => lowPose(P, breathe(AIM, t)));
+clip('crouchShoot', .18, false, 50, (t, P) => { const k = recoilAt(t); lowPose(P, { ...AIM, O: add(AIM.O, [0, .014 * k, -.048 * k]), G: [-.095 * k, .012 * k, 0], ch: add(AIM.ch, [-.075 * k, -.05 * k, 0]), hd: add(AIM.hd, [-.05 * k, 0, .03 * k]) }); });
+clip('crouchReload', 1.8, false, 24, (t, P) => { gunPose(P, keyed(t, RELOAD.map(([a, q, e]) => [a, lowered(q), e]))); kneelR(P); });
+clip('crouch_p', 3, true, 8, (t, P) => lowPose(P, breathe({ ...PLOW, hd: [.10, .02, .02] }, t)));
+clip('crouchWalk_p', 1.0, true, 24, (t, P) => lowWalk(P, t, { ...PLOW, hd: [.10, .02, .02] }));
+clip('crouchAim_p', 3, true, 8, (t, P) => lowPose(P, breathe(PAIM, t)));
+clip('crouchShoot_p', .18, false, 50, (t, P) => { const k = recoilAt(t); lowPose(P, { ...PAIM, O: add(PAIM.O, [0, .022 * k, -.030 * k]), G: [-.20 * k, 0, 0], ch: add(PAIM.ch, [-.04 * k, 0, 0]) }); });
+clip('crouchReload_p', 1.8, false, 24, (t, P) => lowPose(P, keyed(t, [[0, PAIM], [.18, PLOW], [.55, { ...PLOW, G: [-.55, .16, .34] }], [.80, PLOW], [1, PAIM]])));
+// --- shot from behind: on the knees, then on the face. The head ends in front (+z) ---
+const PUNCHED = take(P => { trail(P); body(P, { hips: [.02, -.07, .09], hr: [.10, -.16, -.03], sp: [-.12, -.08, 0], ch: [-.24, -.10, -.04], nk: [-.10, 0, 0], hd: [-.28, .1, -.08] }); foot(P, 'L', .150, .12, { yaw: .30 }); foot(P, 'R', -.105, -.06, { yaw: -.16, pitch: .35 }); arms(P, [.55, 0, .60, -.45], [.45, 0, -.62, -.55]); P.jaw.x = .25; });
+const KNEES = take(P => { trail(P); body(P, { hips: [.02, -.50, .10], hr: [.42, -.10, 0], sp: [.22, -.06, 0], ch: [.24, -.06, .06], nk: [.10, 0, 0], hd: [.10, .1, .12] }); footAt(P, 'L', [.140, .150, -.34], [0, .64, .77], [0, -.80, .60], [.15, -.6, 1]); footAt(P, 'R', [-.150, .150, -.38], [0, .64, .77], [0, -.80, .60], [-.2, -.6, 1]); arms(P, [.10, 0, .30, -.35], [.22, 0, -.40, -.45]); P.jaw.x = .2; });
+const PRONE = take(P => { trail(P); lie(P, [-.07, .02, 1], [.16, -1, .03], [-.03, .01, 1], [.05, -1, .02], [.04, -.04, 1], [.86, -.48, .04], [0, .125, .30]); hand(P, 'L', [.375, .045, 1.10], [-.25, -.04, 1], [-1, .05, -.2], [1, .25, -.3]); hand(P, 'R', [-.44, .050, .30], [-.28, -.06, -1], [.7, -.5, .1], [-1, .5, .1]); footAt(P, 'L', [.15, .100, -.525], [0, -.75, .65], [.25, -.3, -.92], [.25, -1, .1]); footAt(P, 'R', [-.29, .100, -.36], [.05, -.75, .65], [-.55, -.3, -.80], [-1, -.35, .2]); hold(P, 'gun', [-.50, .045, .46], cols([0, 1, 0], norm([-1, 0, -.35]), norm([-.35, 0, 1]))); });
+clip('dieFront', 1.0, false, 30, (t, P) => { put(P, through(t, [[0, STAND], [.15, PUNCHED, 'out'], [.44, KNEES, 'in'], [.74, PRONE, 'in'], [1, PRONE]])); P.hips.py += .010 * bump(t, .83, .08); ground(P); });
+// --- a machine at breast height (sentry gun, pump, console): scrape, wipe, knock ---
+clip('fix', 1.2, true, 20, (t, P) => { const a = TAUs(t * 3), k = wave(t, [[0, 0], [.52, 0], [.62, 1], [.70, 0], [.78, 1], [.86, 0]]); body(P, { hips: [.015 * TAUs(t), -.060, .01], hr: [.16, -.10, 0], sp: [.12, -.04, 0], ch: [.10, -.06 - .05 * a * (1 - k), 0], nk: [.06, 0, 0], hd: [.10, -.08, .06] }); foot(P, 'L', .150, .20, { yaw: .25 }); foot(P, 'R', -.150, -.12, { yaw: -.35 }); hand(P, 'L', [.155, 1.330, .445], [-.45, .10, .9], [-.35, .9, .1], [.9, -.8, -.2]); hand(P, 'R', add([-.085 + .050 * a * (1 - k), 1.395 + .012 * TAUc(t * 3), .400], [-.02 * k, .06 * k, -.10 * k]), [.20, -.25, .95], [.30, .90, .30], [-1, -.75, -.2]); });
+// --- the gun does not fire: tip it over, rack it twice, up again ---
+clip('unjam', 1.5, false, 24, (t, P) => gunPose(P, keyed(t, UNJAM)));
+
 // ---------- save ----------
 const SET = process.env.SET || 'people', chars = {}, only = process.env.ONLY ? process.env.ONLY.split(',') : null, T0 = Date.now();
-for (const [name, make] of Object.entries(PEOPLE)) { if (name.startsWith('raider_') !== (SET === 'raiders') || only && !only.includes(name)) continue; const p = make(); console.log(name); chars[name] = { rig: 'people', height: p.height, looks: p.looks.map(l => ({ spare: '#80552F', metal: '#5E686B', skin2: p.stubble ? blend(l.skin, l.hair, .20) : blend(l.skin, '#7E3B2E', .42), ...l })), lods: finish(p.B) }; }
-saveModels(SET, { rigs: { people: rig }, chars }, process.argv[2]);
+for (const [name, make] of Object.entries(PEOPLE)) { if ((name.startsWith('raider_') ? 'raiders' : name.startsWith('suit_') ? 'suits' : 'people') !== SET || only && !only.includes(name)) continue; const p = make(); console.log(name); chars[name] = { rig: 'people', lent: SET === 'suits', height: p.height, looks: p.looks.map(l => ({ spare: '#80552F', metal: '#5E686B', skin2: p.stubble ? blend(l.skin, l.hair, .20) : blend(l.skin, '#7E3B2E', .42), ...l })), lods: finish(p.B, p.bare) }; }
+saveModels(SET, { rigs: SET === 'suits' ? {} : { people: rig }, chars }, process.argv[2]);   // suits use the bones and clips of people.json
 if (Object.keys(miss).length) console.log('hands that do not reach their place (metres):', JSON.stringify(miss));
 { const P = {}; scratch.clip('m', { dur: 1, frames: 2, pose(t, Q) { if (P.done) return; P.done = 1; Q.clipName = 'm'; gunPose(Q, AIM); const g = Q.where('gun'); console.log('muzzle in aim:', add(g.t, rot(g.r, RIFLE.muzzle)).map(v => v.toFixed(3)).join(', ')); gunPose(Q, DOWNWARD); const h = Q.where('gun'); console.log('muzzle in aimDown:', add(h.t, rot(h.r, RIFLE.muzzle)).map(v => v.toFixed(3)).join(', ')); } }); }
 console.log('done in ' + (Date.now() - T0) + ' ms');

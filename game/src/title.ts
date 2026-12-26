@@ -20,14 +20,15 @@ export const titleView = (w: World): boolean => {
 
 // people: those of the saved game, if there is one
 export function createTitle(R: Renderer, pack: ModelPack, w: World, scene: Scene, fx: Fx, people: Person[] = []) {
-  const none = (): void => {}, swarm = createSwarm(w, pack, R, { pool: none, bite: none, throwPrey: none, wallHit: none, hit: none, died: none, call: none, burst: none, smash: none, sound: none }, 77); let acc = 0, t = 0;
+  const none = (): void => {}, swarm = createSwarm(w, pack, R, { pool: none, bite: none, throwPrey: none, wallHit: none, hit: none, died: none, call: none, burst: none, smash: none, sound: none, clang: none, ram: none, lob: none }, 77); let acc = 0, t = 0;
   // the infected stand around in the street, never inside the walls
   const yard = w.openings().yard, street = [[117, 148], [119.5, 145.5], [121.5, 148], [115.6, 144.4], [123.8, 144.6], [126, 147.6], [120, 142.2], [125.2, 141.4], [128.8, 144.4], [132, 147.4], [133.4, 141.6], [136, 145.2], [130, 150.6], [135, 150], [139.5, 147.6], [122.6, 151.4], [126.4, 153], [141.4, 151.6], [118.4, 152.6], [132.6, 154.4], [138, 154]]; let crowd = 0;
   for (const [x, z] of street) if (crowd < 15 && !w.blocked(w.at(x, z)) && !w.flatStruct(w.at(x, z)) && !yard[w.at(x, z)]) { swarm.spawn(0, x, z, true); crowd++; }
   // our people: on the towers, at the fire, in the yard
-  scene.settle(); const free = (x: number, z: number): boolean => { const c = w.at(x, z), q = w.flatStruct(c); return !w.blocked(c) && (!q || q.kind === 'hq'); }, spots: [number, number, number, number, string][] = [];
+  scene.settle(); const there = (key: string): boolean => scene.things().some(q => q.d.key === key);   // what was taken down is gone in this picture too
+  const free = (x: number, z: number): boolean => { const c = w.at(x, z), q = w.flatStruct(c); return !w.blocked(c) && (!q || q.kind === 'hq'); }, spots: [number, number, number, number, string][] = [];
   for (const q of w.structs) if (q.kind === 'tower' && q.hp > 0 && spots.length < 4) spots.push([q.x + 0.5, q.y + 0.6, 3.4, 0.2, 'aim'], [q.x + 1.4, q.y + 1.5, 3.4, 0.5, 'idle']);
-  for (const [x, z, a, c] of [[124.4, 136.5, 0.1, 'aim'], [FIRE[0] - 1.3, FIRE[2] - 0.6, 0.9, 'warm'], [FIRE[0] + 1.1, FIRE[2] + 1.3, -2.6, 'sit'], [128, 132.4, 0, 'idle2']] as [number, number, number, string][]) if (free(x, z)) spots.push([x, z, 0, a, c]);
+  for (const [x, z, a, c] of [[124.4, 136.5, 0.1, 'aim'], [FIRE[0] - 1.3, FIRE[2] - 0.6, 0.9, there('fire') ? 'warm' : 'idle'], [FIRE[0] + 1.1, FIRE[2] + 1.3, -2.6, there('log1') ? 'sit' : 'idle2'], [128, 132.4, 0, 'idle2']] as [number, number, number, string][]) if (free(x, z)) spots.push([x, z, 0, a, c]);
   const folk = spots.slice(0, people.length || 6).map(([x, z, y, a, c], i) => { const p = people.length ? personPuppet(pack, R, people[i]) : makePuppet(pack, R, i * 7 + 1); play(p, c); hold(p, c === 'aim' || c === 'idle' ? 'gun' : null); return { p, x, z, y, a }; });
   const power = new Set(w.structs.filter(q => q.kind === 'lamp' || q.kind === 'gen').map(q => q.id));
   const draw = (dt: number, time: number): void => {

@@ -1,6 +1,6 @@
 # Sound and music credits
 
-Every sound of the ten nights at the post is a real recording. The music is played by real people. The sounds of the story mode listed under Made for this game are made by the computer.
+The sounds are real recordings, the music is played by real people. What is listed under Made for this game is made by the computer, some of it out of the recordings.
 
 ## These have to be named in the game
 
@@ -11,7 +11,6 @@ Every sound of the ten nights at the post is a real recording. The music is play
 - "Alarm clock (Kaiser, 1930s)" by Work With Sounds / Konrad Gutkowski and Jonathan Nicolai. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://commons.wikimedia.org/wiki/File:WWS_Alarmclock.ogg Changed for this game.
 - "Alarm clock ringing (twin bell)" by Work With Sounds / Technical Museum of Slovenia (recorded by Boštjan Troha). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://commons.wikimedia.org/wiki/File:WWS_Alarmclockringing.ogg Changed for this game.
 - "Footsteps on different surfaces" by congusbongus, gravel steps from recordings by Ali_6868 (CC0). CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). https://opengameart.org/content/footsteps-on-different-surfaces Changed for this game.
-- "Hand crank siren" by Work With Sounds / Technical Museum of Slovenia (recorded by Boštjan Troha). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://commons.wikimedia.org/wiki/File:WWS_Handcranksiren.ogg Changed for this game.
 - "Combustion engine Andoria S 301 D (1982)" by Work With Sounds / Museum of Municipal Engineering (recorded by Monika Widzicka). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://commons.wikimedia.org/wiki/File:WWS_CombustionengineAndoriaS301D.ogg Changed for this game.
 - "Human heart beating at 61 bpm" by Benboncan. CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). https://commons.wikimedia.org/wiki/File:Human_heart_beating_at_61_bpm_(Cc-by-3.0).ogg Changed for this game.
 - "Satie, Gymnopédie No. 1" by Robin Alciatore, piano (musopen.org). Public domain. https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg Changed for this game.
@@ -142,7 +141,6 @@ AntumDeluge; artisticdude; bart; Ben Jaszczak, Brian Nelson, Kevin Heras and Mat
 | land_1 to land_2 | 100 CC0 SFX #2 | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/100-cc0-sfx-2 | cut, loudness, pitch and speed x0.75, layered |
 | land_1 to land_2 | Footsteps Leather, Cloth, Armor | HaelDB | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/footsteps-leather-cloth-armor | cut, loudness, layered |
 | land_1 to land_2 | Footsteps on different surfaces | congusbongus, gravel steps from recordings by Ali_6868 (CC0) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | https://opengameart.org/content/footsteps-on-different-surfaces | cut, loudness, layered |
-| siren_1 | Hand crank siren | Work With Sounds / Technical Museum of Slovenia (recorded by Boštjan Troha) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:WWS_Handcranksiren.ogg | cut, loudness, pitch and speed x1.20, layered |
 | generatorStop_1 | Combustion engine Andoria S 301 D (1982) | Work With Sounds / Museum of Municipal Engineering (recorded by Monika Widzicka) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:WWS_CombustionengineAndoriaS301D.ogg | cut, loudness, filtered |
 | click_1 to click_3 | 100 CC0 SFX | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/100-cc0-sfx | cut, loudness, pitch and speed x1.00 to 1.12, layered |
 | click_1 to click_3 | 100 CC0 SFX #2 | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/100-cc0-sfx-2 | cut, loudness, layered |
@@ -161,8 +159,6 @@ AntumDeluge; artisticdude; bart; Ben Jaszczak, Brian Nelson, Kevin Heras and Mat
 | radio_1 to radio_3 | 100 CC0 SFX #2 | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/100-cc0-sfx-2 | cut, loudness, layered |
 | radio_1 to radio_3 | Radio Noise 1 | Kresiek The Furry | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/radio-noise-1 | cut, loudness, layered |
 | radio_1 to radio_3 | 100 CC0 SFX | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/100-cc0-sfx | cut, loudness, layered |
-| morning_1 | 100 CC0 SFX | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/100-cc0-sfx | cut, loudness, pitch and speed x0.60, layered |
-| morning_1 | Ambient Bird Sounds | isaiah658 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/ambient-bird-sounds | cut, loudness, layered |
 | loop_crowdNear | Zombies Sound Pack | artisticdude | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/zombies-sound-pack | cut, loudness, layered, many copies at different times and pitches |
 | loop_crowdNear | Monster snarls | Darsycho | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/monster-snarls | cut, loudness, layered, many copies at different times and pitches |
 | loop_crowdNear | Hungry ghoul | Darsycho | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/hungry-ghoul | cut, loudness, layered, many copies at different times and pitches |
@@ -199,6 +195,12 @@ AntumDeluge; artisticdude; bart; Ben Jaszczak, Brian Nelson, Kevin Heras and Mat
 | music_wrecker | Mussorgsky, Pictures at an Exhibition: Bydlo | Skidmore College Orchestra | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://commons.wikimedia.org/wiki/File:Skidmore_College_Orchestra_-_07_-_IV_Bydlo_Sempre_moderato_pesante.ogg (first published, as public domain, on https://freemusicarchive.org/music/Skidmore_College_Orchestra/) | cut, loudness, filtered, faded |
 | music_dawn | Dvořák, Goin' Home (arr. Jari Villanueva) | United States Air Force Band, Concert Band | Public domain (US Air Force work) | https://commons.wikimedia.org/wiki/File:Goin%27_Home_-_Concert_Band_-_United_States_Air_Force_Band.mp3 | cut, loudness, faded |
 | music_lost | Grieg, Peer Gynt: The Death of Åse | Musopen Symphony (musopen.org) | Public domain | https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1,_Op._46_-_II._The_Death_of_Aase_(Musopen_Symphony).flac | cut, loudness, filtered, faded |
+| nightfall | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis and out of these sounds of this list: steelHit, place, pump, magIn, click, loop_wind |
+| sunrise | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis and out of these sounds of this list: magOut, pump, place, loop_birds |
+| radioOn | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis and out of these sounds of this list: click |
+| hordeCry_1 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis and out of these sounds of this list: growl, attack |
+| hordeCry_2 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis and out of these sounds of this list: growl, attack |
+| railAlarm | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
 | loop_heli_loop | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
 | loop_heli_far | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
 | heli_hit | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
@@ -224,4 +226,15 @@ AntumDeluge; artisticdude; bart; Ben Jaszczak, Brian Nelson, Kevin Heras and Mat
 | radio_call_1 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
 | radio_call_2 | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
 | loop_sea_loop | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| rocket_start | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| loop_rocket_burn | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| lift_door | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| mortar | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| shell | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| find | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis and out of these sounds of this list: place, coins |
+| ping | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| ping_foe | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
 | chapter | Made for this game | tools/make-audio.mjs | Own work | none | made by synthesis, no recording |
+| rammer*, spit*, tar*, gunClean, 14 files | The Rammer, the Spitter and the Clogger | tools/make-kinds-audio.mjs | layered from the sounds above | see there | cut, slowed down, layered |
+| say_*, 872 files | Lines of the survivors and the raiders, written for this game | tools/make-voice.mjs | Own work, spoken by the computer with Kokoro-82M by hexgrad (Apache 2.0, https://www.apache.org/licenses/LICENSE-2.0) | https://huggingface.co/hexgrad/Kokoro-82M | no recording of a person, voices mixed, pitch moved, filtered, compressed |
+| copper_*, cape_*, mars_*, count, 10 files | Voices on the radio, written for this game | tools/make-voice.mjs | Own work, spoken by the computer with Kokoro-82M by hexgrad (Apache 2.0, https://www.apache.org/licenses/LICENSE-2.0) | https://huggingface.co/hexgrad/Kokoro-82M | no recording of a person, voices mixed, made to sound like a radio |

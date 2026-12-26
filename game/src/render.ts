@@ -20,38 +20,45 @@ interface Bin { mesh: GMesh; vao: WebGLVertexArrayObject; buf: WebGLBuffer; data
 interface Prog { p: WebGLProgram; u: Record<string, WebGLUniformLocation> }
 interface Target { fbo: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number }
 
-export type Renderer = ReturnType<typeof createRenderer>;
-export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFast = true) {
+// The programs of the graphics chip. The driver needs half a second for them and stops the page when somebody asks for one that is not finished. So all of them are started at once, the driver builds them side by side, and nobody asks before part() is 1
+export interface ShaderJob { gl: WebGL2RenderingContext; part(): number; take(name: string): Prog }
+export function startShaders(canvas: HTMLCanvasElement, glsl: string, preferFast = true): ShaderJob {
   const got = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: preferFast ? 'high-performance' : 'default', preserveDrawingBuffer: false });
   if (!got) throw new Error('This browser cannot draw 3D (WebGL 2 is missing).');
   const gl: WebGL2RenderingContext = got;
-  gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
-  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-  const gpu = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear'); const side = gl.getExtension('KHR_parallel_shader_compile');
   const part: Record<string, string> = {};
   for (const s of glsl.split('//@@ ').slice(1)) { const k = s.indexOf('\n'); part[s.slice(0, k).trim()] = s.slice(k + 1); }
+  const H = part['head'], L = part['light'], one = '#define SINGLE\n';
+  const all: Record<string, [string, string]> = {
+    char: [H + part['char.vert'], H + L + part['char.frag']], charDepth: [H + part['char.vert'], H + part['depth.frag']],
+    prop: [H + part['prop.vert'], H + L + part['prop.frag']], propDepth: [H + part['prop.vert'], H + part['depth.frag']],
+    single: [H + one + part['prop.vert'], H + L + part['prop.frag']], singleDepth: [H + one + part['prop.vert'], H + part['depth.frag']],
+    ground: [H + part['ground.vert'], H + L + part['ground.frag']], sky: [H + part['sky.vert'], H + L + part['sky.frag']],
+    part: [H + part['part.vert'], H + L + part['part.frag']], beam: [H + part['beam.vert'], H + part['beam.frag']],
+    blood: [H + part['blood.vert'], H + part['blood.frag']], down: [H + part['full.vert'], H + part['down.frag']], up: [H + part['full.vert'], H + part['up.frag']], post: [H + part['full.vert'], H + part['post.frag']],
+  };
+  const shaders = new Map<string, WebGLShader>(), shader = (type: number, src: string): WebGLShader => { let s = shaders.get(type + src); if (!s) { s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); shaders.set(type + src, s); } return s; };   // two programs may share one half
+  const jobs = new Map(Object.entries(all).map(([name, [vs, fs]]) => { const p = gl.createProgram()!; gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return [name, { p, vs, fs, ready: false }] as [string, { p: WebGLProgram; vs: string; fs: string; ready: boolean }]; }));
+  const why = (p: WebGLProgram, vs: string, fs: string): Error => { for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as [number, string][]) { const s = shader(type, src); if (gl.getShaderParameter(s, gl.COMPILE_STATUS)) continue; const log = gl.getShaderInfoLog(s) || '', ln = Number((/ERROR: \d+:(\d+)/.exec(log) || [])[1] || 0); return new Error('shader: ' + log.slice(0, 600) + '\n' + src.split('\n').slice(Math.max(0, ln - 2), ln + 1).join('\n').slice(0, 900)); } return new Error('link: ' + gl.getProgramInfoLog(p)); };
+  return {
+    gl,
+    // how many are ready, from 0 to 1. A browser that cannot tell finishes one more every time it is asked
+    part() { let n = 0, asked = false; for (const j of jobs.values()) { if (!j.ready && side) j.ready = !!gl.getProgramParameter(j.p, side.COMPLETION_STATUS_KHR); else if (!j.ready && !asked) { asked = true; gl.getProgramParameter(j.p, gl.LINK_STATUS); j.ready = true; } if (j.ready) n++; } return n / jobs.size; },
+    take(name) {
+      const { p, vs, fs } = jobs.get(name)!; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw why(p, vs, fs);
+      const u: Prog['u'] = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i)!; u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name)!; }
+      return { p, u };
+    },
+  };
+}
 
-  const compile = (vs: string, fs: string): Prog => {
-    const p = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as [number, string][]) {
-      const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s) || ''; const ln = Number((/ERROR: \d+:(\d+)/.exec(log) || [])[1] || 0); throw new Error('shader: ' + log.slice(0, 600) + '\n' + src.split('\n').slice(Math.max(0, ln - 2), ln + 1).join('\n').slice(0, 900)); }
-      gl.attachShader(p, s);
-    }
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
-    const u: Prog['u'] = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i)!; u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name)!; }
-    return { p, u };
-  };
-  const H = part['head'], L = part['light'];
-  const P = {
-    char: compile(H + part['char.vert'], H + L + part['char.frag']), charDepth: compile(H + part['char.vert'], H + part['depth.frag']),
-    prop: compile(H + part['prop.vert'], H + L + part['prop.frag']), propDepth: compile(H + part['prop.vert'], H + part['depth.frag']),
-    single: compile(H + '#define SINGLE\n' + part['prop.vert'], H + L + part['prop.frag']),
-    ground: compile(H + part['ground.vert'], H + L + part['ground.frag']), sky: compile(H + part['sky.vert'], H + L + part['sky.frag']),
-    part: compile(H + part['part.vert'], H + L + part['part.frag']), beam: compile(H + part['beam.vert'], H + part['beam.frag']),
-    blood: compile(H + part['blood.vert'], H + part['blood.frag']), down: compile(H + part['full.vert'], H + part['down.frag']), up: compile(H + part['full.vert'], H + part['up.frag']), post: compile(H + part['full.vert'], H + part['post.frag']),
-  };
+export type Renderer = ReturnType<typeof createRenderer>;
+export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFast = true, job = startShaders(canvas, glsl, preferFast)) {
+  const gl = job.gl, take = job.take, dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  const P = { char: take('char'), charDepth: take('charDepth'), prop: take('prop'), propDepth: take('propDepth'), single: take('single'), singleDepth: take('singleDepth'), ground: take('ground'), sky: take('sky'), part: take('part'), beam: take('beam'), blood: take('blood'), down: take('down'), up: take('up'), post: take('post') };
 
   const buffer = (target: number, data: BufferSource | number, use: number): WebGLBuffer => { const b = gl.createBuffer()!; gl.bindBuffer(target, b); gl.bufferData(target, data as BufferSource, use); return b; };
   const toMesh = (m: RawMesh): GMesh => { gl.bindVertexArray(null); return { vb: buffer(gl.ARRAY_BUFFER, m.v as BufferSource, gl.STATIC_DRAW), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, m.i as BufferSource, gl.STATIC_DRAW), n: m.i.length, type: m.i instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT }; };
@@ -139,7 +146,7 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
   // wide = how far from the focus things throw shadows, if that is more than the quality gives. Only the view over the whole town needs it
   const begin = (c: Cam, e: Env, t: number, focus: V3, wide = 0): void => {
     cam = c; env = e; time = t; for (const x of chars) { for (const b of x.lods) b.count = 0; x.sunBin.count = 0; x.torchBin.count = 0; } for (const x of props) { for (const b of x.lods) b.count = 0; x.sunBin.count = 0; x.torchBin.count = 0; }
-    partN = 0; lights.length = 0; guns.length = 0; beams.length = 0; grid[0] = 0; area[0] = area[2] = 0; area[4] = 1; T.on = 0; spots.length = 0; stats.draws = stats.tris = stats.figures = 0;
+    partN = 0; lights.length = 0; guns.length = 0; leaning.length = 0; beams.length = 0; grid[0] = 0; area[0] = area[2] = 0; area[4] = 1; T.on = 0; spots.length = 0; stats.draws = stats.tris = stats.figures = 0;
     const f = vNorm(vSub(c.at, c.eye)), r = vNorm(vCross(f, [0, 1, 0])), u = vCross(r, f); [fx, fy, fz] = f; [rx, ry, rz] = r; [ux, uy, uz] = u; ty = Math.tan(c.fov / 2); tx = ty * (rw || 16) / (rh || 9); kx = Math.hypot(1, tx); ky = Math.hypot(1, ty);
     view = mLook(c.eye, c.at); vp = mMul(mPersp(c.fov, (rw || 16) / (rh || 9), c.near, c.far), view);
     sunR = Math.max(q.shadowRadius, wide); const texel = sunR * 2 / q.shadow, back = Math.max(90, sunR * 1.5); const sd = e.sunDir, sv = mLook(vAdd(focus, vMul(sd, back)), focus);
@@ -173,6 +180,10 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
   const blood = (x: number, z: number, r: number, k: number): void => { if (bloodN >= 512) return; bloodD.set([x, z, r, k], bloodN++ * 4); };
   const gun = (name: string, m: M4, tint: [number, number, number, number] = [1, 1, 1, 1]): void => { const id = propId[name]; if (id !== undefined) guns.push({ id, m, tint }); };
 
+  // a prop with any position: leaning, tumbling, turned upside down. For the few things that need it, one call each
+  const leaning: { id: number; m: M4; tint: number[]; lod: number; shadow: boolean }[] = [];
+  const posed = (name: string, m: M4, tint = [1, 1, 1, 1], shadow = true): void => { const id = propId[name]; if (id === undefined) return; const c = props[id], s = Math.hypot(m[0], m[1], m[2]), r = c.r * s, y = c.h * 0.5, d = seen(m[4] * y + m[12], m[5] * y + m[13], m[6] * y + m[14], r), size = r / (Math.max(d, 0.1) * ty) * q.lod, l = size > 0.11 ? 0 : size > 0.035 ? 1 : 2; leaning.push({ id, m, tint, lod: d < 0 ? -1 : Math.min(l, c.lods.length - 1), shadow }); };
+  const drawLeaning = (u: Prog['u'], far: boolean): void => { for (const g of leaning) { if (far ? !g.shadow : g.lod < 0) continue; const x = props[g.id], b = x.lods[far ? x.lods.length - 1 : g.lod]; gl.uniformMatrix4fv(u.uModel, false, g.m); if (!far) gl.uniform4fv(u.uTint, g.tint); gl.bindVertexArray(b.vao); gl.drawElements(gl.TRIANGLES, b.mesh.n, b.mesh.type, 0); stats.draws++; stats.tris += b.mesh.n / 3; } };
   const bind = (unit: number, tex: WebGLTexture | null): void => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
   const lit = (g: Prog): void => {
     const u = g.u; gl.useProgram(g.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1f(u.uTime, time);
@@ -185,7 +196,7 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
   const lp = new Float32Array(56), lc = new Float32Array(56), ld = new Float32Array(56); let lightN = 0;
   const depthPass = (t: Target, m: M4, which: 'sunBin' | 'torchBin'): void => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    gl.useProgram(P.propDepth.p); gl.uniformMatrix4fv(P.propDepth.u.uVP, false, m); for (const x of props) drawBin(x[which]);
+    gl.useProgram(P.propDepth.p); gl.uniformMatrix4fv(P.propDepth.u.uVP, false, m); for (const x of props) drawBin(x[which]); if (leaning.length && which === 'sunBin') { gl.useProgram(P.singleDepth.p); gl.uniformMatrix4fv(P.singleDepth.u.uVP, false, m); drawLeaning(P.singleDepth.u, true); }
     gl.useProgram(P.charDepth.p); gl.uniformMatrix4fv(P.charDepth.u.uVP, false, m); gl.uniform1i(P.charDepth.u.uAnim, 2); gl.uniform1i(P.charDepth.u.uPal, 3); gl.uniform1f(P.charDepth.u.uFar, 1);
     for (const x of chars) if (x[which].count) { gl.uniform1i(P.charDepth.u.uPivotRow, x.m.pivotRow); drawBin(x[which]); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -206,6 +217,7 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
       for (const g of guns) { const m = props[g.id].lods[0]; gl.uniformMatrix4fv(P.single.u.uModel, false, g.m); gl.uniform4fv(P.single.u.uTint, g.tint); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.mesh.n, m.mesh.type, 0); stats.draws++; stats.tris += m.mesh.n / 3; } gl.depthRange(0, 1);
     }
     lit(P.prop); for (const x of props) for (const b of x.lods) drawBin(b);
+    if (leaning.length) { lit(P.single); drawLeaning(P.single.u, false); }
     lit(P.char); for (const x of chars) { let used = false; for (const b of x.lods) if (b.count) used = true; if (!used) continue; gl.uniform1i(P.char.u.uPivotRow, x.m.pivotRow); x.lods.forEach((b, i) => { if (!b.count) return; gl.uniform1f(P.char.u.uFar, i > 1 ? 1 : 0); drawBin(b); }); }
     lit(P.ground); gl.uniform1i(P.ground.u.uGround, 4); gl.uniform1i(P.ground.u.uBlood, 5); gl.uniform4f(P.ground.u.uMapP, 0, 0, 1 / MAP, 1 / MAP); gl.uniform4fv(P.ground.u.uGrid, grid); gl.uniform4f(P.ground.u.uArea, area[0], area[1], area[2], area[3]); gl.uniform1f(P.ground.u.uArea2, area[4]); spotBuf.fill(0); spots.slice(0, 6).forEach((q, i) => spotBuf.set(q, i * 4)); gl.uniform4fv(P.ground.u.uSpot, spotBuf); gl.uniform1f(P.ground.u.uWet, env.wet); gl.uniform3f(P.ground.u.uCentre, cam.eye[0], Math.max(420, cam.far), cam.eye[2]); gl.disable(gl.CULL_FACE); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLES, 0, 6);
     lit(P.sky); gl.uniformMatrix4fv(P.sky.u.uInvVP, false, mInv(vp)); gl.uniform1f(P.sky.u.uStars, env.stars); gl.uniform4f(P.sky.u.uDisc, env.discDir[0], env.discDir[1], env.discDir[2], env.disc); gl.uniform3fv(P.sky.u.uDiscCol, env.discCol); gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -227,5 +239,5 @@ export function createRenderer(canvas: HTMLCanvasElement, glsl: string, preferFa
   };
   const ray = (nx: number, ny: number): V3 => vNorm([fx + rx * nx * tx + ux * ny * ty, fy + ry * nx * tx + uy * ny * ty, fz + rz * nx * tx + uz * ny * ty]);   // nx, ny from -1 to 1
   const project = (p: V3): [number, number, number] => { const m = vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w, w]; };
-  return { gl, gpu, stats, load, addProp, quality, resize, begin, end, char, prop, light, particle, beam, blood, cleanBlood, gun, setTorch, ground, ray, project, charId, propId, chars, props, grid, area, spots, fx: fxNow, basis: () => ({ f: [fx, fy, fz] as V3, r: [rx, ry, rz] as V3, u: [ux, uy, uz] as V3 }), setGunFov: (f: number) => { gunFov = f; }, getQuality: () => q, size: () => [W, HH, rw, rh], clampScale: (s: number) => { const n = clamp(s, 0.45, 1); if (Math.abs(n - q.scale) > 0.04) { q.scale = n; makeTargets(); } } };
+  return { gl, gpu, stats, load, addProp, quality, resize, begin, end, char, prop, posed, light, particle, beam, blood, cleanBlood, gun, setTorch, ground, ray, project, charId, propId, chars, props, grid, area, spots, fx: fxNow, basis: () => ({ f: [fx, fy, fz] as V3, r: [rx, ry, rz] as V3, u: [ux, uy, uz] as V3 }), setGunFov: (f: number) => { gunFov = f; }, getQuality: () => q, size: () => [W, HH, rw, rh], clampScale: (s: number) => { const n = clamp(s, 0.45, 1); if (Math.abs(n - q.scale) > 0.04) { q.scale = n; makeTargets(); } } };
 }

@@ -209,7 +209,8 @@ export const looksOf = list => { const a = new Uint8Array(list.length * 64); lis
 export function saveModels(name, { rigs = {}, chars = {}, props = {} }, dir) {
   const out = { rigs: {}, chars: {}, props: {} }, packL = l => l.map(m => ({ v: b64(m.v), i: b64(m.i), big: m.i instanceof Uint32Array }));
   for (const [k, r] of Object.entries(rigs)) out.rigs[k] = { bones: r.names, n: r.rows.length, clips: r.clips, rows: b64(new Float32Array(r.rows.flat())) };
-  for (const [k, c] of Object.entries(chars)) { if (!rigs[c.rig]) throw new Error(k + ': rig ' + c.rig + ' is not in this file'); out.chars[k] = { rig: c.rig, height: c.height, looks: looksOf(c.looks), lods: packL(c.lods) }; }
+  for (const [k, c] of Object.entries(chars)) { if (!rigs[c.rig] && !c.lent) throw new Error(k + ': rig ' + c.rig + ' is not in this file');   // lent = the bones and clips stand in another file
+    out.chars[k] = { rig: c.rig, height: c.height, looks: looksOf(c.looks), lods: packL(c.lods) }; }
   for (const [k, p] of Object.entries(props)) out.props[k] = { size: p.size, meta: p.meta || {}, lods: packL(p.lods) };
   const to = dir || path.join(import.meta.dirname, '..', 'assets', 'models'); mkdirSync(to, { recursive: true }); const text = JSON.stringify(out); writeFileSync(path.join(to, name + '.json'), text);
   const kb = Math.round(text.length / 1024); console.log(name + '.json ' + kb + ' KB'); for (const [k, c] of Object.entries(chars)) console.log('  ' + k + ' triangles ' + c.lods.map(m => m.tris).join(' / ')); for (const [k, p] of Object.entries(props)) console.log('  ' + k + ' triangles ' + p.lods.map(m => m.tris).join(' / ') + ', size ' + p.size.join(' x '));

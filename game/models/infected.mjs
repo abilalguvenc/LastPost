@@ -8,7 +8,8 @@ const { slab, block, ball, capsule, shape, figure, personRig, wave, curve, saveM
 
 // ====================================================================== rig
 // The normal person, plus a front and a back flap for skirts and long coats. The flaps follow the legs by themselves (see "flaps").
-export const rig = personRig({ bones: [['flapF', 'hips', [0, 0.02, 0.05]], ['flapB', 'hips', [0, 0.02, -0.05]]] });
+// helm = the helmet of those in armour. The game hides this bone when it is shot off. It has to stay among the first 24 bones (the hide mask travels as a float)
+export const rig = personRig({ bones: [['flapF', 'hips', [0, 0.02, 0.05]], ['flapB', 'hips', [0, 0.02, -0.05]], ['helm', 'head', [0, 0.10, 0]]] });
 const at = rig.at, HY = at.head[1], SIDES = [['L', 1], ['R', -1]];
 
 // ====================================================================== small sculpting helpers
@@ -288,6 +289,85 @@ BODIES.h = { height: 1.84, sculpt(f) {
   band(f, body.filter((p, i) => i < 1).map(p => ({ ...p, s: inflate(p.s, 0.020) })), slab([0, 1.050, -0.25], [0, 1.088, -0.25], { w: 0.5, dp: 0.42, r: 0.002, cut: 0 }), 0.011, 'extra'); f.add(block([0.02, 1.069, -0.142], [0.052, 0.054, 0.022], { r: 0.004 }), { mat: 'metal', bone: 'spine', k: 0 });
 } };
 
+// ---------------------------------------------------------------------- the breeds and the special ones that live on this rig. Keys longer than one letter keep their own name in the file
+// runner_a: went out jogging and never came back. Singlet, shorts, bare arms and legs, start number, headband
+BODIES.runner_a = { height: 1.76, sculpt(f) {
+  const body = trunk({ w: 0.84, d: 0.86, low: 0.95 }); pelvis(f, { w: 0.88, d: 0.90 }); layer(f, 'top', body);
+  both((s, S) => { const { hip, kn, an } = limb(S); bareArm(f, S, { thick: 0.84, from: 0 }); hand(f, S, { big: 1.10, blood: true }); bareLeg(f, S, { thick: 0.92, from: 0.12 }); foot(f, S, 'trainer'); f.add(slab(add(hip, [s * 0.004, 0.045, 0]), mix(hip, kn, 0.44), { w: [0.172, 0.182], dp: [0.188, 0.200], r: 0.010, cut: 0.6 }), { mat: 'legs', bone: 'leg' + S, k: 0.02 }); f.paint(slab(mix(kn, an, 0.62), mix(kn, an, 1.0), { w: 0.2, dp: 0.24 }), { mat: 'under', only: ['skin'] }); });
+  f.add(slab([0.006, 1.120, 0.098], [-0.004, 1.275, 0.112], { w: 0.180, dp: 0.022, r: 0.002, cut: 0 }), { mat: 'bone', bone: 'chest', k: 0 }); f.paint(slab([0.006, 1.150, 0.12], [-0.002, 1.240, 0.12], { w: 0.100, dp: 0.08, r: 0.002, cut: 0 }), { mat: 'dark', only: ['bone'] });
+  stain(f, [0.03, 1.34], 0.16, 0.14, [[-0.02, 0.16, 0.030], [0.03, 0.24, 0.026]], ['top', 'bone'], 0.4);
+  const p = head(f, { w: 0.92, gape: 1.7, neck: 0.80, eye: 1.25, cheek: 1.2 }); f.add(block(p(0, 0.222, -0.024), [0.168, 0.060, 0.196], { r: 0.014, cut: 0.6, top: [0.74, 0.76] }), { mat: 'hair', bone: 'head', k: 0.004 }); f.add(slab(p(0, 0.166, -0.014), p(0, 0.196, -0.018), { w: 0.186, dp: 0.224, r: 0.006, cut: 0.62 }), { mat: 'extra', bone: 'head', k: 0 });
+} };
+
+// armoured_a: riot police. The helmet with the visor pushed up is a bone of its own. Vest, shoulders, forearms, knees. The thighs are bare cloth: that is where to shoot
+BODIES.armoured_a = { height: 1.90, sculpt(f) {
+  const body = trunk({ w: 1.14, d: 1.12 }); pelvis(f, { w: 1.08, d: 1.06 }); layer(f, 'top', body); belt(f, { y: 0.955, w: 0.352, d: 0.262 });
+  layer(f, 'extra', body.slice(0, 2), s => inflate(s, 0.036), 0.014); f.add(slab([0, 1.04, 0.158], [0, 1.385, 0.150], { w: [0.250, 0.270], mw: 0.310, dp: 0.056, r: 0.010, cut: 0.6 }), { mat: 'extra', bone: 'chest', k: 0.004 });
+  f.add(slab([0, 1.300, 0.184], [0, 1.352, 0.180], { w: 0.220, dp: 0.020, r: 0.002, cut: 0.1 }), { mat: 'bone', bone: 'chest', k: 0 }); for (const s of [-1, 1]) f.add(block([s * 0.10, 1.03, 0.150], [0.086, 0.110, 0.066], { r: 0.008, cut: 0.4 }), { mat: 'strap', bone: 'spine', k: 0 });
+  both((s, S) => { const { sh, el, wr, kn, an } = limb(S); sleeve(f, S, { to: 1.96, w: 1.12, puff: 1.06 }); hand(f, S, { big: 1.10, mat: 'strap' }); trousers(f, S, { w: 1.08, hem: 0.72 }); foot(f, S, 'boot');
+    f.add(slab(add(sh, [s * -0.02, 0.050, 0]), mix(sh, el, 0.46), { w: [0.150, 0.170], dp: [0.200, 0.186], r: 0.020, cut: 0.6 }), { mat: 'extra2', bone: 'arm' + S, k: 0 }); f.add(slab(mix(el, wr, 0.02), mix(el, wr, 0.82), { w: [0.132, 0.106], dp: [0.140, 0.112], r: 0.012, cut: 0.6 }), { mat: 'extra2', bone: 'fore' + S, k: 0 });
+    f.add(block(add(kn, [0, 0.012, 0.076]), [0.124, 0.150, 0.060], { r: 0.014, cut: 0.7 }), { mat: 'extra2', bone: 'shin' + S, k: 0 }); f.add(slab(add(mix(kn, an, 0.24), [0, 0, 0.062]), add(mix(kn, an, 0.76), [0, 0, 0.058]), { w: [0.118, 0.098], dp: 0.056, r: 0.010, cut: 0.7 }), { mat: 'extra2', bone: 'shin' + S, k: 0 }); });
+  const p = head(f, { neck: 1.16, brow: 1.1, ears: false }); f.add(block(p(0, 0.10, -0.095), [0.196, 0.18, 0.06], { r: 0.012, cut: 0.6 }), { mat: 'hair', bone: 'head', k: 0.004 });
+}, loose(f) { const p = (x, y, z) => [x, HY + y, 0.02 + z], H = (s, mat, k = 0) => f.add(s, { mat, bone: 'helm', k }), face = block(p(0, 0.070, 0.150), [0.176, 0.210, 0.190], { r: 0.010, cut: 0.5 });   // loose = a closed piece of its own: the head below stays whole when it is hidden
+  H(minus(block(p(0, 0.158, -0.012), [0.276, 0.270, 0.318], { r: 0.030, cut: 0.62, top: [0.70, 0.74] }), face), 'extra2', 0.004); H(slab(p(0, 0.090, -0.142), p(0, -0.020, -0.150), { w: [0.226, 0.196], dp: 0.052, r: 0.012, cut: 0.6 }), 'extra2', 0.006);
+  H(block(p(0, 0.246, 0.158), [0.224, 0.030, 0.190], { r: 0.006, cut: 0.6, rot: [-0.42, 0, 0], top: [0.94, 0.96] }), 'metal'); H(slab(p(0, 0.196, 0.140), p(0, 0.222, 0.138), { w: 0.262, dp: 0.040, r: 0.006, cut: 0.4 }), 'dark'); both(s => H(slab(p(s * 0.118, 0.100, 0.030), p(s * 0.070, 0.004, 0.078), { w: 0.022, dp: 0.034, r: 0.004, cut: 0.3 }), 'strap'));
+} };
+
+// armoured_b: riot policeman. Plates over the chest, a helmet of its own bone that can be shot off (hide mask), half a visor
+BODIES.armoured_b = { height: 1.90, sculpt(f) {
+  const body = trunk({ w: 1.20, d: 1.16 }); pelvis(f, { w: 1.12, d: 1.10 }); layer(f, 'top', body); belt(f, { y: 0.955, w: 0.356, d: 0.250 });
+  const plate = slab([0, 1.02, 0], [0, 1.44, 0], { w: [0.30, 0.24], mw: 0.35, dp: 0.8, r: 0.01, cut: 0.4 }); body.slice(0, 2).forEach(p => f.add(inside(inflate(p.s, 0.044), plate), { mat: 'extra', bone: p.bone, k: 0 }));
+  band(f, body.map(p => ({ ...p, s: inflate(p.s, 0.044) })), slab([0, 1.245, 0], [0, 1.285, 0], { w: 0.30, dp: 0.9, r: 0.002, cut: 0 }), 0.008, 'spare');
+  both((s, S) => { const { kn, an, el, wr } = limb(S); sleeve(f, S, { to: 1.86, w: 1.16 }); hand(f, S, { big: 1.10, mat: 'strap', tips: 'strap' }); trousers(f, S, { w: 1.14 }); foot(f, S, 'boot');
+    f.add(slab(add(at['arm' + S], [s * -0.030, 0.052, 0]), add(at['arm' + S], [s * 0.085, -0.060, 0]), { w: [0.060, 0.050], dp: [0.200, 0.180], r: 0.016, cut: 0.6 }), { mat: 'extra', bone: 'arm' + S, k: 0 });
+    f.add(slab(add(mix(el, wr, 0.05), [s * 0.030, 0, 0]), add(mix(el, wr, 0.80), [s * 0.026, 0, 0]), { w: [0.110, 0.090], dp: [0.120, 0.095], r: 0.012, cut: 0.5 }), { mat: 'extra', bone: 'fore' + S, k: 0 });
+    f.add(slab(add(kn, [0, 0.075, 0.058]), add(mix(kn, an, 0.78), [0, 0, 0.062]), { w: [0.112, 0.100], dp: [0.060, 0.050], r: 0.012, cut: 0.5 }), { mat: 'extra', bone: 'shin' + S, k: 0 }); });
+  const p = head(f, { w: 1.02, neck: 1.3, ears: false });
+  f.add(block(p(0, 0.10, -0.095), [0.200, 0.18, 0.06], { r: 0.012, cut: 0.6 }), { mat: 'hair', bone: 'head', k: 0.004 });
+  stain(f, [0.03, 1.16], 0.16, 0.12, [[-0.030, 0.12, 0.030], [0.030, 0.18, 0.026]], ['extra'], 0.4);
+}, loose(f) { const p = (x, y, z) => [x * 1.02, HY + y, 0.02 + z], H = { mat: 'extra2', bone: 'helm', k: 0 };
+  f.add(minus(block(p(0, 0.185, -0.018), [0.262, 0.200, 0.300], { r: 0.050, cut: 0.62, top: [0.72, 0.74] }), block(p(0, 0.070, 0.085), [0.218, 0.170, 0.24], { r: 0.010 })), H);
+  f.add(slab(p(0, 0.120, -0.140), p(0, -0.030, -0.150), { w: [0.225, 0.205], dp: 0.034, r: 0.008, cut: 0.5 }), H);
+  f.add(slab(p(0.052, 0.185, 0.150), p(0.046, 0.030, 0.168), { w: [0.110, 0.080], dp: 0.016, r: 0.004, cut: 0.3 }), { mat: 'metal', bone: 'helm', k: 0 });
+  f.add(block(p(0, 0.190, 0.135), [0.236, 0.030, 0.044], { r: 0.006, cut: 0.5 }), H);
+} };
+// runner_b: runner. Vest and shorts with a start number, long thin legs, trainers
+BODIES.runner_b = { height: 1.80, sculpt(f) {
+  const body = trunk({ w: 0.84, d: 0.80, low: 0.95 }); pelvis(f, { w: 0.90, d: 0.90 }); layer(f, 'top', body); f.cut(slab([0, 1.38, 0.03], [0, 1.52, 0.05], { w: [0.10, 0.20], dp: [0.10, 0.2], r: 0.01, cut: 0.5 }), { mat: 'skin', k: 0.004 });
+  band(f, body, slab([0, 1.17, 0.2], [0, 1.31, 0.2], { w: 0.17, dp: 0.4, r: 0.002, cut: 0 }), 0.008, 'under');
+  both((s, S) => { const { hip, kn } = limb(S); bareArm(f, S, { thick: 0.88 }); hand(f, S, { big: 1.06, blood: S === 'R' }); f.add(slab(add(hip, [s * 0.002, 0.045, 0]), mix(hip, kn, 0.62), { w: [0.168, 0.176], dp: [0.186, 0.196], r: 0.012, cut: 0.6 }), { mat: 'legs', bone: 'leg' + S, k: 0.024 }); bareLeg(f, S, { from: 0.45, thick: 0.96 }); foot(f, S, 'trainer'); });
+  const p = head(f, { w: 0.94, jaw: 0.9, long: 1.04, gape: 1.4, neck: 0.9 }); f.add(block(p(0, 0.205, -0.030), [0.178, 0.096, 0.200], { r: 0.016, cut: 0.6, top: [0.70, 0.72] }), { mat: 'hair', bone: 'head', k: 0.004 });
+  f.add(slab(p(0, 0.166, -0.012), p(0, 0.192, -0.012), { w: 0.190, dp: 0.232, r: 0.006, cut: 0.6 }), { mat: 'extra', bone: 'head', k: 0 }); stain(f, [0.02, 1.36], 0.13, 0.10, [[-0.020, 0.16, 0.028], [0.030, 0.10, 0.022]], ['top', 'under'], 0.2);
+} };
+
+// rammer: played rugby. One shoulder has grown into a ram, the jersey burst over it. The game draws it 1.15 times as big
+BODIES.rammer = { height: 1.86, sculpt(f) {
+  const body = trunk({ w: 1.20, d: 1.20, hunch: 1.2 }); pelvis(f, { w: 1.12, d: 1.10 }); layer(f, 'top', body); for (const y of [1.02, 1.18, 1.34]) f.paint(slab([0, y - 0.036, 0], [0, y + 0.036, 0], { w: 0.8, dp: 0.8, r: 0.002, cut: 0 }), { mat: 'extra', only: ['top'] });
+  both((s, S) => { const { hip, kn, an } = limb(S), big = S === 'L'; bareArm(f, S, { thick: big ? 1.75 : 1.16, from: 0 }); if (!big) sleeve(f, S, { to: 0.74, w: 1.22, cuffMat: 'extra' }); hand(f, S, { big: big ? 1.35 : 1.12, blood: big }); bareLeg(f, S, { thick: 1.26, from: 0.12 }); foot(f, S, 'boot'); f.add(slab(add(hip, [s * 0.004, 0.045, 0]), mix(hip, kn, 0.52), { w: [0.200, 0.212], dp: [0.216, 0.224], r: 0.012, cut: 0.6 }), { mat: 'legs', bone: 'leg' + S, k: 0.02 }); f.paint(slab(mix(kn, an, 0.14), mix(kn, an, 1.0), { w: 0.26, dp: 0.3 }), { mat: 'extra', only: ['skin'] }); });
+  // the ram: hard, callused, pale
+  f.add(slab([0.10, 1.470, -0.050], [0.330, 1.330, 0.020], { w: [0.300, 0.330], mw: 0.370, dp: [0.330, 0.330], md: 0.400, r: 0.050, cut: 0.66 }), { mat: 'skin', bone: 'chest', k: 0.05 }); f.add(slab([0.200, 1.545, 0.030], [0.405, 1.340, 0.075], { w: [0.200, 0.180], mw: 0.240, dp: [0.150, 0.170], md: 0.190, r: 0.020, cut: 0.7 }), { mat: 'bone', bone: 'chest', k: 0.010 }); f.add(slab([0.330, 1.300, 0.070], [0.330, 1.120, 0.060], { w: [0.200, 0.150], dp: [0.240, 0.180], r: 0.030, cut: 0.66 }), { mat: 'skin', bone: 'armL', k: 0.04 });
+  for (const [x, y, z, r] of [[0.255, 1.490, 0.115, 0.034], [0.345, 1.400, 0.140, 0.030], [0.300, 1.500, 0.020, 0.028]]) f.add(ball([x, y, z], r), { mat: 'skin2', bone: 'chest', k: 0.012 }); claws(f, [0.16, 1.28, 0.10], [0.8, 0.6, 0], { l: 0.24, w: 0.034, only: ['top', 'extra', 'skin'] });
+  const p = head(f, { dy: -0.030, dz: 0.060, w: 1.02, jaw: 1.2, nose: 1.2, brow: 1.4, neck: 1.40, gape: 1.3, ears: false }); f.add(block(p(0, 0.176, -0.030), [0.206, 0.160, 0.222], { r: 0.024, cut: 0.6, top: [0.76, 0.78] }), { mat: 'extra2', bone: 'head', k: 0.002 }); both(s => { f.add(block(p(s * 0.098, 0.105, -0.010), [0.030, 0.090, 0.080], { r: 0.010, cut: 0.6 }), { mat: 'extra2', bone: 'head', k: 0 }); f.add(slab(p(s * 0.092, 0.070, 0.010), p(s * 0.050, -0.030, 0.060), { w: 0.024, dp: 0.026, r: 0.004, cut: 0.3 }), { mat: 'extra2', bone: 'jaw', k: 0 }); });
+} };
+
+// spitter: a long pale raincoat and a throat like a sack
+BODIES.spitter = { height: 1.80, sculpt(f) {
+  const body = trunk({ w: 0.86, d: 0.90, hunch: 0.8 }); pelvis(f, { w: 0.90, d: 0.90 }); layer(f, 'under', body); skirt(f, { mat: 'top', top: 1.04, hem: 0.34, w: [0.320, 0.500], d: [0.240, 0.420], gap: 0.20, rag: 0.05 }); coat(f, body, { hem: 0.950, hemW: 0.330, hemD: 0.252, gap: [0.12, 0.18], off: 0.022 });
+  both((s, S) => { sleeve(f, S, { to: 1.90, w: 1.0, drop: 0.018, cuffMat: 'extra2' }); hand(f, S, { big: 1.05 }); trousers(f, S, { w: 0.84, hem: 0.40 }); foot(f, S, 'wellie'); });
+  f.add(slab([0, 1.440, -0.115], [0, 1.330, -0.160], { w: [0.250, 0.200], dp: [0.090, 0.110], r: 0.020, cut: 0.6 }), { mat: 'top', bone: 'chest', k: 0.012 });
+  const p = head(f, { dy: 0.010, dz: 0.050, w: 0.94, gape: 2.2, jaw: 1.1, neck: 1.0, blood: 0.6 }); f.add(ball(p(0, -0.105, 0.050), [0.128, 0.118, 0.118]), { mat: 'skin', bone: 'neck', k: 0.035 }); f.add(ball(p(0.024, -0.145, 0.095), [0.080, 0.076, 0.072]), { mat: 'bone', bone: 'neck', k: 0.022 }); both(s => f.add(capsule(p(s * 0.070, -0.040, 0.110), p(s * 0.030, -0.185, 0.128), 0.010, 0.006), { mat: 'skin2', bone: 'neck', k: 0.006 }));
+  f.paint(slab([0, 1.06, 0.2], [0, 1.40, 0.2], { w: [0.040, 0.130], dp: 0.3, r: 0.002, cut: 0 }), { mat: 'bone', only: ['under'] }); lock(f, p(0.050, 0.235, 0.040), p(0.072, 0.110, 0.104), 0.040, 0.012); lock(f, p(-0.030, 0.240, 0.050), p(-0.070, 0.120, 0.100), 0.044, 0.012); f.add(block(p(0, 0.214, -0.034), [0.172, 0.060, 0.190], { r: 0.014, cut: 0.6, top: [0.7, 0.72] }), { mat: 'hair', bone: 'head', k: 0.004 });
+} };
+
+// clogger: was mending a roof. Everything he touched is black, and the bucket never leaves his hand
+BODIES.clogger = { height: 1.80, sculpt(f) {
+  const body = trunk({ w: 1.02, d: 1.02 }); pelvis(f, { w: 1.02, d: 1.0 }); layer(f, 'under', body); band(f, body, slab([0, 0.96, 0.25], [0, 1.330, 0.25], { w: [0.300, 0.210], dp: 0.50, r: 0.004, cut: 0 }), 0.020, 'legs'); both(s => band(f, body, strapArea([s * 0.082, 1.31], [s * 0.070, 1.50], 0.046), 0.018, 'legs')); belt(f, { y: 0.985, w: 0.326, d: 0.236 });
+  both((s, S) => { sleeve(f, S, { mat: 'under', to: 1.16, w: 1.06, cuff: 'roll' }); bareArm(f, S, { from: 1, thick: 1.12 }); hand(f, S, { big: 1.10, mat: 'dark' }); trousers(f, S, { w: 1.06, hem: 0.86 }); foot(f, S, 'boot'); const { el, wr } = limb(S); f.paint(slab(mix(el, wr, 0.30), mix(el, wr, 1.1), { w: 0.3, dp: 0.3 }), { mat: 'dark', only: ['skin', 'skin2'] }); });
+  // the bucket hangs below the right hand
+  const h = at.handR, m = rig.bindRot('handR'), q = (x, y, z) => add(h, rot(m, [x, -y, z])), W = (s, mat) => f.add(s, { mat, bone: 'handR', k: 0 }); W(slab(q(0.02, 0.190, 0), q(0.02, 0.430, 0), { w: [0.250, 0.200], dp: [0.250, 0.200], r: 0.012, cut: 0.7 }), 'metal'); W(slab(q(0.02, 0.182, 0), q(0.02, 0.206, 0), { w: 0.218, dp: 0.218, r: 0.006, cut: 0.7 }), 'dark'); W(slab(q(0.02, 0.250, 0.110), q(0.02, 0.420, 0.104), { w: [0.090, 0.030], dp: 0.030, r: 0.004, cut: 0.4 }), 'dark'); for (const z of [-0.105, 0.105]) W(capsule(q(0.02, 0.195, z), q(0.02, 0.085, z * 0.2), 0.008, 0.008), 'metal');
+  stain(f, [0.02, 1.16], 0.24, 0.20, [[-0.05, 0.18, 0.04], [0.04, 0.26, 0.036]], ['legs', 'under'], 0.2); const p = head(f, { w: 1.0, jaw: 1.06, nose: 1.2, neck: 1.04 }); f.add(block(p(0.004, 0.226, 0.000), [0.222, 0.084, 0.264], { r: 0.014, cut: 0.6, top: [0.80, 0.76], rot: [0.10, 0, -0.06] }), { mat: 'extra', bone: 'head', k: 0 }); f.add(block(p(0.002, 0.192, 0.150), [0.170, 0.024, 0.090], { r: 0.005, cut: 0.7, rot: [0.24, 0, -0.06] }), { mat: 'extra', bone: 'head', k: 0.002 });
+} };
+
 // ====================================================================== colours: eight looks for each body
 const SKIN = ['#828C7F', '#747D79', '#8B8086', '#7A857E', '#7F7E84', '#7C8574', '#6B736F', '#79727A'];
 // cloth and hair stay quiet: warm browns lose a third of their colour, because red and amber mean something in this game
@@ -302,11 +382,23 @@ BODIES.f.looks = looks([{ top: '#4F565A', legs: '#33424E' }, { top: '#4B5239', l
 BODIES.g.looks = looks([{ top: '#8FA0A6', under: '#A29882' }, { top: '#A8A48E', under: '#A29882' }, { top: '#7E8F84', under: '#9E947D' }, { top: '#99917C', under: '#A49A84' }, { top: '#6F8290', under: '#9A907B' }, { top: '#9A9A90', under: '#A29882' }, { top: '#8A8C78', under: '#9C927B' }, { top: '#7C8A92', under: '#958B76' }].map((l, i) => ({ extra2: '#6A6660', extra: ['#33424E', '#4B5239', '#3E3228'][i % 3], hair: ['#33251C', '#7E6440', '#1E1A18', '#6A4430', '#59483A', '#8C8A80', '#4A2E1E', '#99805A'][i], ...l })), { seed: 6, shoes: '#3A322C', stained: [0, 3, 6] });
 BODIES.h.looks = looks([{ top: '#5B4630', under: '#8E9A9C', legs: '#4A4438', extra2: '#6E5F4A' }, { top: '#4B5239', under: '#9E937A', legs: '#54483A', extra2: '#5A5548' }, { top: '#474D50', under: '#A08E70', legs: '#3E4436', extra2: '#3F4648' }, { top: '#6B4532', under: '#9A9787', legs: '#33424E', extra2: '#5B4630' }, { top: '#3B444C', under: '#8C8672', legs: '#5A4C3A', extra2: '#6C7679' }, { top: '#5E5A48', under: '#7F93A0', legs: '#3A3A34', extra2: '#4B5239' }, { top: '#6E5F4A', under: '#6F7E84', legs: '#4B3A2E', extra2: '#4A3B2C' }, { top: '#3E3A32', under: '#A79C84', legs: '#4E5444', extra2: '#6B5B46' }].map((l, i) => ({ hair: ['#5E4630', '#8C8A80', '#33251C', '#7A4A2C', '#4A3A2C', '#A8A598', '#241C18', '#6B5236'][i], ...l })), { seed: 7, shoes: '#2E3A30', extra: '#3A3128' });
 
+BODIES.runner_a.looks = looks([{ top: '#C9C2AC', legs: '#2F3438', extra: '#4C6276' }, { top: '#8FA0A6', legs: '#23282C', extra: '#C9C2AC' }, { top: '#B9B49C', legs: '#3F5872', extra: '#5B5F3E' }, { top: '#7E8F84', legs: '#2C3036', extra: '#C9C2AC' }, { top: '#A8A48E', legs: '#4B3A32', extra: '#33424E' }, { top: '#C9C2AC', legs: '#33424E', extra: '#6E5A46' }].map((l, i) => ({ hair: ['#33251C', '#7E6440', '#1E1A18', '#6A4430', '#59483A', '#8C8A80'][i], under: '#BDB7A2', ...l })), { seed: 2, shoes: '#3A4A56', bone: '#CFC8B2', stained: [0, 2, 3, 5], stainOn: 'top' });
+BODIES.armoured_a.looks = looks([{ top: '#2B3540', extra: '#1F2529' }, { top: '#333B33', extra: '#262B25' }, { top: '#2E3338', extra: '#1D2023' }, { top: '#3A3F36', extra: '#2A2D27' }].map(l => ({ legs: K.darker(l.top, 0.12), extra2: K.lighter(l.extra, 0.07), hair: '#241C18', ...l })), { seed: 5, shoes: '#17181A', strap: '#22211F', metal: '#8E9AA0', bone: '#B9B49C', stained: [] });
+BODIES.armoured_b.looks = looks([{ top: '#33424E', legs: '#2B323A' }, { top: '#3C4648', legs: '#30343A' }, { top: '#4B5239', legs: '#3A3F33' }], { seed: 2, extra: '#23282E', extra2: '#2B3138', metal: '#7E8C94', strap: '#1F1D1C', hair: '#241C18', stained: [1], stainOn: 'extra' }).map(l => ({ ...l, spare: l.spare === l.extra ? '#B9AD90' : l.spare }));
+BODIES.runner_b.looks = looks([{ top: '#7F93A0', legs: '#2F3B48' }, { top: '#A79C7C', legs: '#33302C' }, { top: '#6F7A56', legs: '#2C3034' }], { seed: 4, under: '#C9BD9F', extra: '#8B8474', hair: '#33251C', stained: [0, 2], stainOn: 'top' });
+BODIES.rammer.looks = looks([{ top: '#4B5239', extra: '#C9C2AC', extra2: '#3E3228' }, { top: '#2F4254', extra: '#B9B49C', extra2: '#2A2D27' }, { top: '#4A3B34', extra: '#A8A48E', extra2: '#33291F' }], { seed: 1, legs: '#C0B9A4', shoes: '#1F1C1A', bone: '#B8AE94' });
+BODIES.spitter.looks = looks([{ top: '#A79C6C', under: '#5A5548' }, { top: '#8E9A8C', under: '#54483A' }, { top: '#9A9787', under: '#474D50' }], { seed: 4, legs: '#33383A', hair: '#241C18', extra2: '#6E6A58', shoes: '#2E3A30', bone: '#B4BE86', stained: [] });
+BODIES.clogger.looks = looks([{ legs: '#3F4E5A', under: '#8E8478' }, { legs: '#54483A', under: '#7F8A86' }, { legs: '#4B5239', under: '#9A8A6A' }], { seed: 6, extra: '#3A332C', shoes: '#17140F', dark: '#0B0A0A', metal: '#7E8686', hair: '#1E1A18' }); for (const l of BODIES.clogger.looks) l.spare = '#0B0A0A';
+
 export { BODIES };
 // far = the simple version for the distance, without parts smaller than "least"
 function sculpt(k, far, least = 0.075) { FAR = far; const f = figure(rig); f.soft = 0.060; BODIES[k].sculpt(far ? { ...f, add: (s, o) => o.mat !== 'eyes' && Math.max(...s.hi.map((v, i) => v - s.lo[i])) < least ? f : f.add(s, o) } : f); FAR = false; return f; }
+// two closed bodies in one mesh. What sits on a bone of its own (a helmet) can be hidden without pulling the skin with it
+const joined = (a, b) => { const n = a.v.length / 20, v = new Uint8Array(a.v.length + b.v.length), i = [...a.i, ...Array.from(b.i, x => x + n)]; v.set(a.v); v.set(b.v, a.v.length); return { v, i: n + b.v.length / 20 < 65535 ? Uint16Array.from(i) : Uint32Array.from(i), tris: a.tris + b.tris }; };
 export function buildChar(k) {
-  return { rig: 'infected', height: BODIES[k].height, looks: BODIES[k].looks, lods: [...sculpt(k, false).mesh({ step: 0.0095, tris: [3000, 900], facet: 0.6 }), ...sculpt(k, true).mesh({ step: 0.019, tris: [280] }), ...sculpt(k, true, 0.16).mesh({ step: 0.042, tris: [90] })] };
+  const B = BODIES[k], body = B.loose ? [[2600, 760], [240], [76]] : [[3000, 900], [280], [90]], lods = [...sculpt(k, false).mesh({ step: 0.0095, tris: body[0], facet: 0.6 }), ...sculpt(k, true).mesh({ step: 0.019, tris: body[1] }), ...sculpt(k, true, 0.16).mesh({ step: 0.042, tris: body[2] })];
+  if (B.loose) { const own = far => { const f = figure(rig); FAR = far; B.loose(f); FAR = false; return f; }, more = [...own(false).mesh({ step: 0.0080, tris: [400, 140], facet: 0.6 }), ...own(true).mesh({ step: 0.019, tris: [44] }), ...own(true).mesh({ step: 0.030, tris: [16] })]; more.forEach((m, i) => { lods[i] = joined(lods[i], m); }); }
+  return { rig: 'infected', height: B.height, looks: B.looks, lods };
 }
 
 // ====================================================================== movements: helpers
@@ -515,6 +607,36 @@ export function makeClips() {
     arm2(P, 'L', { fwd: 0.18 + 0.45 * down - 0.62 * k, out: 0.14 + 0.62 * k, bend: 0.35 + 0.6 * down + 0.35 * k, palm: -0.9 * k, wrist: 0.35 * k + shake * 3 }); arm2(P, 'R', { fwd: 0.05 + 0.60 * down - 0.40 * k, out: 0.12 + 0.72 * k, bend: 0.22 + 0.7 * down + 0.62 * k, palm: -0.9 * k, wrist: 0.35 * k - shake * 3 }); const u = curve(t, [[0.18, 0], [0.34, 1], [0.84, 1], [1, 0]]); feet(P, { x: 0.125 + 0.05 * u, z: 0.15 + 0.16 * u, y: 0.05 * Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 0.18) / 0.16))), knee: 0.4 }, { x: -0.135 - 0.05 * u, z: 0.03 - 0.06 * u, p: 0.3 * u, knee: 0.4 });
   } });
 
+  // ---- the breeds and the new special ones
+  // in armour: heavy, straight steps, arms ahead. The feet do not slide at 2.05 m/s
+  clip('march', { dur: 0.94, loop: true, pose(t, P) {
+    stand(P); const c = cos(t, -0.03), land = cos(2 * t, -0.52); P.hips.py = -0.085 - 0.034 * land; P.hips.px = 0.050 * sin(t, 0.06); P.hips.x = 0.10; P.hips.y = -0.15 * c; P.hips.z = 0.07 * sin(t, 0.06); P.spine.x = 0.15 + 0.05 * land; P.spine.z = -0.09 * sin(t, 0.02); P.chest.x = 0.12 + 0.05 * cos(2 * t, -0.60); P.chest.y = 0.26 * cos(t, -0.09); P.chest.z = -0.06 * sin(t); P.neck.x = 0.02; P.head.x = -0.16 + 0.09 * cos(2 * t, -0.66); P.head.z = 0.10 * sin(t, -0.1); P.head.y = -0.12 * c; P.jaw.x = 0.12;
+    arm2(P, 'L', { fwd: 0.86 - 0.24 * c, out: 0.26, bend: 0.62 + 0.12 * c, palm: 0.8, wrist: 0.1 }); arm2(P, 'R', { fwd: 0.52 + 0.34 * c, out: 0.28, bend: 0.50 - 0.12 * c, palm: 0.6, wrist: -0.1 }); both((s, S) => foot2(P, S, { x: s * 0.150 + P.hips.px * 0.6, ...stride(t + (S === 'L' ? 0 : 0.5), { st: 0.56, fore: 0.52, back: -0.48, lift: 0.13, toe: 0.55, strike: 0.26 }), yaw: s * 0.24, knee: 0.25 }));
+  } });
+  // the Rammer scrapes with its foot, shakes its head, goes down. 1.1 s
+  clip('roar', { dur: 1.1, loop: false, pose(t, P) {
+    stand(P); const low = curve(t, [[0, 0], [0.30, 0.55], [0.62, 0.8], [1, 1]]), scrape = Math.max(0, sin(t * 2.2, -0.05)), shake = sin(t * 3.3) * (1 - low * 0.6); P.hips.py = -0.06 - 0.17 * low; P.hips.pz = -0.10 * low; P.hips.x = 0.14 + 0.30 * low; P.hips.y = -0.22 * low; P.spine.x = 0.18 + 0.24 * low; P.chest.x = 0.14 + 0.12 * low; P.chest.y = -0.52 * low; P.neck.x = -0.20 * low; P.head.x = -0.20 - 0.40 * low; P.head.z = 0.30 * shake; P.head.y = 0.45 * low + 0.2 * shake; P.jaw.x = 0.55 - 0.3 * low;
+    arm2(P, 'L', { fwd: 0.60 + 0.55 * low, out: 0.36, bend: 1.0 + 0.7 * low, palm: 0.3 }); arm2(P, 'R', { fwd: -0.30 - 0.35 * low, out: 0.46, bend: 0.8, palm: 0.2 }); foot2(P, 'L', { x: 0.20, z: 0.30, yaw: 0.2, knee: 0.4 }); foot2(P, 'R', { x: -0.20, z: 0.02 - 0.42 * scrape, y: 0.05 * Math.max(0, sin(t * 2.2, 0.35)), p: 0.35 + 0.3 * scrape, yaw: -0.3, knee: 0.4 });
+  } });
+  // shoulder first, chin behind it
+  clip('charge', { dur: 0.46, loop: true, pose(t, P) {
+    sprint(P, t, { tilt: [0.36, 0.38, 0.22], twist: 0.10, roll: 0.10, bounce: 0.045, lift: 0.50, fore: 0.42, back: -0.62, st: 0.28, look: 0.80, wide: 0.14, low: -0.15 }); P.spine.y -= 0.24; P.chest.y -= 0.50; P.chest.z += 0.16; P.neck.y += 0.30; P.head.y += 0.34; P.jaw.x = 0.35; const c = cos(t, -0.1); arm2(P, 'L', { fwd: 1.00 + 0.06 * c, out: 0.30, bend: 1.90, palm: 0.4 }); arm2(P, 'R', { fwd: -0.40 + 0.75 * c, out: 0.34, bend: 1.05, palm: 0.4 });
+  } });
+  // sits on one knee, holds its head, sways
+  clip('stun', { dur: 1.6, loop: true, pose(t, P) {
+    const a = sin(t), b = sin(2 * t, 0.1); P.hips.py = -0.46 + 0.012 * b; P.hips.px = 0.03 * a; P.hips.pz = -0.06; P.hips.x = 0.24; P.hips.z = 0.07 * a; P.spine.x = 0.34 + 0.05 * b; P.spine.z = 0.10 * a; P.chest.x = 0.30; P.chest.y = 0.22 * a; P.chest.z = 0.12 * sin(t, 0.1); P.neck.x = 0.30; P.head.x = 0.26 + 0.10 * b; P.head.z = 0.36 * sin(t, -0.12); P.head.y = 0.2 * a; P.jaw.x = 0.35; hand2(P, 'R', [-0.10 + 0.05 * a, 1.02 - 0.03 * b, 0.42], { pole: [0.9, -0.5, 0], x: 0.4, y: 0.6 }); arm2(P, 'L', { fwd: 0.55 + 0.10 * a, out: 0.30, bend: 0.25, palm: 0.5, wrist: -0.3 });
+    foot2(P, 'L', { x: 0.20, z: 0.34, yaw: 0.25, knee: 0.3 }); P.reach('legR', 'shinR', 'footR', [-0.17, 0.14, -0.40], [-0.15, -0.6, 1]); P.footR.world = K.euler([1.25, -0.1, 0]);
+  } });
+  // chokes it up from below, throws the head back, spits at 0.9 s
+  clip('spit', { dur: 1.4, loop: false, pose(t, P) {
+    slump(P); const up = curve(t, [[0, 0], [0.18, 0.25], [0.30, 0.1], [0.44, 0.7], [0.56, 1], [0.62, 1], [0.68, -0.7], [0.80, -0.5], [1, 0]]), choke = curve(t, [[0, 0], [0.12, 1], [0.24, 0.1], [0.36, 1], [0.48, 0.2], [0.6, 0]]); P.hips.py = -0.06 - 0.05 * choke; P.hips.x = 0.08 - 0.10 * up; P.spine.x = 0.24 - 0.30 * up + 0.22 * choke; P.chest.x = 0.26 - 0.38 * up + 0.22 * choke; P.chest.y = 0; P.neck.x = 0.10 - 0.42 * up; P.head.x = -0.16 - 0.52 * up + 0.2 * choke; P.head.y = 0; P.head.z = 0.10 * choke; P.jaw.x = curve(t, [[0, 0.1], [0.5, 0.35], [0.62, 0.3], [0.67, 1.0], [0.82, 0.7], [1, 0.1]]);
+    arm2(P, 'L', { fwd: 0.45 - 0.75 * up, out: 0.30 + 0.2 * up, bend: 1.10 - 0.5 * up, palm: 0.2 }); arm2(P, 'R', { fwd: 0.50 - 0.80 * up, out: 0.30 + 0.2 * up, bend: 1.05 - 0.5 * up, palm: 0.2 }); feet(P, { x: 0.16, z: 0.22, knee: 0.3 }, { x: -0.16, z: -0.08 });
+  } });
+  // swings the bucket twice, then lets it fly at 1.4 s
+  clip('throw', { dur: 2.0, loop: false, pose(t, P) {
+    slump(P); const g = curve(t, [[0, 0], [0.12, -0.8], [0.26, 0.7], [0.40, -1.0], [0.52, 0.8], [0.62, -1.3], [0.70, 1.9], [0.80, 1.5], [1, 0]]); P.hips.py = -0.07 - 0.03 * Math.abs(g); P.hips.y = 0.16 * g; P.hips.x = 0.10 + 0.05 * g; P.spine.x = 0.18 + 0.08 * g; P.spine.y = 0.16 * g; P.chest.x = 0.16 + 0.12 * g; P.chest.y = 0.30 * g; P.chest.z = 0.08; P.head.y = -0.45 * g; P.head.x = -0.20; P.jaw.x = 0.25; arm2(P, 'R', { fwd: 0.55 * g + (g > 1 ? (g - 1) * 1.3 : 0), out: 0.24, bend: 0.12 + 0.05 * Math.abs(g), wrist: 0 }); arm2(P, 'L', { fwd: 0.35 - 0.35 * g, out: 0.34, bend: 0.5 }); feet(P, { x: 0.17, z: 0.28, knee: 0.3 }, { x: -0.18, z: -0.16, p: 0.2 });
+  } });
+
   // ---- deaths. The body really travels in these clips, so the game stops moving it when they start
   const limp = { spine: { x: 0.1 }, chest: { x: 0.1 }, neck: { x: 0.1 }, head: { x: 0.1 } }, fade = (a, b, k0, k1) => t => curve(t, [[a, k0], [b, k1]]);
   const upright = P => { stand(P); feet(P); };
@@ -532,10 +654,15 @@ export function makeClips() {
 }
 
 // ====================================================================== save: every body is sculpted in its own thread
+// what the Spitter and the Clogger throw. They turn in the air, so they are lumpy
+const GLOBS = {
+  w_spit() { const t = K.thing(); t.lathe([[0.03, -0.12], [0.11, -0.05], [0.13, 0.03], [0.07, 0.11], [0.02, 0.14]], 7, { color: '#A9B04E', glow: 0.35 }); t.lathe([[0.02, -0.05], [0.06, 0], [0.02, 0.06]], 5, { color: '#C9C46A', glow: 0.35, at: [0.12, -0.10, 0.05] }); t.lathe([[0.02, -0.04], [0.045, 0], [0.015, 0.05]], 5, { color: '#C9C46A', glow: 0.35, at: [-0.10, 0.10, -0.08] }); return { ...t.mesh({ ground: false, small: [0, 0.1, 0.3] }), meta: {} }; },
+  w_tar() { const t = K.thing(); t.lathe([[0.05, -0.16], [0.16, -0.06], [0.18, 0.05], [0.10, 0.15], [0.03, 0.18]], 7, { color: '#141012', edge: 0.3 }); t.tube([[0.10, -0.05, 0], [0.24, -0.12, 0.04], [0.36, -0.10, 0.06]], [0.06, 0.04, 0.015], 5, { color: '#141012' }); t.tube([[-0.08, 0.05, 0.05], [-0.20, 0.02, 0.12], [-0.30, 0.06, 0.16]], [0.05, 0.035, 0.012], 5, { color: '#1E181A' }); return { ...t.mesh({ ground: false, small: [0, 0.1, 0.3] }), meta: {} }; },
+};
 const FILE = fileURLToPath(import.meta.url);
 if (!isMainThread && workerData?.body) parentPort.postMessage(buildChar(workerData.body));
 else if (process.argv[1] && path.resolve(process.argv[1]) === FILE) {
   makeClips(); const only = process.argv[3]?.split(','), keys = Object.keys(BODIES).filter(k => !only || only.includes(k));
   const made = await Promise.all(keys.map(k => new Promise((ok, bad) => { const w = new Worker(FILE, { workerData: { body: k } }); w.once('message', ok); w.once('error', bad); })));
-  saveModels('infected', { rigs: { infected: rig }, chars: Object.fromEntries(keys.map((k, i) => ['common_' + k, made[i]])) }, process.argv[2]);
+  saveModels('infected', { rigs: { infected: rig }, chars: Object.fromEntries(keys.map((k, i) => [k.length > 1 ? k : 'common_' + k, made[i]])), props: Object.fromEntries(Object.entries(GLOBS).map(([k, make]) => [k, make()])) }, process.argv[2]);
 }

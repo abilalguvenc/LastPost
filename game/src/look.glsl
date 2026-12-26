@@ -136,7 +136,7 @@ void main(){
   vec2 ca=normalize(d.xz+1e-5), cp=d.xz/(max(d.y,0.)+.16); float cl=noise2(cp*vec2(.55,1.15)+uTime*.006)*.6+noise2(cp*vec2(1.3,2.7)-uTime*.008+4.)*.4; float cm=smoothstep(.52,.56,cl)*smoothstep(.02,.10,d.y)*smoothstep(.75,.35,d.y); c=mix(c,c*1.16+uGlowCol*.05,cm*.65);
   float m=dot(d,uDisc.xyz); c=mix(c,uDiscCol,smoothstep(uDisc.w,uDisc.w+.00035,m)); c+=uDiscCol*.10*smoothstep(.93,1.,m);
   if(uStars>0.&&d.y>.06){ vec2 g=vec2(az*62.,asin(d.y)*62.); vec2 i=floor(g); float h=hash12(i); vec2 f=fract(g)-.5-(vec2(hash12(i+7.),hash12(i+13.))-.5)*.6; c+=vec3(.75,.72,.62)*step(.965,h)*smoothstep(.10,.05,length(f))*uStars*(1.-cm)*smoothstep(.06,.3,d.y); }
-  float h1=.050+.040*noise2(ca*3.+12.)+.012*noise2(ca*17.+30.); float h2=.020+.030*noise2(ca*5.+29.)+.010*step(.62,noise2(vec2(floor(az*60.)*.7,8.)))+.006*noise2(ca*70.+90.);
+  float h1=.050+.040*noise2(ca*2.999+12.)+.012*noise2(ca*16.99+30.); float h2=.020+.030*noise2(ca*4.999+29.)+.010*step(.62,noise2(vec2(floor(az*60.)*.7,8.)))+.006*noise2(ca*69.99+90.);   // not 3, 17, 5 and 70: a whole number where ca is 1 makes the chip round to both sides, and a dotted line hangs in the hills straight ahead
   vec3 fg=fogColor(vec3(d.x,0.,d.z)); c=mix(c,mix(fg*.80,uSkyTop,.25),smoothstep(h1+.002,h1-.001,d.y)*.55); c=mix(c,fg*.86,smoothstep(h2+.0015,h2-.001,d.y)*.8); c=mix(fg,c,smoothstep(-.002,.016,d.y));
   o=vec4(c,1.);
 }

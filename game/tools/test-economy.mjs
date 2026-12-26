@@ -2,7 +2,7 @@
 // node tools/test-economy.mjs [games per player and difficulty, default 45] [seed, default 1] [--texts] [--only=scout]   (--only: just the parts with this word in their name)
 import assert from 'node:assert/strict';
 import * as nodeModule from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 // Older Node 22 cannot read .ts files by itself: then strip the types on the way in.
 if (!process.features.typescript && nodeModule.registerHooks) nodeModule.registerHooks({
@@ -572,6 +572,20 @@ if (!ONLY) for (const diff of DIFFS) for (const bot of Object.keys(PLAYERS)) {
 if (!ONLY) { console.log('\nWhole games of 10 days, ' + GAMES + ' per row'); console.table(summary); console.log('\nAt dusk: stock, what the post is worth, fallen pieces still lying, ammunition'); console.table(stock); }
 if (!ONLY) console.log('\nReasons players can see:'); if (!ONLY) for (const r of [...new Set([...reasons].map(r => r.replace(/\d+/g, 'N').replace(/^(?!Nobody|Nothing|There|Work)[A-Z][a-z]+( N)? is /, 'NAME is ')))].sort()) console.log('  ' + r);
 if (process.argv.includes('--texts')) { console.log('\nMessages:'); const any = new RegExp('(' + NAMES.join('|') + ')( [0-9]+)?(?![a-z])', 'g'); for (const t of [...new Set([...texts].map(t => t.replace(any, 'NAME').replace(/NAME(, NAME)* and NAME/, 'NAMES').replace(/[0-9]+/g, 'N')))].sort()) console.log('  ' + t); }
+// old things that only stand around the post: each of them once, by day, a little wood or scrap. They stay gone in the saved game, and nobody who builds the world forgets them
+if (!ONLY || ONLY === 'deco') {
+  const { DECO } = await import('../src/data.ts'), s = withBase(SEED * 7), was = { ...s.stock }, all = { wood: 0, scrap: 0 }; assert.equal(new Set(DECO.map(d => d.key)).size, DECO.length, 'one key for two things'); assert.equal(typeof why(E.clearDeco(s, 'moon')), 'string');
+  for (const d of DECO) {
+    const n = Object.values(d.gives).reduce((a, b) => a + b, 0), list = s.cleared, r = E.clearDeco(s, d.key); assert(d.on ? !n : n >= 1 && n <= 2, d.key + ' gives ' + n); if (d.on) { assert.equal(typeof why(r), 'string'); continue; }
+    assert.equal(r, null, d.key); assert.notEqual(s.cleared, list, 'the list has to be a new one, or friends never hear of it'); assert.equal(typeof why(E.clearDeco(s, d.key)), 'string', d.key + ' can be taken down twice'); for (const k in d.gives) all[k] += d.gives[k];
+  }
+  assert.deepEqual(s.stock, { ...was, wood: was.wood + all.wood, scrap: was.scrap + all.scrap }); assert(all.wood + all.scrap < 20, 'more than a first day of scouting'); assert.deepEqual(E.load(E.save(s)).cleared, s.cleared);
+  const o = JSON.parse(E.save(s)); o.cleared = ['crates', 'gold', 7, null]; assert.deepEqual(E.load(JSON.stringify(o)).cleared, ['crates']); o.cleared = 'crates'; assert(E.load(JSON.stringify(o))); delete o.cleared; assert(E.load(JSON.stringify(o)), 'a game from before does not load');
+  const n = withBase(3); n.phase = 'night'; assert.equal(typeof why(E.clearDeco(n, 'crates')), 'string', 'by night too');
+  const src = new URL('../src/', import.meta.url); for (const f of readdirSync(src)) if (f.endsWith('.ts')) assert(!/\.sync\((\w+\.)?\w+\.structs\)/.test(readFileSync(new URL(f, src), 'utf8')), f + ' tells the world what stands, but not what was taken down: sync(s.structs, s.cleared)');
+  // what a card says about a trip and a place is what comes back, more or less
+  const g = withBase(11); for (const k of PLACE_ORDER) { const b = E.placeBrings(g, k, 2); assert(Object.values(b.loot).concat(Object.values(b.ammo)).every(x => Number.isInteger(x) && x >= 0), 'odd numbers for ' + k); assert(Object.values(b.loot).some(x => x > 0), 'nothing at ' + k); } assert(E.gardenFood(g) > 0);
+}
 // what a person holds: never more than one thing, and nothing at all with empty hands, also right after the start
 { const { makePuppet, hold } = await import('../src/puppet.ts'), props = ['gun', 'hammer', 'spade', 'sack', 'shotgun', 'smg', 'pistol', 'molotov', 'clock', 'medkit'], bones = ['hips', ...props], clip = { row: 0, n: 2, dur: 1, loop: true }, p = makePuppet({ chars: { person_a: { looks: [0, 1], clips: { idle: clip }, bones } } }, { charId: { person_a: 0 } }, 0), seen = () => bones.filter((b, i) => i && !(p.hide >> i & 1)).join();
   assert.equal(seen(), '', 'a new person holds nothing'); hold(p, null); assert.equal(seen(), '', 'empty hands stay empty'); for (const h of [...props.slice(1), 'rifle', null, 'sack', null]) { hold(p, h); assert.equal(seen(), h === 'rifle' ? 'gun' : h ?? '', 'only one thing in the hands'); } }
